@@ -94,7 +94,7 @@ Calculated strictly from real logged sessions (`src/utils/analytics.ts`):
 
 ### 9. Data Export & Personalization
 - **Export / Import (`src/components/DataExport.tsx`):** Full **JSON** backup export/import with schema migration (`V1 → V2`) and **CSV** export for spreadsheets.
-- **Themes & Settings:** Persistent **Dark Mode** and **Light Mode** (`src/utils/theme.ts`), daily focus goals, notification preferences, and accessibility (`prefers-reduced-motion`).
+- **Themes, Branding & Cursor:** Zero-flash **Dark Mode** and **Light Mode** (`src/utils/theme.ts`, `src/index.css`), centralized `BrandLogo` and `SplashLoader`, scroll-aware `PublicNavbar`, and a desktop-only custom emerald `FocusCursor` (`src/components/FocusCursor.tsx`).
 
 ---
 
@@ -214,12 +214,13 @@ focusflow/
 ├── vite.content.config.ts            # Isolated build for dist/content.js
 ├── public/
 │   ├── logo.png                      # Official FocusFlow logo
+│   ├── favicon.ico                   # Browser tab favicon
 │   ├── manifest.json                 # Chrome Extension Manifest V3
 │   ├── manifest.webmanifest          # PWA Web App Manifest
 │   ├── robots.txt                    # Search crawler directives
 │   ├── sitemap.xml                   # Canonical sitemap
 │   ├── sw.js                         # Offline PWA service worker
-│   └── icons/                        # Extension icons (16, 48, 128)
+│   └── icons/                        # PNG icons (16, 32, 48, 128, 180, 192, 512)
 ├── supabase/
 │   └── migrations/
 │       └── 20261130000000_init_schema.sql  # PostgreSQL schema + RLS policies
@@ -234,7 +235,7 @@ focusflow/
     ├── shared/                       # Shared analytics, gamification, domains, repository
     ├── state/                        # Focus state helpers
     ├── utils/                        # Theme persistence, time formatting, analytics, gamification
-    ├── components/                   # Dashboard cards, Hero Timer, Weekly Chart, modals, UI
+    ├── components/                   # BrandLogo, SplashLoader, FocusCursor, PublicNavbar, Dashboard cards, modals, UI
     ├── dashboard/                    # Main Dashboard & extension options entry
     ├── popup/                        # Extension popup UI
     ├── background/                   # MV3 background service worker
