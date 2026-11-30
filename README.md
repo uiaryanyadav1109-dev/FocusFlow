@@ -1,49 +1,143 @@
 # FocusFlow
 
-**FocusFlow** is a local-first, privacy-respecting productivity workspace and paired **Manifest V3 Chrome Extension**. It brings together a deterministic focus timer, task planning, distraction shielding, procedural Web Audio soundscapes, and session analytics in one unified application.
+**Plan meaningful work. Protect your attention. Enter deep focus.**
 
-- **Live Web App:** https://focusflow-focusly.vercel.app/
-- **Repository:** https://github.com/uiaryanyadav1109-dev/FocusFlow
+FocusFlow is a local-first productivity and focus workspace designed to help students, developers, and professionals organize their work, reduce digital distractions, build consistent habits, and improve concentration.
 
----
+It combines a web-based productivity dashboard (installable as a PWA) with a companion **Chrome Extension (Manifest V3)**, bringing task management, focus sessions, distraction blocking, procedural ambient soundscapes, and productivity insights into one unified experience.
 
-## Key Features (Implemented)
+Instead of switching between multiple applications, FocusFlow follows a simple workflow:
 
-- **Deterministic Focus Timer Engine:** Pomodoro, Deep Flow, Sprint, Ultradian, and custom focus blocks with wall-clock timestamp tracking, pause/resume, reset, 5-minute break cycles, break extensions, and reflection prompts (`src/engine/engine.ts`).
-- **Redesigned Command Dashboard & Zen Mode:** Collapsible sidebar, persistent dark/light themes, Hero Focus Timer with circular SVG progress ring, 6 live KPI cards, and fullscreen Zen Mode (`src/dashboard/Dashboard.tsx`, `src/components/DashboardHeroTimer.tsx`).
-- **Tasks, Subtasks & Daily Planning:** Task creation, priority levels (`high`, `medium`, `low`), subtasks, due/overdue indicators, in-session checklist & scratchpad, and daily focus planning (`src/components/Tasks.tsx`, `src/components/FocusPlanning.tsx`).
-- **Website Blocker (Chrome Extension + Rules):** Domain normalization, subdomain matching, allow/nudge/block rules, temporary whitelist, master toggle, and emergency override (`src/content/index.ts`, `src/components/Rules.tsx`).
-- **Procedural Web Audio Mixer:** 6 locally synthesized soundscapes (`rain`, `waves`, `pink`, `brown`, `binaural` 40Hz gamma, `birds`) and mix presets generated via the Web Audio API with zero external audio streams (`src/services/audio.ts`).
-- **Analytics, History & Gamification:** 7-day activity chart, 10-week consistency map, day timeline, weekly report, session history, XP ledger, levels, streaks, and milestone achievements (`src/utils/analytics.ts`, `src/utils/gamification.ts`).
-- **Public SaaS Website:** Landing page with live audio demo, 8-step interactive walkthrough, FAQ, Help Center, Contact modal, Privacy Policy, Terms of Service, `robots.txt`, and `sitemap.xml` (`src/web/pages/LandingPage.tsx`).
-- **Data Portability:** Versioned JSON backup export/import with schema migration (`src/components/DataExport.tsx`).
+**Plan → Focus → Protect → Immerse → Reflect**
 
 ---
 
-## Architecture & Storage
+## Live Links
 
-FocusFlow shares a single TypeScript engine core across two targets:
-
-1. **Web Application / PWA (`index.html`):**
-   - Uses `IndexedDBKV` (`focusflow_db` database, `keyval` object store) with `BroadcastChannel` cross-tab sync and a `localStorage` fallback (`WebKV`) in `src/services/storage.ts`.
-   - Installable via `public/manifest.webmanifest` and `public/sw.js`.
-2. **Chrome Extension — Manifest V3 (`popup.html`, `dashboard.html`, `public/manifest.json`):**
-   - Uses `ChromeKV` (`chrome.storage.local`), `chrome.alarms` for reliable background timer wakeups, and `chrome.notifications`.
-   - Content script (`src/content/index.ts`) is bundled as an isolated script (`dist/content.js`) via `vite.content.config.ts`.
-3. **Test Driver:**
-   - Uses `MemoryKV` for deterministic in-memory test runs (`tests/engine.test.ts`).
+- **Website:** [FocusFlow Live](https://focusflow-focusly.vercel.app/)
+- **GitHub Repository:** [uiaryanyadav1109-dev/FocusFlow](https://github.com/uiaryanyadav1109-dev/FocusFlow)
+- **Chrome Extension:** Implemented in-repo (`dist/` via `npm run build`, loadable unpacked in Chrome; Chrome Web Store publication planned)
 
 ---
 
-## Supabase & Cloud Sync Status
+## The Problem
 
-- **Local-First by Default:** FocusFlow requires no account and stores all data locally in your browser or extension storage.
-- **What Is Implemented:**
-  - `src/services/supabase.ts` provides a zero-dependency REST client (`authService`) for Supabase email/password sign-up, sign-in, password reset, and sign-out when `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (or `VITE_SUPABASE_PUBLISHABLE_KEY`) are configured. When unconfigured, it falls back to local session simulation.
-  - `supabase/migrations/20261130000000_init_schema.sql` defines PostgreSQL tables (`profiles`, `user_settings`, `tasks`, `session_records`, `xp_ledger`, `user_achievements`) with Row-Level Security (RLS) policies scoped to `auth.uid()`.
-- **What Is Not Yet Complete (Roadmap):**
-  - `src/components/CloudSyncManager.tsx` currently triggers a local backup snapshot (`repo.createBackup()`) and simulates the cloud upload delay rather than executing full bidirectional PostgREST table synchronization.
-  - Extension Google OAuth (`signInWithGoogleExtension`) is stubbed in `src/services/supabase.ts`, and `identity` permission is not yet added to `public/manifest.json`.
+In today's digital environment, staying focused has become increasingly difficult. Students, developers, and professionals face constant interruptions from social media, notifications, entertainment websites, and fragmented workflows.
+
+Productivity tools are often scattered across separate applications:
+- One application for tasks.
+- Another for timers.
+- Another for blocking websites.
+- Another for music or ambient sounds (often YouTube/streaming tabs that become distractions themselves).
+- Another for tracking productivity.
+
+Switching between these tools creates unnecessary friction and makes it harder to build consistent habits.
+
+---
+
+## Our Solution
+
+FocusFlow brings essential productivity tools together into one **local-first, zero-telemetry** workspace. Users can organize tasks, plan daily focus blocks, start timestamp-accurate focus sessions, block distracting websites via the companion Chrome Extension, mask noise with locally synthesized Web Audio soundscapes, and review real session analytics over time.
+
+---
+
+## Features
+
+### 1. Focus Timer
+A deterministic focus timer built around wall-clock timestamps (`endsAt - Date.now()` with clock-skew safety) so inactive browser tabs or suspended extension workers never lose progress.
+- Customizable durations and session presets
+- Start, pause, resume, reset, 5-minute break, and reflection completion workflow
+- Task-linked focus sessions and session history logging
+
+| Preset | Duration | Purpose |
+|---|---|---|
+| **Sprint** | 15 minutes | Quick tasks and short bursts |
+| **Pomodoro** | 25 minutes | Structured productivity sessions |
+| **Deep Flow** | 50 minutes | Extended concentration |
+| **Ultradian** | 90 minutes | Deep work cycles |
+| **Custom** | User-defined | Personalized sessions |
+
+### 2. Task Management
+- Create, edit, and delete tasks with priority levels (`high`, `medium`, `low`)
+- Break larger tasks into subtasks and track completion progress
+- Due date and overdue indicators, filters (`All`, `Pending`, `Completed`, `High Priority`)
+- One-click **Focus** launch directly from pending tasks
+
+### 3. Zen Mode
+A distraction-free fullscreen focus mode featuring a large readable timer, breathing guidance, session status, and minimal controls.
+
+### 4. Website Distraction Blocking
+Powered by the companion Chrome Extension (`src/content/index.ts`, `src/background/index.ts`) and configurable in `src/components/Rules.tsx`:
+- Custom domain blocklist with subdomain normalization (e.g., `m.youtube.com`, `www.reddit.com`)
+- Category-based rules and allow / nudge / block actions
+- Temporary whitelist exceptions, master toggle, and emergency override
+
+> Website blocking across unrelated browser tabs requires the Chrome Extension. The standalone web app manages rules and local focus sessions.
+
+### 5. Ambient Soundscapes (Web Audio API)
+6 locally synthesized procedural soundtracks generated directly in the browser with zero external audio streams (`src/services/audio.ts`):
+- **Rainfall**, **Ocean Waves**, **Pink Noise**, **Deep Brown Noise**, **40Hz Gamma Binaural Beats**, and **Forest Birds**
+- Multi-track volume mixing, mix presets (*Rainy Study*, *Deep Focus*, *Ocean Calm*, *Night Coding*, *Quiet Library*), and real-time audio visualization
+
+### 6. Distraction Scratchpad
+Capture stray thoughts or sudden ideas mid-session without switching tabs (`src/components/Scratchpad.tsx`), and convert them into tasks later.
+
+### 7. Productivity Analytics & Session History
+Calculated strictly from real logged sessions (`src/utils/analytics.ts`):
+- Total focus time, completed sessions, completion rate, and average duration
+- 7-day activity chart with daily goal comparison (`src/components/WeeklyActivityChart.tsx`)
+- 10-week consistency map, day timeline, weekly report, and full session history
+
+### 8. Gamification & Progress Tracking
+- XP ledger tied to actual focus minutes, completed sessions, and resisted distractions (`src/utils/gamification.ts`)
+- Productivity ranks/levels, daily streaks, personal bests, and milestone achievements
+
+### 9. Data Export & Personalization
+- **Export / Import (`src/components/DataExport.tsx`):** Full **JSON** backup export/import with schema migration (`V1 → V2`) and **CSV** export for spreadsheets.
+- **Themes & Settings:** Persistent **Dark Mode** and **Light Mode** (`src/utils/theme.ts`), daily focus goals, notification preferences, and accessibility (`prefers-reduced-motion`).
+
+---
+
+## Product Ecosystem
+
+| Component | Role | Entry Points |
+|---|---|---|
+| **FocusFlow Web App / PWA** | Public landing page, 8-step interactive walkthrough, full dashboard, tasks, analytics, mixer, settings | `index.html`, `src/web/`, `src/dashboard/` |
+| **FocusFlow Chrome Extension (MV3)** | Compact popup timer, background `chrome.alarms` service worker, content-script website blocker, options dashboard | `popup.html`, `dashboard.html`, `public/manifest.json`, `src/background/`, `src/content/` |
+
+---
+
+## How It Works
+
+1. **Plan Your Work:** Add tasks, set priorities, and break objectives into subtasks.
+2. **Choose Your Focus Session:** Pick a preset (`15m`, `25m`, `50m`, `90m`) or set a custom duration and goal.
+3. **Protect Your Attention:** Enable distraction blocking rules in the Chrome Extension.
+4. **Create Your Focus Environment:** Toggle procedural ambient soundscapes or enter fullscreen Zen Mode.
+5. **Focus on One Task:** Track live progress with pause/resume/break resilience.
+6. **Reflect on Your Progress:** Log completion, earn XP, maintain streaks, and review weekly analytics.
+
+---
+
+## Technology Stack
+
+| Layer | Technology | Purpose |
+|---|---|---|
+| **Frontend** | React 18, TypeScript, Vite 5 | Component UI, type safety, dual-target bundling |
+| **Styling & Icons** | Tailwind CSS, Custom CSS Variables, Lucide React | Responsive dark/light theme system, custom SVG charts & ring |
+| **Audio** | Web Audio API | Procedural noise/binaural synthesis and audio visualization |
+| **Browser Extension** | Chrome Extension Manifest V3 | Service worker (`chrome.alarms`, `chrome.notifications`), popup, content script |
+| **Storage & Export** | IndexedDB (`focusflow_db`), `chrome.storage.local`, `localStorage`, JSON, CSV | Local-first persistence, cross-tab `BroadcastChannel` sync, data portability |
+| **Optional Auth & Schema** | Native Supabase REST Client, PostgreSQL RLS (`supabase/migrations/`) | Optional email/password auth; full bidirectional cloud sync in progress |
+| **Deployment** | Git, GitHub, Vercel | Version control and web application hosting |
+
+---
+
+## Privacy & Data Ownership
+
+FocusFlow is **local-first and zero-telemetry** by default:
+- No forced accounts, no Google Analytics, and no third-party tracking scripts.
+- Web app data is stored locally in **IndexedDB** (`focusflow_db`), and extension data is stored in **`chrome.storage.local`**.
+- **Supabase Cloud Integration:** `src/services/supabase.ts` implements Supabase Auth REST endpoints and `supabase/migrations/20261130000000_init_schema.sql` defines Row-Level Security (RLS) tables. Full bidirectional PostgREST table synchronization in `src/components/CloudSyncManager.tsx` is currently on the roadmap.
 
 ---
 
@@ -52,57 +146,57 @@ FocusFlow shares a single TypeScript engine core across two targets:
 ### Prerequisites
 
 - **Node.js 18+** (tested on Node.js 20 / 24)
-- **npm** (includes `allowScripts` in `package.json` for `esbuild@0.21.5` and `esbuild@0.28.2` on npm 11+)
+- **npm** (includes `allowScripts` in `package.json` for `esbuild@0.21.5` and `esbuild@0.28.2`)
+- **Git** and a Chromium-based browser (for extension testing)
 
-### Installation
+### Installation & Local Development
 
 ```bash
 git clone https://github.com/uiaryanyadav1109-dev/FocusFlow.git
 cd FocusFlow
 npm install
+npm run dev
 ```
 
-### Environment Variables (Optional)
+Open `http://localhost:5173` in your browser.
 
-Only needed if connecting a Supabase project for authentication:
+### Optional Environment Variables
+
+If connecting Supabase Auth:
 
 ```bash
 cp .env.example .env.local
 ```
 
-Edit `.env.local`:
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env.local`. Never commit `.env` or `.env.local`, and never expose a `service_role` key in client code.
 
-```env
-VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_ANON_KEY=your-supabase-anon-key-here
+### Available Scripts (`package.json`)
+
+| Script | Command | Description |
+|---|---|---|
+| `npm run dev` | `vite` | Starts the Vite development server. |
+| `npm run build` | `tsc --noEmit && vite build && vite build --config vite.content.config.ts` | Runs TypeScript checks, builds web & extension targets into `dist/`, and bundles `dist/content.js`. |
+| `npm test -- --run` | `tsx tests/engine.test.ts` | Runs the 16-stage timer, blocker, analytics, gamification, and storage test suite. |
+| `npm run zip` | `cd dist && zip -r ../focusflow.zip .` | Packages `dist/` into `focusflow.zip` (requires `zip` CLI). |
+
+To preview the production build locally:
+
+```bash
+npx vite preview
 ```
 
-> Never commit `.env` or `.env.local`, and never place a Supabase `service_role` key in frontend or extension code.
-
 ---
 
-## Available Scripts (`package.json`)
+## Chrome Extension Setup
 
-| Command | Script | Description |
-|---|---|---|
-| `npm run dev` | `vite` | Starts the local Vite dev server at `http://localhost:5173`. |
-| `npm run build` | `tsc --noEmit && vite build && vite build --config vite.content.config.ts` | Type-checks, builds the web app + extension pages into `dist/`, and bundles `dist/content.js`. |
-| `npm test -- --run` | `tsx tests/engine.test.ts` | Runs the 16-stage deterministic timer, blocker, analytics, gamification, and storage test suite. |
-| `npm run zip` | `cd dist && zip -r ../focusflow.zip .` | Packages the built `dist/` folder into `focusflow.zip` (requires `zip` CLI). |
-
----
-
-## Loading the Chrome Extension Locally
-
-1. Build the project first so `dist/` is generated:
+1. Build the extension bundle:
    ```bash
    npm run build
    ```
-2. Open Google Chrome and navigate to `chrome://extensions/`.
+2. Open Chrome and go to `chrome://extensions/`.
 3. Enable **Developer mode** in the top-right corner.
 4. Click **Load unpacked** and select the **`dist/`** directory in this repository.
-
-> **Manifest Permissions (`public/manifest.json`):** `storage`, `alarms`, and `notifications`. `externally_connectable` currently allows `http://localhost:*/*`, `https://*.focusflow.app/*`, and `https://*.web.app/*`.
+5. Pin FocusFlow to your toolbar to use the popup timer and website blocker.
 
 ---
 
@@ -110,14 +204,14 @@ VITE_SUPABASE_ANON_KEY=your-supabase-anon-key-here
 
 ```text
 focusflow/
-├── index.html                        # Web app / PWA entry HTML
-├── dashboard.html                    # Extension full-tab dashboard entry HTML
-├── popup.html                        # Extension compact popup entry HTML
-├── package.json                      # Scripts, dependencies, and esbuild allowScripts
-├── tailwind.config.js                # Tailwind theme tokens & font families
+├── index.html                        # Web app / PWA entry
+├── dashboard.html                    # Extension options / full-tab dashboard entry
+├── popup.html                        # Extension compact popup entry
+├── package.json                      # Dependencies, scripts, and esbuild allowScripts
+├── tailwind.config.js                # Tailwind theme tokens & typography
 ├── tsconfig.json                     # TypeScript configuration
-├── vite.config.ts                    # Main Vite config (web, popup, dashboard, background)
-├── vite.content.config.ts            # Isolated Vite config for dist/content.js
+├── vite.config.ts                    # Main Vite build (web, popup, dashboard, background)
+├── vite.content.config.ts            # Isolated build for dist/content.js
 ├── public/
 │   ├── logo.png                      # Official FocusFlow logo
 │   ├── manifest.json                 # Chrome Extension Manifest V3
@@ -132,32 +226,74 @@ focusflow/
 ├── tests/
 │   └── engine.test.ts                # 16-stage engine & storage test suite
 └── src/
-    ├── index.css                     # Design tokens, light/dark CSS vars, animations
-    ├── hooks.ts                      # useFocus & useNow hooks
+    ├── index.css                     # CSS variables, dark/light theme rules, animations
+    ├── hooks.ts                      # useFocus & useNow reactive hooks
     ├── types/                        # Shared TypeScript interfaces
     ├── engine/                       # Deterministic timer engine & overlay logic
     ├── services/                     # Web Audio mixer, IndexedDB/ChromeKV, Supabase REST
     ├── shared/                       # Shared analytics, gamification, domains, repository
     ├── state/                        # Focus state helpers
     ├── utils/                        # Theme persistence, time formatting, analytics, gamification
-    ├── components/                   # Dashboard cards, modals, charts, walkthrough, UI primitives
+    ├── components/                   # Dashboard cards, Hero Timer, Weekly Chart, modals, UI
     ├── dashboard/                    # Main Dashboard & extension options entry
     ├── popup/                        # Extension popup UI
     ├── background/                   # MV3 background service worker
-    ├── content/                      # Content script for distraction blocking overlay
+    ├── content/                      # Content script for distraction blocking
     └── web/                          # Web app router & public LandingPage
 ```
 
 ---
 
+## Testing & Quality
+
+Run the TypeScript compiler, full 16-stage engine test suite, and production build:
+
+```bash
+npx tsc --noEmit
+npm test -- --run
+npm run build
+```
+
+Test coverage in `tests/engine.test.ts` includes domain normalization, concurrency guards, pause/resume/reset, suspension expiry recovery, clock-skew bounds, scratchpad persistence, distraction blocking, audio/analytics/gamification math, backup/restore migration, and IndexedDB storage contracts.
+
+---
+
 ## Roadmap
 
-- Complete bidirectional PostgREST data sync in `src/components/CloudSyncManager.tsx` against `supabase/migrations/20261130000000_init_schema.sql`.
-- Add `"identity"` permission to `public/manifest.json` and finalize Google OAuth flow for the Chrome Extension.
-- Add `https://focusflow-focusly.vercel.app/*` to `externally_connectable.matches` in `public/manifest.json` for direct web-to-extension pairing on the live deployment.
+### Completed
+- Core focus timer engine, presets, break cycles, and reflection flow
+- Complete frontend & dashboard redesign with collapsible sidebar and persistent dark/light themes
+- Task management, subtasks, scratchpad, and daily planning
+- Procedural Web Audio mixer, Zen Mode, analytics, consistency map, and JSON/CSV export
+- Public SaaS landing page, walkthrough, FAQ, Help Center, legal modals, and Vercel deployment
+
+### Planned / In Progress
+- Full bidirectional PostgREST cloud synchronization in `src/components/CloudSyncManager.tsx`
+- Extension Google OAuth (`identity` permission in `public/manifest.json`)
+- Add `https://focusflow-focusly.vercel.app/*` to `externally_connectable.matches` in `public/manifest.json`
+- Chrome Web Store publication
+- Calendar integration and smart scheduling
+
+---
+
+## Contributing
+
+Contributions, bug reports, and feature suggestions are welcome via [GitHub Issues](https://github.com/uiaryanyadav1109-dev/FocusFlow/issues) or Pull Requests:
+
+1. Fork the repository and create a feature branch.
+2. Test your changes (`npx tsc --noEmit`, `npm test -- --run`, `npm run build`).
+3. Ensure no secrets, `.env` files, or fabricated metrics are introduced.
+4. Open a pull request with a clear summary of your changes.
 
 ---
 
 ## License
 
-See [LICENSE](LICENSE) for license details.
+Licensed under the **MIT License** — see [LICENSE](LICENSE) for full details.
+
+---
+
+<p align="center">
+  <strong>FocusFlow</strong><br/>
+  Plan meaningful work. Protect your attention. Enter deep focus.
+</p>
