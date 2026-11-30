@@ -5,18 +5,21 @@ export default {
   theme: {
     extend: {
       colors: {
+        canvas: 'var(--ff-bg-canvas)',
+        surface: 'var(--ff-bg-surface)',
+        elevated: 'var(--ff-bg-elevated)',
         ink: {
-          950: '#07090D', // Deep midnight foundation
-          900: '#0D1117', // Dark slate surface
-          850: '#131822', // Elevated subtle surface
-          800: '#1A212E', // Subtle card container
-          700: '#263042', // Crisp border
-          600: '#38465C', // Interactive border / secondary
-          500: '#52637D', // Muted icon
-          400: '#8596B0', // Secondary text
-          300: '#A8B7CC', // Body text
-          200: '#D0D9E6', // High-contrast text
-          100: '#F0F4FA', // Soft bright text
+          950: '#090C10', // Deep charcoal foundation
+          900: '#10141B', // Dark slate surface
+          850: '#161C26', // Elevated subtle surface
+          800: '#1E2633', // Subtle card container
+          700: '#2A3444', // Crisp border
+          600: '#3D4B61', // Interactive border / secondary
+          500: '#5A6B84', // Muted icon
+          400: '#8A99B0', // Secondary text
+          300: '#B0BDD0', // Body text
+          200: '#D6DFEC', // High-contrast text
+          100: '#F3F6FA', // Soft bright text
         },
         brand: {
           violet: '#8B5CF6',
@@ -24,6 +27,7 @@ export default {
           cyan: '#06B6D4',
           teal: '#14B8A6',
           emerald: '#10B981',
+          mint: '#34D399',
           amber: '#F59E0B',
           rose: '#F43F5E',
         },

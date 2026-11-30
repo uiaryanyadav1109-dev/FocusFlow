@@ -3,9 +3,14 @@ import { LandingPage } from './pages/LandingPage';
 import { Dashboard } from '../dashboard/Dashboard';
 import { OnboardingModal } from '../components/OnboardingModal';
 import { ErrorBoundary } from '../components/ErrorBoundary';
+import { applyTheme, getInitialTheme } from '../utils/theme';
 
 export function App() {
   const [showOnboarding, setShowOnboarding] = useState(false);
+
+  useEffect(() => {
+    applyTheme(getInitialTheme());
+  }, []);
   const [view, setView] = useState<'landing' | 'app'>(() => {
     // If URL hash is #app or user was previously in app, default to app
     if (typeof window !== 'undefined') {
@@ -66,19 +71,9 @@ export function App() {
 
   return (
     <ErrorBoundary>
-      <div className="relative min-h-screen bg-ink-950">
+      <div className="relative min-h-screen bg-canvas">
         {showOnboarding && <OnboardingModal onComplete={() => setShowOnboarding(false)} />}
-        {/* Return to landing button in top-right for web workspace users */}
-        <div className="fixed top-3 right-5 z-50">
-          <button
-            type="button"
-            onClick={handleReturnToLanding}
-            className="rounded-full border border-ink-800 bg-ink-900/90 px-3 py-1 text-[11px] font-medium text-ink-400 hover:text-ink-100 transition-colors shadow-lg backdrop-blur-md"
-          >
-            &larr; About FocusFlow
-          </button>
-        </div>
-        <Dashboard />
+        <Dashboard onReturnToLanding={handleReturnToLanding} />
       </div>
     </ErrorBoundary>
   );

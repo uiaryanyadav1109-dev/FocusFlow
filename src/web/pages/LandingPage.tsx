@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Shield,
   Headphones,
@@ -11,12 +11,15 @@ import {
   BarChart3,
   Flame,
   CheckCircle2,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { audioEngine, MIX_PRESETS } from '../../services/audio';
 import { Button, Card, Chip } from '../../components/ui';
 import { PublicPagesModal } from '../../components/PublicPagesModal';
 import { InteractiveWalkthrough } from '../../components/InteractiveWalkthrough';
 import { ContactModal } from '../../components/ContactModal';
+import { applyTheme, getInitialTheme, type ThemeMode } from '../../utils/theme';
 
 interface LandingPageProps {
   onEnterApp: () => void;
@@ -27,6 +30,11 @@ export function LandingPage({ onEnterApp }: LandingPageProps) {
   const [selectedDemoSound, setSelectedDemoSound] = useState<'rain' | 'binaural' | 'brown'>('rain');
   const [modalTab, setModalTab] = useState<'faq' | 'help' | 'privacy' | 'terms' | null>(null);
   const [showContact, setShowContact] = useState(false);
+  const [theme, setTheme] = useState<ThemeMode>(() => getInitialTheme());
+
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
 
   const handleToggleDemoSound = (sound: 'rain' | 'binaural' | 'brown') => {
     setSelectedDemoSound(sound);
@@ -83,6 +91,15 @@ export function LandingPage({ onEnterApp }: LandingPageProps) {
           </nav>
 
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+              aria-label="Toggle dark/light theme"
+              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              className="rounded-xl border border-[var(--ff-border)] bg-elevated p-2 text-ink-300 hover:text-ink-100 transition-colors"
+            >
+              {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+            </button>
             <button
               type="button"
               onClick={onEnterApp}

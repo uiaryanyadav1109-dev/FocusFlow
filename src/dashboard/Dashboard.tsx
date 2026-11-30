@@ -4,7 +4,6 @@ import {
   Zap,
   Clock,
   Play,
-  ArrowRight,
   Shield,
   Layers,
   Sparkles,
@@ -17,10 +16,16 @@ import {
   History,
   Activity,
   Award,
-  ChevronRight,
   Target,
   Sun,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Menu,
+  X,
+  Plus,
+  ExternalLink,
+  TrendingUp,
 } from 'lucide-react';
 import { useFocus } from '../hooks';
 import { ActiveSession } from '../components/ActiveSession';
@@ -37,72 +42,75 @@ import { FocusConsistencyMap } from '../components/FocusConsistencyMap';
 import { FocusTimeline } from '../components/FocusTimeline';
 import { WeeklyReport } from '../components/WeeklyReport';
 import { TaskManager } from '../components/Tasks';
-import { Card, Button, Label, cx } from '../components/ui';
-import { startOfDay, summarize } from '../shared/analytics';
-import { calculateStreak, calculateLevel } from '../shared/gamification';
+import { DashboardHeroTimer } from '../components/DashboardHeroTimer';
+import { WeeklyActivityChart } from '../components/WeeklyActivityChart';
+import { FocusEnvironmentCard } from '../components/FocusEnvironmentCard';
+import { DashboardTodayTasks } from '../components/DashboardTodayTasks';
+import { Badge, Button, Card, Label, cx } from '../components/ui';
+import { startOfDay, summarize, generateInsights } from '../shared/analytics';
+import { calculateStreak, calculateLevel, checkAchievements } from '../shared/gamification';
 import { dur } from '../shared/time';
 import { send } from '../shared/client';
 import { repo } from '../shared/repository';
+import { authService } from '../services/supabase';
+import { applyTheme, getInitialTheme, type ThemeMode } from '../utils/theme';
 import type { TaskItem } from '../types';
 
 type RouteId =
   | 'overview'
   | 'session'
+  | 'tasks'
+  | 'analytics'
+  | 'history'
+  | 'achievements'
+  | 'audio'
+  | 'rules'
   | 'planning'
   | 'profiles'
-  | 'tasks'
-  | 'rules'
-  | 'analytics'
   | 'timeline'
   | 'weekly'
-  | 'history'
-  | 'audio'
-  | 'achievements'
   | 'settings';
 
 interface NavItem {
   id: RouteId;
   label: string;
   icon: typeof Clock;
-  gradient?: string;
 }
 
-const NAV_SECTIONS: { label: string; items: NavItem[] }[] = [
-  {
-    label: 'Focus & Flow',
-    items: [
-      { id: 'overview', label: 'Dashboard', icon: Activity, gradient: 'from-brand-indigo to-brand-violet' },
-      { id: 'session', label: 'Active Session', icon: Clock, gradient: 'from-brand-emerald to-brand-teal' },
-      { id: 'planning', label: 'Daily Planning', icon: Calendar, gradient: 'from-brand-cyan to-brand-indigo' },
-      { id: 'profiles', label: 'Focus Profiles', icon: Layers, gradient: 'from-brand-violet to-brand-rose' },
-    ],
-  },
-  {
-    label: 'Productivity',
-    items: [
-      { id: 'tasks', label: 'Tasks & Subtasks', icon: CheckSquare, gradient: 'from-brand-amber to-brand-rose' },
-      { id: 'rules', label: 'Website Shield', icon: Shield, gradient: 'from-brand-rose to-brand-violet' },
-      { id: 'audio', label: 'Ambient Mixer', icon: Headphones, gradient: 'from-brand-teal to-brand-cyan' },
-    ],
-  },
-  {
-    label: 'Insights & Growth',
-    items: [
-      { id: 'analytics', label: 'Analytics', icon: BarChart3, gradient: 'from-brand-indigo to-brand-cyan' },
-      { id: 'timeline', label: 'Day Timeline', icon: Clock, gradient: 'from-brand-cyan to-brand-teal' },
-      { id: 'weekly', label: 'Weekly Report', icon: Sparkles, gradient: 'from-brand-violet to-brand-indigo' },
-      { id: 'history', label: 'Session History', icon: History, gradient: 'from-brand-slate to-brand-indigo' },
-      { id: 'achievements', label: 'Achievements', icon: Award, gradient: 'from-brand-amber to-brand-emerald' },
-      { id: 'settings', label: 'Settings', icon: Sliders },
-    ],
-  },
+const PRIMARY_NAV: NavItem[] = [
+  { id: 'overview', label: 'Dashboard', icon: Activity },
+  { id: 'session', label: 'Focus', icon: Clock },
+  { id: 'tasks', label: 'Tasks', icon: CheckSquare },
+  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+  { id: 'history', label: 'History', icon: History },
 ];
 
-export function Dashboard() {
+const SECONDARY_NAV: NavItem[] = [
+  { id: 'achievements', label: 'Achievements', icon: Award },
+  { id: 'audio', label: 'Soundscapes', icon: Headphones },
+  { id: 'rules', label: 'Website Blocker', icon: Shield },
+  { id: 'planning', label: 'Daily Planning', icon: Calendar },
+  { id: 'profiles', label: 'Focus Profiles', icon: Layers },
+  { id: 'timeline', label: 'Day Timeline', icon: TrendingUp },
+  { id: 'weekly', label: 'Weekly Report', icon: Sparkles },
+  { id: 'settings', label: 'Settings', icon: Sliders },
+];
+
+interface DashboardProps {
+  onReturnToLanding?: () => void;
+}
+
+export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
   const state = useFocus();
   const [route, setRoute] = useState<RouteId>('overview');
   const [dashboardTasks, setDashboardTasks] = useState<TaskItem[]>([]);
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const [theme, setTheme] = useState<ThemeMode>(() => getInitialTheme());
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
 
   useEffect(() => {
     let alive = true;
@@ -121,20 +129,35 @@ export function Dashboard() {
   const todaySummary = summarize(history, startOfDay(now));
   const streak = calculateStreak(history, now);
   const level = calculateLevel(history);
+  const badges = checkAchievements(history);
+  const insights = generateInsights(history, settings.dailyGoalMinutes || 120, now);
 
-  const dailyGoalMs = (settings.dailyGoalMinutes || 120) * 60_000;
-  const goalProgressPct = Math.min(100, Math.round((todaySummary.focusedMs / dailyGoalMs) * 100));
+  const unlockedCount = badges.filter((b) => b.unlocked).length;
+  const nextBadge = badges.find((b) => !b.unlocked);
 
-  const dateFormatted = new Intl.DateTimeFormat('en-US', {
-    weekday: 'long',
-    month: 'short',
-    day: 'numeric',
-  }).format(new Date());
+  const goalMinutes = settings.dailyGoalMinutes || 120;
+  const todayMinutes = Math.round(todaySummary.focusedMs / 60_000);
+  const goalProgressPct = Math.min(100, Math.round((todayMinutes / goalMinutes) * 100));
+
+  const tasksCompletedCount = dashboardTasks.filter((t) => t.completed).length;
+  const pendingTasks = dashboardTasks.filter((t) => !t.completed);
+
+  const user = authService.getUser();
+  const displayName =
+    user?.user_metadata?.full_name || user?.email?.split('@')[0] || '';
 
   const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  const greeting =
+    hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
-  const handleQuickStart = (minutes: number, tag: any, goal: string) => {
+  const dateFormatted = new Date().toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  });
+
+  const handleQuickStart = (minutes: number, tag: 'Deep Work', goal: string) => {
     void send({
       type: 'START',
       goal,
@@ -145,393 +168,618 @@ export function Dashboard() {
     setRoute('session');
   };
 
+  const handleStartTaskFocus = (task: TaskItem) => {
+    void send({
+      type: 'START',
+      goal: task.title,
+      tag: task.tag || 'Deep Work',
+      minutes: task.estimatedMinutes || settings.defaultFocusDuration || 25,
+      sensitivity: settings.defaultSensitivity || 'moderate',
+    });
+    setRoute('session');
+  };
+
+  const handleNavigate = (id: RouteId) => {
+    setRoute(id);
+    setMobileMenuOpen(false);
+  };
+
   const toggleTheme = () => {
-    const next = theme === 'dark' ? 'light' : 'dark';
-    setTheme(next);
-    if (next === 'light') {
-      document.documentElement.classList.add('light');
-    } else {
-      document.documentElement.classList.remove('light');
-    }
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
+
+  const renderNavButton = (item: NavItem, collapsed: boolean) => {
+    const Icon = item.icon;
+    const isActive = route === item.id;
+    return (
+      <button
+        key={item.id}
+        type="button"
+        onClick={() => handleNavigate(item.id)}
+        aria-current={isActive ? 'page' : undefined}
+        title={collapsed ? item.label : undefined}
+        className={cx(
+          'group relative flex w-full items-center rounded-xl text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-emerald/60',
+          collapsed ? 'justify-center p-2.5' : 'justify-between px-3 py-2',
+          isActive
+            ? 'bg-brand-emerald/15 text-brand-emerald font-semibold border border-brand-emerald/30'
+            : 'text-ink-400 hover:text-ink-100 hover:bg-white/5 border border-transparent',
+        )}
+      >
+        <div className={cx('flex items-center min-w-0', collapsed ? 'justify-center' : 'gap-3')}>
+          <Icon
+            size={17}
+            className={cx(
+              'shrink-0 transition-colors',
+              isActive ? 'text-brand-emerald' : 'text-ink-400 group-hover:text-ink-100',
+            )}
+          />
+          {!collapsed && <span className="truncate">{item.label}</span>}
+        </div>
+        {!collapsed && isActive && (
+          <span className="h-1.5 w-1.5 rounded-full bg-brand-emerald shrink-0" />
+        )}
+      </button>
+    );
   };
 
   return (
-    <div className="relative min-h-screen font-sans">
-      {/* Ambient Radial Lights in Background */}
+    <div className="relative min-h-screen bg-canvas font-sans text-ink-100 pb-20 lg:pb-0">
+      {/* Subtle Ambient Corner Wash */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-        <div className="absolute -top-40 -left-40 w-[600px] h-[600px] rounded-full bg-brand-indigo/10 blur-[130px]" />
-        <div className="absolute top-1/4 -right-40 w-[500px] h-[500px] rounded-full bg-brand-emerald/10 blur-[140px]" />
-        <div className="absolute bottom-10 left-1/3 w-[600px] h-[400px] rounded-full bg-brand-violet/10 blur-[160px]" />
+        <div className="absolute -top-48 -left-48 h-[520px] w-[520px] rounded-full bg-brand-emerald/8 blur-[150px]" />
+        <div className="absolute bottom-0 right-0 h-[420px] w-[420px] rounded-full bg-brand-teal/6 blur-[160px]" />
       </div>
 
-      <div className="relative z-10 mx-auto flex min-h-screen max-w-7xl flex-col lg:flex-row gap-6 px-4 py-6 md:px-8 md:py-8 text-ink-100">
-        {/* Sleek Floating Glass Sidebar */}
-        <aside className="w-full shrink-0 lg:w-64 flex flex-col justify-between rounded-3xl glass-panel p-5 shadow-glass">
-          <div className="space-y-6">
-            {/* Logo & Theme Toggle */}
-            <div className="flex items-center justify-between px-1">
+      {/* Mobile Top Bar */}
+      <div className="sticky top-0 z-40 flex items-center justify-between border-b border-[var(--ff-border)] bg-surface/90 px-4 py-3 backdrop-blur-xl lg:hidden">
+        <div className="flex items-center gap-2.5">
+          <img src="/logo.png" alt="FocusFlow Logo" className="h-8 w-8 rounded-xl object-cover" />
+          <span className="font-serif text-xl tracking-tight text-ink-100">
+            Focus<span className="text-brand-emerald font-sans font-bold">Flow</span>
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Toggle color theme"
+            className="rounded-xl border border-[var(--ff-border)] bg-elevated p-2 text-ink-300 hover:text-ink-100"
+          >
+            {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            className="rounded-xl border border-[var(--ff-border)] bg-elevated p-2 text-ink-300 hover:text-ink-100"
+          >
+            {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Slide-Out Navigation Drawer */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm lg:hidden" onClick={() => setMobileMenuOpen(false)}>
+          <aside
+            className="h-full w-72 overflow-y-auto bg-surface border-r border-[var(--ff-border)] p-5 space-y-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
+                <img src="/logo.png" alt="FocusFlow Logo" className="h-8 w-8 rounded-xl object-cover" />
+                <span className="font-serif text-xl text-ink-100">FocusFlow</span>
+              </div>
+              <button type="button" onClick={() => setMobileMenuOpen(false)} aria-label="Close drawer" className="p-1.5 text-ink-400">
+                <X size={18} />
+              </button>
+            </div>
+            <div className="space-y-1">
+              <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-ink-500">Workspace</div>
+              {PRIMARY_NAV.map((item) => renderNavButton(item, false))}
+            </div>
+            <div className="border-t border-[var(--ff-border)] pt-4 space-y-1">
+              <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-ink-500">Tools &amp; Reports</div>
+              {SECONDARY_NAV.map((item) => renderNavButton(item, false))}
+            </div>
+            {onReturnToLanding && (
+              <div className="border-t border-[var(--ff-border)] pt-4">
+                <button
+                  type="button"
+                  onClick={onReturnToLanding}
+                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs text-ink-400 hover:text-ink-100 hover:bg-white/5"
+                >
+                  <ExternalLink size={14} /> About FocusFlow
+                </button>
+              </div>
+            )}
+          </aside>
+        </div>
+      )}
+
+      <div className="relative z-10 mx-auto flex min-h-screen max-w-[1440px] gap-6 px-4 py-5 md:px-6 lg:px-8">
+        {/* Desktop Collapsible Sidebar */}
+        <aside
+          className={cx(
+            'hidden lg:flex shrink-0 flex-col justify-between rounded-3xl glass-panel p-4 transition-all duration-300 sticky top-5 h-[calc(100vh-2.5rem)]',
+            sidebarCollapsed ? 'w-[76px]' : 'w-64',
+          )}
+        >
+          <div className="space-y-5 overflow-y-auto overflow-x-hidden pr-0.5">
+            {/* Brand + Collapse Toggle */}
+            <div className={cx('flex items-center', sidebarCollapsed ? 'justify-center' : 'justify-between px-1')}>
+              <div className="flex items-center gap-2.5 min-w-0">
                 <img
                   src="/logo.png"
                   alt="FocusFlow Logo"
-                  className="h-9 w-9 rounded-2xl object-cover shadow-glow"
+                  className="h-9 w-9 shrink-0 rounded-xl object-cover shadow-sm"
                 />
-                <div className="font-serif text-2xl tracking-tight text-white">
-                  Focus<span className="text-brand-emerald font-sans font-bold">Flow</span>
-                </div>
+                {!sidebarCollapsed && (
+                  <span className="font-serif text-xl tracking-tight text-ink-100 truncate">
+                    Focus<span className="text-brand-emerald font-sans font-bold">Flow</span>
+                  </span>
+                )}
               </div>
+              {!sidebarCollapsed && (
+                <button
+                  type="button"
+                  onClick={() => setSidebarCollapsed(true)}
+                  aria-label="Collapse sidebar"
+                  title="Collapse sidebar"
+                  className="rounded-lg p-1.5 text-ink-400 hover:text-ink-100 hover:bg-white/5 transition-colors"
+                >
+                  <PanelLeftClose size={16} />
+                </button>
+              )}
+            </div>
+
+            {sidebarCollapsed && (
               <button
                 type="button"
-                onClick={toggleTheme}
-                className="p-2 rounded-xl text-ink-400 hover:text-white hover:bg-white/5 transition-colors"
-                title="Toggle Theme"
+                onClick={() => setSidebarCollapsed(false)}
+                aria-label="Expand sidebar"
+                title="Expand sidebar"
+                className="flex w-full justify-center rounded-xl p-2 text-ink-400 hover:text-ink-100 hover:bg-white/5 transition-colors"
               >
-                {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+                <PanelLeftOpen size={16} />
               </button>
-            </div>
+            )}
 
-            {/* User Level & Streak Hero Pill */}
-            <div className="rounded-2xl border border-white/10 bg-gradient-to-br from-white/5 to-white/[0.02] p-4 backdrop-blur-md shadow-sm space-y-2.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="flex items-center gap-1.5 font-semibold text-amber-400">
-                  <Flame size={15} className="animate-pulse" /> {streak.currentStreak}d Streak
-                </span>
-                <span className="flex items-center gap-1.5 font-semibold text-brand-emerald">
-                  <Zap size={15} /> Lvl {level.level}
-                </span>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-black/40 border border-white/5">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-brand-emerald via-brand-teal to-brand-cyan transition-all duration-500 shadow-glow"
-                  style={{ width: `${level.progressPct}%` }}
-                />
-              </div>
-              <div className="flex justify-between text-[11px] text-ink-400">
-                <span>{level.title}</span>
-                <span className="tabular-nums font-mono text-ink-300">{level.totalXp} XP</span>
-              </div>
-            </div>
+            {/* Quick Start Focus CTA */}
+            <Button
+              variant="primary"
+              onClick={() =>
+                session
+                  ? handleNavigate('session')
+                  : handleQuickStart(settings.defaultFocusDuration || 25, 'Deep Work', 'Deep Focus Session')
+              }
+              title={sidebarCollapsed ? (session ? 'Resume Session' : 'Start Focus') : undefined}
+              className={cx('w-full text-xs', sidebarCollapsed ? 'px-0 py-2.5' : 'py-2.5')}
+            >
+              <Play size={14} fill="currentColor" />
+              {!sidebarCollapsed && <span>{session ? 'Active Session' : 'Start Focus'}</span>}
+            </Button>
 
-            {/* Navigation Groups */}
-            <nav className="space-y-6" aria-label="Main Navigation">
-              {NAV_SECTIONS.map((section) => (
-                <div key={section.label} className="space-y-1">
-                  <div className="px-3 text-[10px] font-semibold uppercase tracking-wider text-ink-400/80 mb-1.5">
-                    {section.label}
-                  </div>
-                  {section.items.map(({ id, label, icon: Icon }) => {
-                    const isActive = route === id;
-                    return (
-                      <button
-                        key={id}
-                        onClick={() => setRoute(id)}
-                        aria-current={isActive ? 'page' : undefined}
-                        className={cx(
-                          'group flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-200 text-left',
-                          isActive
-                            ? 'bg-gradient-to-r from-brand-indigo/25 to-brand-violet/15 text-white font-semibold border border-brand-indigo/35 shadow-sm'
-                            : 'text-ink-400 hover:text-white hover:bg-white/5',
-                        )}
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <Icon
-                            size={17}
-                            className={cx(
-                              'transition-colors shrink-0',
-                              isActive ? 'text-brand-indigo' : 'text-ink-400 group-hover:text-ink-200',
-                            )}
-                          />
-                          <span className="truncate">{label}</span>
-                        </div>
-                        {isActive && <ChevronRight size={13} className="text-brand-indigo shrink-0" />}
-                      </button>
-                    );
-                  })}
+            {/* Primary Navigation */}
+            <nav className="space-y-1" aria-label="Primary Navigation">
+              {!sidebarCollapsed && (
+                <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-ink-500">
+                  Workspace
                 </div>
-              ))}
+              )}
+              {PRIMARY_NAV.map((item) => renderNavButton(item, sidebarCollapsed))}
+            </nav>
+
+            <div className="border-t border-[var(--ff-border)]" />
+
+            {/* Secondary Navigation */}
+            <nav className="space-y-1" aria-label="Secondary Navigation">
+              {!sidebarCollapsed && (
+                <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-ink-500">
+                  Environment &amp; Tools
+                </div>
+              )}
+              {SECONDARY_NAV.map((item) => renderNavButton(item, sidebarCollapsed))}
             </nav>
           </div>
 
-          {/* Footer Info */}
-          <div className="pt-4 border-t border-white/5 flex items-center justify-between text-[11px] text-ink-400">
-            <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-brand-emerald animate-pulse" /> Local-First
-            </span>
-            <span className="rounded-full bg-white/5 px-2 py-0.5 text-[10px] font-mono">v1.2</span>
+          {/* Sidebar Bottom: User Profile + Theme + About */}
+          <div className="pt-4 mt-3 border-t border-[var(--ff-border)] space-y-2.5">
+            {!sidebarCollapsed && (
+              <div className="rounded-2xl border border-[var(--ff-border)] bg-elevated/60 p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="truncate text-xs font-semibold text-ink-100">
+                      {displayName || 'Local Workspace'}
+                    </div>
+                    <div className="truncate text-[10px] text-ink-400">
+                      Lvl {level.level} &middot; {level.title}
+                    </div>
+                  </div>
+                  <Badge tone="emerald">{level.totalXp} XP</Badge>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/30">
+                  <div
+                    className="h-full rounded-full bg-brand-emerald transition-all duration-500"
+                    style={{ width: `${level.progressPct}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className={cx('flex items-center', sidebarCollapsed ? 'flex-col gap-2' : 'justify-between gap-2')}>
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label="Toggle dark/light theme"
+                title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                className="flex items-center gap-2 rounded-xl border border-[var(--ff-border)] bg-elevated px-2.5 py-2 text-xs text-ink-300 hover:text-ink-100 transition-colors"
+              >
+                {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
+                {!sidebarCollapsed && <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>}
+              </button>
+
+              {onReturnToLanding && (
+                <button
+                  type="button"
+                  onClick={onReturnToLanding}
+                  title="About FocusFlow"
+                  className="flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs text-ink-400 hover:text-ink-100 hover:bg-white/5 transition-colors"
+                >
+                  <ExternalLink size={13} />
+                  {!sidebarCollapsed && <span>Website</span>}
+                </button>
+              )}
+            </div>
           </div>
         </aside>
 
-        {/* Main Content Area */}
+        {/* Main Content Column */}
         <main className="flex-1 min-w-0 space-y-6">
-          {/* Top Elegant Greeting Header */}
-          <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-3xl glass-panel p-6 shadow-glass">
+          {/* Personalized Dashboard Header */}
+          <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-3xl glass-panel p-6">
             <div>
-              <div className="flex items-center gap-2 text-xs font-medium text-brand-indigo">
-                <Sparkles size={14} /> {dateFormatted}
+              <div className="flex items-center gap-2 text-xs font-medium text-brand-emerald">
+                <Sparkles size={13} /> {dateFormatted}
               </div>
-              <h1 className="text-2xl sm:text-3xl font-serif text-white tracking-tight mt-1">
-                {greeting}, focus champion
+              <h1 className="font-serif text-2xl sm:text-3xl text-ink-100 tracking-tight mt-1">
+                {greeting}{displayName ? `, ${displayName}` : ''}
               </h1>
-              <p className="text-xs text-ink-400 mt-1">
+              <p className="text-xs sm:text-sm text-ink-400 mt-1">
                 {session
-                  ? 'A focus session is currently running. Distraction shields are active.'
-                  : 'Ready to do your best deep work? Launch a sprint or pick a planned task below.'}
+                  ? `Active focus block in progress: "${session.goal}".`
+                  : todaySummary.sessions > 0
+                  ? `You've logged ${dur(todaySummary.focusedMs)} across ${todaySummary.sessions} session${todaySummary.sessions === 1 ? '' : 's'} today.`
+                  : 'Clear the noise, choose one meaningful objective, and begin.'}
               </p>
             </div>
 
-            <div className="flex items-center gap-2.5 shrink-0">
-              {session ? (
-                <Button variant="primary" onClick={() => setRoute('session')} className="text-xs shadow-glow">
-                  <Clock size={14} /> Resume Session
-                </Button>
-              ) : (
-                <Button
-                  variant="gradient"
-                  onClick={() => handleQuickStart(25, 'Deep Work', 'Deep Focus Session')}
-                  className="text-xs"
-                >
-                  <Play size={13} fill="currentColor" /> Quick Start (25m)
-                </Button>
-              )}
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <Button
+                variant="subtle"
+                onClick={() => handleNavigate('tasks')}
+                className="text-xs px-3.5 py-2"
+              >
+                <Plus size={14} /> New Task
+              </Button>
+              <Button
+                variant="subtle"
+                onClick={() => handleNavigate('analytics')}
+                className="text-xs px-3.5 py-2"
+              >
+                <BarChart3 size={14} /> Insights
+              </Button>
+              <Button
+                variant="primary"
+                onClick={() =>
+                  session
+                    ? handleNavigate('session')
+                    : handleQuickStart(settings.defaultFocusDuration || 25, 'Deep Work', 'Deep Focus Session')
+                }
+                className="text-xs px-4 py-2"
+              >
+                <Play size={13} fill="currentColor" /> {session ? 'Open Timer' : 'Start Focus'}
+              </Button>
             </div>
           </header>
 
-          {/* ROUTE 1: OVERVIEW DASHBOARD */}
+          {/* ROUTE: OVERVIEW */}
           {route === 'overview' && (
             <div className="space-y-6 animate-page-enter">
-              {/* Top 4 KPI Metric Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <Card className="p-5 space-y-2 border-white/5 hover:border-brand-emerald/30 stagger-1 animate-page-enter">
+              {/* 1. Hero Focus Section */}
+              <DashboardHeroTimer
+                session={session}
+                settings={settings}
+                pendingTasks={pendingTasks}
+                onOpenFocusView={() => setRoute('session')}
+                onOpenAudioView={() => setRoute('audio')}
+              />
+
+              {/* 2. Today's Productivity Overview (6 Real-Data KPI Cards) */}
+              <section aria-label="Today's Productivity Overview" className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
+                <Card className="p-4 space-y-1.5">
                   <div className="flex items-center justify-between text-ink-400">
-                    <Label>Today&apos;s Focus</Label>
-                    <Clock size={16} className="text-brand-emerald" />
+                    <Label className="mb-0">Focus Today</Label>
+                    <Clock size={15} className="text-brand-emerald" />
                   </div>
-                  <div className="text-3xl font-light font-mono tabular-nums text-white">
+                  <div className="font-mono text-2xl font-light tabular-nums text-ink-100">
                     {dur(todaySummary.focusedMs)}
                   </div>
-                  <div className="text-xs text-ink-400">
-                    {todaySummary.sessions} session{todaySummary.sessions === 1 ? '' : 's'} completed
+                  <div className="text-[11px] text-ink-400">
+                    Avg {dur(todaySummary.avgDurationMs)}
                   </div>
                 </Card>
 
-                <Card className="p-5 space-y-2 border-white/5 hover:border-brand-indigo/30">
+                <Card className="p-4 space-y-1.5">
                   <div className="flex items-center justify-between text-ink-400">
-                    <Label>Daily Target ({settings.dailyGoalMinutes || 120}m)</Label>
-                    <Target size={16} className="text-brand-indigo" />
+                    <Label className="mb-0">Sessions</Label>
+                    <CheckCircle2 size={15} className="text-brand-teal" />
                   </div>
-                  <div className="text-3xl font-light font-mono tabular-nums text-brand-indigo">
+                  <div className="font-mono text-2xl font-light tabular-nums text-ink-100">
+                    {todaySummary.completed}
+                  </div>
+                  <div className="text-[11px] text-ink-400">
+                    {todaySummary.sessions} logged today
+                  </div>
+                </Card>
+
+                <Card className="p-4 space-y-1.5">
+                  <div className="flex items-center justify-between text-ink-400">
+                    <Label className="mb-0">Tasks Done</Label>
+                    <CheckSquare size={15} className="text-brand-cyan" />
+                  </div>
+                  <div className="font-mono text-2xl font-light tabular-nums text-ink-100">
+                    {tasksCompletedCount}
+                  </div>
+                  <div className="text-[11px] text-ink-400">
+                    of {dashboardTasks.length} total
+                  </div>
+                </Card>
+
+                <Card className="p-4 space-y-1.5">
+                  <div className="flex items-center justify-between text-ink-400">
+                    <Label className="mb-0">Streak</Label>
+                    <Flame size={15} className="text-amber-400" />
+                  </div>
+                  <div className="font-mono text-2xl font-light tabular-nums text-amber-400">
+                    {streak.currentStreak}d
+                  </div>
+                  <div className="text-[11px] text-ink-400">
+                    Best: {streak.longestStreak}d
+                  </div>
+                </Card>
+
+                <Card className="p-4 space-y-1.5">
+                  <div className="flex items-center justify-between text-ink-400">
+                    <Label className="mb-0">XP Earned</Label>
+                    <Zap size={15} className="text-brand-emerald" />
+                  </div>
+                  <div className="font-mono text-2xl font-light tabular-nums text-ink-100">
+                    {level.totalXp}
+                  </div>
+                  <div className="text-[11px] text-ink-400">
+                    Lvl {level.level} &middot; {level.title}
+                  </div>
+                </Card>
+
+                <Card className="p-4 space-y-1.5">
+                  <div className="flex items-center justify-between text-ink-400">
+                    <Label className="mb-0">Daily Goal</Label>
+                    <Target size={15} className="text-brand-emerald" />
+                  </div>
+                  <div className="font-mono text-2xl font-light tabular-nums text-brand-emerald">
                     {goalProgressPct}%
                   </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/40">
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/30">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-brand-indigo to-brand-violet transition-all duration-500"
+                      className="h-full rounded-full bg-brand-emerald transition-all duration-500"
                       style={{ width: `${goalProgressPct}%` }}
                     />
                   </div>
                 </Card>
+              </section>
 
-                <Card className="p-5 space-y-2 border-white/5 hover:border-amber-400/30">
-                  <div className="flex items-center justify-between text-ink-400">
-                    <Label>Current Streak</Label>
-                    <Flame size={16} className="text-amber-400" />
-                  </div>
-                  <div className="text-3xl font-light font-mono tabular-nums text-amber-400">
-                    {streak.currentStreak} {streak.currentStreak === 1 ? 'day' : 'days'}
-                  </div>
-                  <div className="text-xs text-ink-400">Personal Best: {streak.longestStreak} days</div>
-                </Card>
+              {/* 3. Today's Tasks + Focus Environment Split */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2">
+                  <DashboardTodayTasks
+                    tasks={dashboardTasks}
+                    onUpdateTasks={(updated) => {
+                      setDashboardTasks(updated);
+                      void repo.saveTasks(updated);
+                    }}
+                    onStartTaskFocus={handleStartTaskFocus}
+                    onOpenFullTasks={() => setRoute('tasks')}
+                  />
+                </div>
+                <div>
+                  <FocusEnvironmentCard
+                    session={session}
+                    settings={settings}
+                    onOpenRules={() => setRoute('rules')}
+                    onOpenAudio={() => setRoute('audio')}
+                    onQuickStartForZen={() =>
+                      handleQuickStart(25, 'Deep Work', 'Zen Focus Sprint')
+                    }
+                  />
+                </div>
+              </div>
 
-                <Card className="p-5 space-y-2 border-white/5 hover:border-brand-cyan/30">
-                  <div className="flex items-center justify-between text-ink-400">
-                    <Label>Shielded Impulses</Label>
-                    <Shield size={16} className="text-brand-cyan" />
-                  </div>
-                  <div className="text-3xl font-light font-mono tabular-nums text-white">
-                    {todaySummary.heeded}
-                  </div>
-                  <div className="text-xs text-ink-400">
-                    ~{dur(todaySummary.savedMs || 0)} attention preserved
+              {/* 4. Weekly Focus Activity Chart & Achievements/Progress */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2">
+                  <WeeklyActivityChart
+                    history={history}
+                    dailyGoalMinutes={goalMinutes}
+                    onOpenAnalytics={() => setRoute('analytics')}
+                  />
+                </div>
+
+                {/* Achievements & Rank Progress */}
+                <Card className="p-6 flex flex-col justify-between space-y-5">
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-emerald">
+                        <Award size={14} /> Rank &amp; Milestones
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setRoute('achievements')}
+                        className="text-xs font-medium text-brand-emerald hover:underline"
+                      >
+                        All Badges &rarr;
+                      </button>
+                    </div>
+
+                    <div className="rounded-2xl border border-[var(--ff-border)] bg-elevated/60 p-4 space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold text-ink-100">
+                          Level {level.level} &middot; {level.title}
+                        </span>
+                        <span className="font-mono text-xs text-brand-emerald tabular-nums">
+                          {level.totalXp} XP
+                        </span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-black/30">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-brand-emerald to-brand-cyan transition-all duration-500"
+                          style={{ width: `${level.progressPct}%` }}
+                        />
+                      </div>
+                      <div className="flex justify-between text-[11px] text-ink-400">
+                        <span>{level.progressPct}% to Level {level.level + 1}</span>
+                        <span>{unlockedCount}/{badges.length} unlocked</span>
+                      </div>
+                    </div>
+
+                    {nextBadge ? (
+                      <div className="rounded-2xl border border-[var(--ff-border)] bg-elevated/40 p-4 space-y-1">
+                        <div className="text-[10px] font-semibold uppercase tracking-wider text-ink-400">
+                          Next Achievement
+                        </div>
+                        <div className="text-sm font-semibold text-ink-100">{nextBadge.title}</div>
+                        <div className="text-xs text-ink-400">{nextBadge.description}</div>
+                        <div className="pt-1 text-[11px] font-mono text-brand-emerald">
+                          {nextBadge.progressText}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="rounded-2xl border border-brand-emerald/30 bg-brand-emerald/10 p-4 text-xs text-brand-emerald">
+                        All {badges.length} milestone achievements unlocked.
+                      </div>
+                    )}
                   </div>
                 </Card>
               </div>
 
-              {/* Dominant Active Focus / Launch Pad Card */}
-              {session ? (
-                <div className="rounded-3xl border border-brand-emerald/40 bg-gradient-to-br from-brand-emerald/15 via-ink-900/90 to-brand-teal/10 p-6 shadow-glow backdrop-blur-xl space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-emerald/20 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-brand-emerald">
-                        <span className="h-1.5 w-1.5 rounded-full bg-brand-emerald animate-pulse" /> Active Focus Block
-                      </span>
-                      <h2 className="font-serif text-2xl sm:text-3xl text-white mt-2">{session.goal}</h2>
-                      <div className="mt-2 flex flex-wrap gap-2 text-xs text-ink-300">
-                        <span className="rounded-lg bg-black/40 px-2.5 py-1 border border-white/5">{session.tag}</span>
-                        <span className="rounded-lg bg-black/40 px-2.5 py-1 border border-white/5">{session.mode ?? 'Pomodoro'}</span>
-                        <span className="rounded-lg bg-black/40 px-2.5 py-1 border border-white/5">{dur(session.plannedMs)} planned</span>
-                      </div>
-                    </div>
-                    <Button variant="primary" onClick={() => setRoute('session')} className="shrink-0 text-sm py-3 px-5">
-                      Open Zen Workspace <ArrowRight size={15} />
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <Card className="p-6 space-y-5 border-white/5">
+              {/* 5. Productivity Insights & Recent Session History */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <Card className="p-6 space-y-4">
                   <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="text-lg font-serif text-white">Focus Sprint Presets</h3>
-                      <p className="text-xs text-ink-400">One-click focus immersion blocks configured with optimal soundscapes.</p>
+                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-emerald">
+                      <Sparkles size={14} /> Productivity Insights
                     </div>
-                    <Button variant="ghost" onClick={() => setRoute('profiles')} className="text-xs text-brand-indigo">
-                      Custom Profiles &rarr;
-                    </Button>
+                    <button
+                      type="button"
+                      onClick={() => setRoute('weekly')}
+                      className="text-xs font-medium text-brand-emerald hover:underline"
+                    >
+                      Weekly Report &rarr;
+                    </button>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                    {[
-                      { minutes: 15, tag: 'Admin', label: '15m Sprint', desc: 'Email and inbox clearance', gradient: 'hover:border-brand-amber/40' },
-                      { minutes: 25, tag: 'Deep Work', label: '25m Pomodoro', desc: 'Standard single-task block', gradient: 'hover:border-brand-emerald/40' },
-                      { minutes: 50, tag: 'Writing', label: '50m Deep Flow', desc: 'Cognitive immersion block', gradient: 'hover:border-brand-indigo/40' },
-                      { minutes: 90, tag: 'Research', label: '90m Ultradian', desc: 'Maximum biological focus', gradient: 'hover:border-brand-violet/40' },
-                    ].map((qs) => (
-                      <button
-                        key={qs.label}
-                        type="button"
-                        onClick={() => handleQuickStart(qs.minutes, qs.tag, `${qs.label} Session`)}
-                        className={cx(
-                          'group rounded-2xl border border-white/5 bg-ink-850/60 p-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:bg-ink-800/80 shadow-sm',
-                          qs.gradient,
-                        )}
-                      >
-                        <div className="flex items-center justify-between text-white font-medium text-sm">
-                          <span>{qs.label}</span>
-                          <Play size={14} className="text-brand-emerald opacity-0 group-hover:opacity-100 transition-opacity" />
+                  {insights.length === 0 ? (
+                    <div className="rounded-2xl border border-dashed border-[var(--ff-border)] py-8 px-4 text-center text-xs text-ink-400">
+                      Complete a few focus sessions to unlock personalized time-of-day and consistency insights.
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {insights.slice(0, 3).map((ins) => (
+                        <div
+                          key={ins.id}
+                          className="rounded-xl border border-[var(--ff-border)] bg-elevated/50 p-3.5 space-y-1"
+                        >
+                          <div className="text-xs font-semibold text-ink-100">{ins.title}</div>
+                          <div className="text-xs text-ink-400 leading-relaxed">{ins.message}</div>
                         </div>
-                        <div className="mt-2 font-mono text-3xl font-light tabular-nums text-white">{qs.minutes}m</div>
-                        <div className="mt-1 text-xs text-ink-400">{qs.desc}</div>
-                      </button>
-                    ))}
-                  </div>
+                      ))}
+                    </div>
+                  )}
                 </Card>
-              )}
 
-              {/* Tasks & Shield Status Split View */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="lg:col-span-2">
-                  <Card className="p-6 space-y-4 border-white/5">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h3 className="text-lg font-serif text-white">Daily Tasks & Micro-Objectives</h3>
-                        <p className="text-xs text-ink-400">Break ambitious goals into focused, executable steps.</p>
-                      </div>
-                      <Button variant="ghost" onClick={() => setRoute('tasks')} className="text-xs text-brand-indigo">
-                        Full Task Manager &rarr;
-                      </Button>
+                <Card className="p-6 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-emerald">
+                      <History size={14} /> Recent Sessions
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => setRoute('history')}
+                      className="text-xs font-medium text-brand-emerald hover:underline"
+                    >
+                      Full History &rarr;
+                    </button>
+                  </div>
 
+                  {history.length === 0 ? (
+                    <div className="rounded-2xl border border-dashed border-[var(--ff-border)] py-8 px-4 text-center text-xs text-ink-400">
+                      No sessions recorded yet. Start a focus sprint above to begin tracking your history.
+                    </div>
+                  ) : (
                     <div className="space-y-2">
-                      {dashboardTasks.length === 0 ? (
-                        <div className="py-8 text-center text-xs text-ink-400 italic">
-                          No tasks scheduled today. Click &quot;Full Task Manager&quot; above to add your action items.
-                        </div>
-                      ) : (
-                        dashboardTasks.slice(0, 5).map((t) => (
-                          <div
-                            key={t.id}
-                            className="flex items-center justify-between rounded-xl border border-white/5 bg-ink-900/60 px-4 py-3 text-xs hover:border-white/10 transition-colors"
-                          >
-                            <div className="flex items-center gap-3 min-w-0">
-                              <span className={t.completed ? 'text-brand-emerald' : 'text-ink-400'}>
-                                {t.completed ? <CheckCircle2 size={16} /> : <div className="h-4 w-4 rounded border border-ink-600" />}
-                              </span>
-                              <span className={cx('truncate', t.completed ? 'line-through text-ink-400' : 'text-white font-medium')}>
-                                {t.title}
-                              </span>
+                      {history.slice(0, 4).map((rec) => (
+                        <div
+                          key={rec.id}
+                          className="flex items-center justify-between gap-3 rounded-xl border border-[var(--ff-border)] bg-elevated/50 px-3.5 py-2.5 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <div className="truncate font-medium text-ink-100">{rec.goal}</div>
+                            <div className="text-[11px] text-ink-400">
+                              {rec.tag} &middot; {new Date(rec.startedAt).toLocaleDateString()}
                             </div>
-                            <span
-                              className={cx(
-                                'rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider',
-                                t.priority === 'high'
-                                  ? 'bg-rose-500/20 text-rose-300'
-                                  : t.priority === 'low'
-                                  ? 'bg-ink-800 text-ink-400'
-                                  : 'bg-amber-500/20 text-amber-300',
-                              )}
-                            >
-                              {t.priority}
-                            </span>
                           </div>
-                        ))
-                      )}
+                          <div className="flex items-center gap-2 shrink-0">
+                            <span className="font-mono text-ink-200 tabular-nums">
+                              {dur(rec.focusedMs)}
+                            </span>
+                            <Badge tone={rec.completed ? 'emerald' : 'neutral'}>
+                              {rec.completed ? 'Done' : 'Partial'}
+                            </Badge>
+                          </div>
+                        </div>
+                      ))}
                     </div>
-                  </Card>
-                </div>
-
-                {/* Distraction Shield Quick Summary */}
-                <div className="space-y-6">
-                  <Card className="p-6 space-y-3.5 border-white/5">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-lg font-serif text-white flex items-center gap-2">
-                        <Shield size={18} className="text-brand-emerald" /> Website Shield
-                      </h3>
-                      <span className="rounded-full bg-brand-emerald/15 px-2.5 py-0.5 text-[10px] font-semibold text-brand-emerald">
-                        Active
-                      </span>
-                    </div>
-                    <p className="text-xs leading-relaxed text-ink-400">
-                      {settings.rules.filter((r) => r.enabled).length} distraction domains monitored and ready to gently intervene during active sessions.
-                    </p>
-                    <Button variant="subtle" className="w-full text-xs" onClick={() => setRoute('rules')}>
-                      Configure Rules <ArrowRight size={13} />
-                    </Button>
-                  </Card>
-
-                  <Card className="p-6 space-y-3.5 border-white/5">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-lg font-serif text-white flex items-center gap-2">
-                        <Headphones size={18} className="text-brand-teal" /> Ambient Sound
-                      </h3>
-                      <button
-                        type="button"
-                        onClick={() => setRoute('audio')}
-                        className="text-xs text-brand-teal hover:underline"
-                      >
-                        Open Mixer &rarr;
-                      </button>
-                    </div>
-                    <p className="text-xs text-ink-400">
-                      Multi-track synthesized rain, ocean surf, pink noise, and 40Hz gamma waves.
-                    </p>
-                  </Card>
-                </div>
+                  )}
+                </Card>
               </div>
             </div>
           )}
 
-          {/* ROUTE 2: ACTIVE SESSION & ZEN MODE */}
+          {/* ROUTE: FOCUS */}
           {route === 'session' && (
-            <div className="animate-fade-in space-y-6">
+            <div className="animate-page-enter space-y-6">
               {session ? <ActiveSession session={session} /> : <SessionSetup settings={settings} />}
             </div>
           )}
 
-          {/* ROUTE 3: PLANNING */}
+          {/* ROUTE: PLANNING */}
           {route === 'planning' && (
-            <div className="animate-fade-in space-y-6">
+            <div className="animate-page-enter space-y-6">
               <FocusPlanning settings={settings} />
             </div>
           )}
 
-          {/* ROUTE 4: PROFILES */}
+          {/* ROUTE: PROFILES */}
           {route === 'profiles' && (
-            <div className="animate-fade-in space-y-6">
+            <div className="animate-page-enter space-y-6">
               <FocusProfiles settings={settings} />
             </div>
           )}
 
-          {/* ROUTE 5: TASKS */}
+          {/* ROUTE: TASKS */}
           {route === 'tasks' && (
-            <div className="animate-fade-in space-y-6">
+            <div className="animate-page-enter space-y-6">
               <TaskManager
                 tasks={dashboardTasks}
                 onUpdateTasks={(updated) => {
@@ -542,64 +790,89 @@ export function Dashboard() {
             </div>
           )}
 
-          {/* ROUTE 6: RULES */}
+          {/* ROUTE: WEBSITE BLOCKER */}
           {route === 'rules' && (
-            <div className="animate-fade-in space-y-6">
+            <div className="animate-page-enter space-y-6">
               <Rules settings={settings} sessionActive={Boolean(session)} />
             </div>
           )}
 
-          {/* ROUTE 7: ANALYTICS & CONSISTENCY MAP */}
+          {/* ROUTE: ANALYTICS */}
           {route === 'analytics' && (
-            <div className="animate-fade-in space-y-6">
+            <div className="animate-page-enter space-y-6">
               <FocusConsistencyMap history={history} onSelectDate={() => setRoute('timeline')} />
               <Analytics history={history} settings={settings} />
             </div>
           )}
 
-          {/* ROUTE 8: TIMELINE */}
+          {/* ROUTE: TIMELINE */}
           {route === 'timeline' && (
-            <div className="animate-fade-in space-y-6">
+            <div className="animate-page-enter space-y-6">
               <FocusTimeline history={history} />
             </div>
           )}
 
-          {/* ROUTE 9: WEEKLY REPORT */}
+          {/* ROUTE: WEEKLY REPORT */}
           {route === 'weekly' && (
-            <div className="animate-fade-in space-y-6">
+            <div className="animate-page-enter space-y-6">
               <WeeklyReport history={history} settings={settings} />
             </div>
           )}
 
-          {/* ROUTE 10: HISTORY */}
+          {/* ROUTE: HISTORY */}
           {route === 'history' && (
-            <div className="animate-fade-in space-y-6">
+            <div className="animate-page-enter space-y-6">
               <SessionHistory history={history} />
             </div>
           )}
 
-          {/* ROUTE 11: AMBIENT AUDIO */}
+          {/* ROUTE: SOUNDSCAPES */}
           {route === 'audio' && (
-            <div className="animate-fade-in space-y-6">
+            <div className="animate-page-enter space-y-6">
               <AmbientPlayer />
             </div>
           )}
 
-          {/* ROUTE 12: ACHIEVEMENTS & XP */}
+          {/* ROUTE: ACHIEVEMENTS */}
           {route === 'achievements' && (
-            <div className="animate-fade-in space-y-6">
+            <div className="animate-page-enter space-y-6">
               <GamificationWidget history={history} settings={settings} />
             </div>
           )}
 
-          {/* ROUTE 13: SETTINGS */}
+          {/* ROUTE: SETTINGS */}
           {route === 'settings' && (
-            <div className="animate-fade-in space-y-6">
+            <div className="animate-page-enter space-y-6">
               <SettingsView settings={settings} />
             </div>
           )}
         </main>
       </div>
+
+      {/* Mobile Bottom Navigation Bar */}
+      <nav
+        aria-label="Mobile Bottom Navigation"
+        className="fixed bottom-0 left-0 right-0 z-40 grid grid-cols-5 border-t border-[var(--ff-border)] bg-surface/95 px-2 py-1.5 backdrop-blur-xl lg:hidden"
+      >
+        {PRIMARY_NAV.map((item) => {
+          const Icon = item.icon;
+          const active = route === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => handleNavigate(item.id)}
+              className={cx(
+                'flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-medium transition-colors',
+                active ? 'text-brand-emerald' : 'text-ink-400',
+              )}
+            >
+              <Icon size={17} />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 }

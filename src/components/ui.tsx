@@ -11,24 +11,24 @@ export function Button({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
   const styles: Record<Variant, string> = {
     primary:
-      'bg-focus text-ink-950 hover:bg-emerald-400 font-semibold shadow-glow hover:shadow-emerald-500/40 active:scale-[0.98]',
+      'bg-brand-emerald text-ink-950 hover:bg-brand-mint font-semibold shadow-sm hover:shadow-glow active:scale-[0.98]',
     gradient:
-      'bg-gradient-to-r from-brand-indigo via-brand-violet to-brand-rose text-white font-medium hover:opacity-95 shadow-glow-indigo active:scale-[0.98]',
+      'bg-gradient-to-r from-brand-emerald via-brand-teal to-brand-cyan text-ink-950 font-semibold hover:opacity-95 shadow-glow active:scale-[0.98]',
     subtle:
-      'bg-ink-850/80 text-ink-100 hover:bg-ink-800 border border-white/10 hover:border-white/20 active:scale-[0.98] dark:text-ink-100 light:bg-white light:text-slate-800 light:border-slate-200',
+      'bg-elevated text-ink-100 hover:bg-ink-800 border border-[var(--ff-border)] hover:border-[var(--ff-border-hover)] active:scale-[0.98]',
     ghost:
-      'text-ink-300 hover:text-white hover:bg-white/5 active:scale-[0.98]',
+      'text-ink-300 hover:text-ink-100 hover:bg-white/5 active:scale-[0.98]',
     amber:
-      'bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 border border-amber-500/30 active:scale-[0.98]',
+      'bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 border border-amber-500/30 active:scale-[0.98]',
     danger:
-      'bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 border border-rose-500/30 active:scale-[0.98]',
+      'bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 border border-rose-500/30 active:scale-[0.98]',
   };
 
   return (
     <button
       {...p}
       className={cx(
-        'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100',
+        'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-emerald/60 focus-visible:ring-offset-1 focus-visible:ring-offset-transparent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100',
         styles[variant],
         className,
       )}
@@ -41,11 +41,13 @@ export function Chip({
   onClick,
   children,
   title,
+  className,
 }: {
   active: boolean;
   onClick: () => void;
   children: ReactNode;
   title?: string;
+  className?: string;
 }) {
   return (
     <button
@@ -54,10 +56,11 @@ export function Chip({
       aria-pressed={active}
       onClick={onClick}
       className={cx(
-        'rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-200',
+        'rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-emerald/60',
         active
-          ? 'bg-focus/15 text-focus border border-focus/40 shadow-glow'
-          : 'bg-ink-850/70 text-ink-400 hover:text-ink-200 hover:bg-ink-800 border border-white/5',
+          ? 'bg-brand-emerald/15 text-brand-emerald border border-brand-emerald/40 shadow-sm'
+          : 'bg-elevated text-ink-400 hover:text-ink-100 border border-[var(--ff-border)] hover:border-[var(--ff-border-hover)]',
+        className,
       )}
     >
       {children}
@@ -65,9 +68,9 @@ export function Chip({
   );
 }
 
-export function Label({ children }: { children: ReactNode }) {
+export function Label({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-ink-400">
+    <div className={cx('mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-400', className)}>
       {children}
     </div>
   );
@@ -86,13 +89,44 @@ export function Card({
     <div
       onClick={onClick}
       className={cx(
-        'rounded-2xl glass-card p-5 text-ink-200 transition-all duration-200',
+        'rounded-2xl glass-card p-5 text-ink-200',
         onClick && 'cursor-pointer',
         className,
       )}
     >
       {children}
     </div>
+  );
+}
+
+export function Badge({
+  children,
+  tone = 'neutral',
+  className,
+}: {
+  children: ReactNode;
+  tone?: 'emerald' | 'amber' | 'rose' | 'indigo' | 'cyan' | 'neutral';
+  className?: string;
+}) {
+  const tones = {
+    emerald: 'bg-brand-emerald/15 text-brand-emerald border-brand-emerald/25',
+    amber: 'bg-amber-500/15 text-amber-400 border-amber-500/25',
+    rose: 'bg-rose-500/15 text-rose-400 border-rose-500/25',
+    indigo: 'bg-brand-indigo/15 text-brand-indigo border-brand-indigo/25',
+    cyan: 'bg-brand-cyan/15 text-brand-cyan border-brand-cyan/25',
+    neutral: 'bg-elevated text-ink-400 border-[var(--ff-border)]',
+  };
+
+  return (
+    <span
+      className={cx(
+        'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider',
+        tones[tone],
+        className,
+      )}
+    >
+      {children}
+    </span>
   );
 }
 
@@ -113,13 +147,13 @@ export function Toggle({
       aria-label={label}
       onClick={() => onChange(!checked)}
       className={cx(
-        'relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 border border-white/10 focus:outline-none',
-        checked ? 'bg-focus' : 'bg-ink-800',
+        'relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 border border-[var(--ff-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-emerald/60',
+        checked ? 'bg-brand-emerald' : 'bg-ink-800',
       )}
     >
       <span
         className={cx(
-          'absolute top-0.5 h-4.5 w-4.5 rounded-full bg-white shadow-md transition-all duration-200',
+          'absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-md transition-all duration-200',
           checked ? 'left-[22px]' : 'left-0.5',
         )}
       />
