@@ -54,9 +54,11 @@ export function LandingPage({ onEnterApp }: LandingPageProps) {
       <header className="sticky top-0 z-40 border-b border-white/5 bg-ink-950/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-brand shadow-glow-indigo text-white font-bold text-base">
-              F
-            </div>
+            <img
+              src="/logo.png"
+              alt="FocusFlow Logo"
+              className="h-9 w-9 rounded-2xl object-cover shadow-glow"
+            />
             <div className="font-serif text-2xl tracking-tight text-white">
               Focus<span className="text-brand-emerald font-sans font-bold">Flow</span>
             </div>
