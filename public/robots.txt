@@ -5,4 +5,4 @@ Allow: /#app
 Disallow: /dashboard.html
 Disallow: /popup.html
 
-Sitemap: https://focusflow.app/sitemap.xml
+Sitemap: https://focusflow-focusly.vercel.app/sitemap.xml
