@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
-import { Minimize2, Play, Pause, Coffee, Wind, Headphones } from 'lucide-react';
+import { Minimize2, Play, Pause, Coffee, Wind, Headphones, Brain } from 'lucide-react';
 import type { Session } from '../shared/types';
 import { clock, dur, remainingMs } from '../shared/time';
 import { send } from '../shared/client';
 import { useNow } from '../hooks';
 import { Ring } from './Ring';
-import { audioEngine, SOUND_OPTIONS } from '../shared/audio';
+import { audioEngine } from '../shared/audio';
+import { Scratchpad } from './Scratchpad';
 import { cx } from './ui';
 
 export function ZenMode({ session, onClose }: { session: Session; onClose: () => void }) {
@@ -14,6 +15,7 @@ export function ZenMode({ session, onClose }: { session: Session; onClose: () =>
   const [breathGuide, setBreathGuide] = useState(false);
   const [breathPhase, setBreathPhase] = useState<'Inhale' | 'Hold' | 'Exhale' | 'Rest'>('Inhale');
   const [audioActive, setAudioActive] = useState(audioEngine.getStatus().isPlaying);
+  const [showPad, setShowPad] = useState(false);
 
   const rem = remainingMs(session, now);
   const onBreak = session.status === 'break';
@@ -71,6 +73,21 @@ export function ZenMode({ session, onClose }: { session: Session; onClose: () =>
           >
             <Wind size={14} />
             <span>{breathGuide ? 'Breathing On' : 'Box Breath'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowPad(!showPad)}
+            className={cx(
+              'flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-medium transition-all',
+              showPad
+                ? 'border-nudge/50 bg-nudge/15 text-nudge'
+                : 'border-ink-700 bg-ink-900 text-ink-300 hover:text-ink-100',
+            )}
+            title="Park a distracting thought"
+          >
+            <Brain size={14} />
+            <span>{showPad ? 'Thoughts Open' : 'Park Thought'}</span>
           </button>
 
           <button
@@ -150,6 +167,16 @@ export function ZenMode({ session, onClose }: { session: Session; onClose: () =>
           </button>
         )}
       </div>
+      {/* Floating Compact Scratchpad */}
+      {showPad && (
+        <div className="fixed bottom-24 right-8 z-50 animate-fade-in shadow-2xl">
+          <Scratchpad
+            initialText={session.scratchpad || ''}
+            initialItems={session.scratchpadItems}
+            compact={true}
+          />
+        </div>
+      )}
     </div>
   );
 }

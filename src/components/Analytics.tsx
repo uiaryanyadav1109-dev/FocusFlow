@@ -1,252 +1,247 @@
-import { useMemo, useState } from 'react';
-import { CheckCircle2, Circle, Lightbulb, CheckSquare } from 'lucide-react';
-import { repo } from '../shared/repository';
-import { DAY, dailySeries, insight, startOfDay, summarize, tagBreakdown } from '../shared/analytics';
-import { dur, hoursStr } from '../shared/time';
-import type { SessionRecord, Settings, Tag } from '../shared/types';
-import { Button, Card, Chip, Label } from './ui';
-import { GamificationWidget } from './GamificationWidget';
-import { DataExport } from './DataExport';
+import { useState } from 'react';
+import {
+  TrendingUp,
+  Clock,
+  Target,
+  Sparkles,
+  BarChart2,
+  Calendar,
+  X,
+  PieChart,
+} from 'lucide-react';
+import type { SessionRecord, Settings } from '../types';
+import {
+  summarize,
+  last7DaysSeries,
+  tagBreakdown,
+  hourlyDistribution,
+  generateInsights,
+  DAY,
+} from '../utils/analytics';
+import { dur } from '../utils/time';
+import { Card, Label, Chip, cx } from './ui';
 
-const TAG_COLORS: Record<Tag, string> = {
-  Study: '#10B981',
-  'Deep Work': '#60A5FA',
-  Writing: '#F59E0B',
-  Research: '#A78BFA',
-  Admin: '#94A3B8',
-};
+export function Analytics({ history, settings }: { history: SessionRecord[]; settings?: Settings }) {
+  const [period, setPeriod] = useState<'7d' | '30d' | 'all'>('7d');
+  const [dismissedInsights, setDismissedInsights] = useState<string[]>([]);
 
-function Kpi({ label, value, sub }: { label: string; value: string; sub: string }) {
-  return (
-    <Card className="p-4 border-ink-700/80 bg-ink-900/90 shadow-md">
-      <Label>{label}</Label>
-      <div className="font-serif text-3xl text-ink-100">{value}</div>
-      <div className="mt-1 text-xs text-ink-300">{sub}</div>
-    </Card>
-  );
-}
-
-function BarChart({ data }: { data: { label: string; focusedMs: number; plannedMs: number }[] }) {
-  const W = 560;
-  const H = 210;
-  const pad = { l: 34, r: 8, t: 14, b: 26 };
-  const maxH = Math.max(2, Math.ceil(Math.max(...data.map((d) => Math.max(d.plannedMs, d.focusedMs))) / 3_600_000));
-  const bw = (W - pad.l - pad.r) / data.length;
-  const y = (h: number) => pad.t + (H - pad.t - pad.b) * (1 - h / maxH);
-  const ticks = [0, Math.round(maxH / 2), maxH];
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Focus hours per day, last 7 days">
-      {ticks.map((t) => (
-        <g key={t}>
-          <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} stroke="#1E242D" />
-          <text x={pad.l - 8} y={y(t) + 4} textAnchor="end" fontSize="10" fill="#6B7686">
-            {t}h
-          </text>
-        </g>
-      ))}
-      {data.map((d, i) => {
-        const x = pad.l + i * bw + bw * 0.18;
-        const w = bw * 0.64;
-        const fh = d.focusedMs / 3_600_000;
-        const ph = d.plannedMs / 3_600_000;
-        return (
-          <g key={i}>
-            <rect x={x} y={y(ph)} width={w} height={y(0) - y(ph)} rx="4" fill="#2A323D" />
-            <rect x={x} y={y(fh)} width={w} height={y(0) - y(fh)} rx="4" fill="#10B981" />
-            {fh > 0 && (
-              <text x={x + w / 2} y={y(Math.max(fh, ph)) - 5} textAnchor="middle" fontSize="10" fill="#C5CCD6">
-                {fh.toFixed(1)}
-              </text>
-            )}
-            <text x={x + w / 2} y={H - 8} textAnchor="middle" fontSize="11" fill="#9AA4B2">
-              {d.label}
-            </text>
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
-function Donut({ data }: { data: { tag: Tag; ms: number }[] }) {
-  const total = data.reduce((a, d) => a + d.ms, 0);
-  const r = 54;
-  const c = 2 * Math.PI * r;
-  let acc = 0;
-  if (!total) return <div className="py-10 text-center text-sm text-ink-400">No sessions in this range yet.</div>;
-  return (
-    <div className="flex items-center gap-6">
-      <svg width="150" height="150" viewBox="0 0 150 150" role="img" aria-label="Focus time by type of work">
-        <g transform="rotate(-90 75 75)">
-          {data.map((d) => {
-            const len = (d.ms / total) * c;
-            const el = (
-              <circle
-                key={d.tag}
-                cx="75"
-                cy="75"
-                r={r}
-                fill="none"
-                stroke={TAG_COLORS[d.tag]}
-                strokeWidth="20"
-                strokeDasharray={`${Math.max(len - 2, 0)} ${c}`}
-                strokeDashoffset={-acc}
-              />
-            );
-            acc += len;
-            return el;
-          })}
-        </g>
-        <text x="75" y="73" textAnchor="middle" fontSize="20" fill="#E6EAF0" fontFamily="Georgia, serif">
-          {hoursStr(total)}h
-        </text>
-        <text x="75" y="91" textAnchor="middle" fontSize="10" fill="#6B7686">
-          focused
-        </text>
-      </svg>
-      <ul className="space-y-1.5 text-sm">
-        {data.map((d) => (
-          <li key={d.tag} className="flex items-center gap-2 text-ink-200">
-            <span className="h-2.5 w-2.5 rounded-full" style={{ background: TAG_COLORS[d.tag] }} />
-            {d.tag}
-            <span className="ml-auto pl-4 tabular-nums text-ink-400">{dur(d.ms)}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-export function Analytics({ history, settings }: { history: SessionRecord[]; settings: Settings }) {
-  const [range, setRange] = useState<'today' | 'week'>('week');
   const now = Date.now();
-  const hasSample = history.some((r) => r.id.startsWith('mock-'));
+  const fromTimestamp =
+    period === '7d' ? now - 7 * DAY : period === '30d' ? now - 30 * DAY : 0;
 
-  const { s, series, tags, tip, recent } = useMemo(() => {
-    const from = range === 'today' ? startOfDay(now) : startOfDay(now) - 6 * DAY;
-    const inRange = history.filter((r) => r.startedAt >= from);
-    return {
-      s: summarize(history, from),
-      series: dailySeries(history, now, 7),
-      tags: tagBreakdown(inRange),
-      tip: insight(history),
-      recent: [...history].sort((a, b) => b.startedAt - a.startedAt).slice(0, 8),
-    };
-  }, [history, range, now]);
+  const filteredHistory = history.filter((r) => r.startedAt >= fromTimestamp);
+  const summary = summarize(filteredHistory, fromTimestamp);
+  const dailySeries = last7DaysSeries(history, now);
+  const tags = tagBreakdown(filteredHistory);
+  const hours = hourlyDistribution(filteredHistory);
+  const insights = generateInsights(history, settings?.dailyGoalMinutes || 120, now).filter(
+    (ins) => !dismissedInsights.includes(ins.id),
+  );
 
-  const pct = s.plannedMs ? Math.round((s.focusedMs / s.plannedMs) * 100) : 0;
+  const maxDailyMs = Math.max(1, ...dailySeries.map((d) => d.focusedMs));
+  const maxHourMs = Math.max(1, ...hours);
 
   return (
-    <div className="space-y-6">
-      {/* Gamification & Streaks */}
-      <GamificationWidget history={history} settings={settings} />
-
-      {/* Date Range Selector */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-2">
-          <Chip active={range === 'today'} onClick={() => setRange('today')}>
-            Today
+    <div className="space-y-6 text-ink-100 animate-fade-in">
+      {/* 1. Period Selector & Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 className="font-serif text-2xl text-ink-100">Productivity Analytics</h2>
+          <p className="text-xs text-ink-400">
+            Calculated strictly from your verified local sessions. Zero estimations or simulated numbers.
+          </p>
+        </div>
+        <div className="flex gap-1.5 self-start sm:self-auto">
+          <Chip active={period === '7d'} onClick={() => setPeriod('7d')}>
+            Last 7 Days
           </Chip>
-          <Chip active={range === 'week'} onClick={() => setRange('week')}>
-            Last 7 days
+          <Chip active={period === '30d'} onClick={() => setPeriod('30d')}>
+            Last 30 Days
+          </Chip>
+          <Chip active={period === 'all'} onClick={() => setPeriod('all')}>
+            All Time
           </Chip>
         </div>
-        {hasSample && (
-          <div className="flex items-center gap-3 text-xs text-ink-400">
-            Showing sample data alongside your sessions.
-            <Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => void repo.clearSampleData()}>
-              Clear sample data
-            </Button>
+      </div>
+
+      {/* 2. Key Metrics Bar */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Card className="p-4 space-y-1">
+          <Label>Total Focus Time</Label>
+          <div className="text-2xl font-semibold tabular-nums text-ink-100">
+            {dur(summary.focusedMs)}
           </div>
-        )}
+          <div className="text-xs text-ink-400">
+            Across {summary.sessions} logged session{summary.sessions === 1 ? '' : 's'}
+          </div>
+        </Card>
+
+        <Card className="p-4 space-y-1">
+          <Label>Planned vs. Actual</Label>
+          <div className="text-2xl font-semibold tabular-nums text-focus">
+            {summary.plannedMs > 0 ? `${Math.round((summary.focusedMs / summary.plannedMs) * 100)}%` : '100%'}
+          </div>
+          <div className="text-xs text-ink-400">
+            {dur(summary.focusedMs)} of {dur(summary.plannedMs)} planned
+          </div>
+        </Card>
+
+        <Card className="p-4 space-y-1">
+          <Label>Completion Rate</Label>
+          <div className="text-2xl font-semibold tabular-nums text-amber-400">
+            {Math.round(summary.completionRate * 100)}%
+          </div>
+          <div className="text-xs text-ink-400">
+            {summary.completed} of {summary.sessions} completed to goal
+          </div>
+        </Card>
+
+        <Card className="p-4 space-y-1">
+          <Label>Average Session</Label>
+          <div className="text-2xl font-semibold tabular-nums text-ink-100">
+            {dur(summary.avgDurationMs)}
+          </div>
+          <div className="text-xs text-ink-400">
+            {summary.heeded} distraction check-ins heeded
+          </div>
+        </Card>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi label="Deep work" value={dur(s.focusedMs)} sub={`${pct}% of ${dur(s.plannedMs)} planned`} />
-        <Kpi label="Nudges heeded" value={String(s.heeded)} sub={`of ${s.shown} check-ins`} />
-        <Kpi
-          label="Intent completion"
-          value={`${Math.round(s.completionRate * 100)}%`}
-          sub={`${s.completed} of ${s.sessions} sessions`}
-        />
-        <Kpi label="Time protected (est.)" value={dur(s.savedMs)} sub="~5 min per heeded check-in" />
-      </div>
+      {/* 3. Evidence-Based Productivity Insights */}
+      {insights.length > 0 && (
+        <Card className="p-5 space-y-3 border-focus/30 bg-focus/5">
+          <div className="flex items-center gap-2">
+            <Sparkles size={16} className="text-focus" />
+            <span className="text-xs font-semibold uppercase tracking-wider text-focus">
+              Verified Productivity Insights
+            </span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {insights.map((ins) => (
+              <div
+                key={ins.id}
+                className="relative rounded-xl border border-ink-800 bg-ink-900/80 p-3.5 space-y-1 text-xs"
+              >
+                <button
+                  type="button"
+                  onClick={() => setDismissedInsights([...dismissedInsights, ins.id])}
+                  className="absolute right-2.5 top-2.5 text-ink-400 hover:text-ink-200"
+                  title="Dismiss insight"
+                >
+                  <X size={13} />
+                </button>
+                <div className="font-semibold text-ink-100">{ins.title}</div>
+                <p className="text-ink-300 leading-relaxed pr-4">{ins.message}</p>
+                <div className="pt-1 text-[11px] text-ink-400 font-mono">{ins.evidence}</div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
 
-      {/* Weekly Insight */}
-      <Card className="flex gap-3 border-focus/30 bg-focus/5 shadow-md">
-        <Lightbulb size={18} className="mt-0.5 shrink-0 text-focus" />
-        <div>
-          <Label>Weekly insight</Label>
-          <p className="font-serif text-lg leading-snug text-ink-100">{tip}</p>
+      {/* 4. Daily Focus Volume Chart */}
+      <Card className="p-6 space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Calendar size={16} className="text-focus" />
+            <h3 className="text-sm font-semibold text-ink-100">Daily Focus Volume (Past 7 Days)</h3>
+          </div>
+          <span className="text-xs text-ink-400">Target: {settings?.dailyGoalMinutes || 120}m / day</span>
+        </div>
+
+        <div className="flex items-end gap-3 pt-4 h-48 w-full border-b border-ink-800 pb-2">
+          {dailySeries.map((d) => {
+            const pct = Math.min(100, Math.round((d.focusedMs / maxDailyMs) * 100));
+            return (
+              <div key={d.date} className="flex-1 flex flex-col items-center gap-2 h-full justify-end group">
+                <span className="text-[10px] text-ink-400 opacity-0 group-hover:opacity-100 transition-opacity tabular-nums">
+                  {dur(d.focusedMs)}
+                </span>
+                <div
+                  className="w-full rounded-t-lg bg-focus/80 group-hover:bg-focus transition-all duration-300 min-h-[4px]"
+                  style={{ height: `${pct}%` }}
+                />
+                <span className="text-xs text-ink-300 font-medium">{d.dayLabel}</span>
+              </div>
+            );
+          })}
         </div>
       </Card>
 
-      {/* Charts Grid */}
-      <div className="grid gap-4 lg:grid-cols-5">
-        <Card className="lg:col-span-3">
-          <div className="mb-3 flex items-center justify-between">
-            <Label>Focus hours per day</Label>
-            <div className="flex items-center gap-3 text-[11px] text-ink-400">
-              <span className="flex items-center gap-1.5">
-                <i className="inline-block h-2 w-2 rounded-sm bg-focus" /> focused
-              </span>
-              <span className="flex items-center gap-1.5">
-                <i className="inline-block h-2 w-2 rounded-sm bg-ink-600" /> planned
-              </span>
-            </div>
+      {/* 5. Tag Distribution & Hourly Productivity Heatmap */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Category Breakdown */}
+        <Card className="p-5 space-y-4">
+          <div className="flex items-center gap-2">
+            <PieChart size={16} className="text-focus" />
+            <h3 className="text-sm font-semibold text-ink-100">Focus by Category</h3>
           </div>
-          <BarChart data={series} />
-        </Card>
-        <Card className="lg:col-span-2">
-          <Label>Where your focus goes</Label>
-          <Donut data={tags} />
-        </Card>
-      </div>
-
-      {/* Recent Sessions List with Task Count */}
-      <Card>
-        <Label>Recent focus sessions</Label>
-        {recent.length === 0 ? (
-          <p className="text-sm text-ink-400">Nothing yet. Start your first session.</p>
-        ) : (
-          <ul className="divide-y divide-ink-700/60">
-            {recent.map((r) => {
-              const completedTasks = r.tasks?.filter((t) => t.completed).length ?? 0;
-              const totalTasks = r.tasks?.length ?? 0;
-              return (
-                <li key={r.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
-                  {r.completed ? (
-                    <CheckCircle2 size={16} className="shrink-0 text-focus" />
-                  ) : (
-                    <Circle size={16} className="shrink-0 text-ink-500" />
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate font-medium text-ink-100">{r.goal}</div>
-                    {totalTasks > 0 && (
-                      <div className="mt-0.5 flex items-center gap-1 text-[11px] text-ink-400">
-                        <CheckSquare size={11} className="text-focus" />
-                        <span>
-                          {completedTasks}/{totalTasks} sub-tasks completed
-                        </span>
-                      </div>
-                    )}
+          {tags.length === 0 ? (
+            <div className="py-8 text-center text-xs text-ink-400">No session categories logged yet.</div>
+          ) : (
+            <div className="space-y-3">
+              {tags.map((t) => (
+                <div key={t.tag} className="space-y-1">
+                  <div className="flex justify-between text-xs">
+                    <span className="text-ink-200 font-medium">{t.tag}</span>
+                    <span className="text-ink-400 tabular-nums">
+                      {dur(t.focusedMs)} ({t.percentage}%)
+                    </span>
                   </div>
-                  <span className="hidden rounded-full bg-ink-800 px-2 py-0.5 text-xs text-ink-400 sm:inline">
-                    {r.tag}
-                  </span>
-                  <span className="w-24 text-right tabular-nums text-xs font-semibold text-ink-300">
-                    {dur(r.focusedMs)} / {dur(r.plannedMs)}
-                  </span>
-                </li>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-ink-800">
+                    <div
+                      className="h-full rounded-full bg-focus transition-all"
+                      style={{ width: `${t.percentage}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+
+        {/* Hourly Concentration */}
+        <Card className="p-5 space-y-4">
+          <div className="flex items-center gap-2">
+            <Clock size={16} className="text-focus" />
+            <h3 className="text-sm font-semibold text-ink-100">Hourly Productivity Distribution</h3>
+          </div>
+          <p className="text-xs text-ink-400">Focus intensity by hour of day (0h to 23h).</p>
+          <div className="flex items-end gap-1 h-32 pt-2 border-b border-ink-800 pb-1">
+            {hours.map((val, h) => {
+              const pct = maxHourMs > 0 ? Math.round((val / maxHourMs) * 100) : 0;
+              return (
+                <div
+                  key={h}
+                  className="flex-1 flex flex-col items-center justify-end h-full group"
+                  title={`${h}:00 - ${dur(val)}`}
+                >
+                  <div
+                    className={cx(
+                      'w-full rounded-t transition-all',
+                      pct > 60
+                        ? 'bg-focus'
+                        : pct > 20
+                        ? 'bg-focus/50'
+                        : val > 0
+                        ? 'bg-ink-700'
+                        : 'bg-ink-850 h-[2px]',
+                    )}
+                    style={{ height: `${Math.max(2, pct)}%` }}
+                  />
+                </div>
               );
             })}
-          </ul>
-        )}
-      </Card>
-
-      {/* Data Export & Backup Card */}
-      <DataExport history={history} settings={settings} />
+          </div>
+          <div className="flex justify-between text-[10px] text-ink-400 pt-1 font-mono">
+            <span>12am</span>
+            <span>6am</span>
+            <span>12pm</span>
+            <span>6pm</span>
+            <span>11pm</span>
+          </div>
+        </Card>
+      </div>
     </div>
   );
 }

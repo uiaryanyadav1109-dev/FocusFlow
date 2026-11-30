@@ -1,145 +1,339 @@
 import { useState, useEffect } from 'react';
-import { Volume2, VolumeX, Play, Pause, Headphones } from 'lucide-react';
-import { audioEngine, SOUND_OPTIONS, type AmbientSoundPreset } from '../shared/audio';
-import { cx } from './ui';
+import {
+  Volume2,
+  VolumeX,
+  Play,
+  Square,
+  BookmarkPlus,
+  Sliders,
+  Check,
+  Headphones,
+} from 'lucide-react';
+import {
+  audioEngine,
+  SOUND_TRACKS,
+  MIX_PRESETS,
+  type SoundTrackId,
+  type MixPreset,
+} from '../services/audio';
+import { AudioVisualizer } from './AudioVisualizer';
+import { Button, Card, Chip, cx } from './ui';
 
-export function AmbientPlayer({ compact }: { compact?: boolean }) {
-  const [playing, setPlaying] = useState(false);
-  const [preset, setPreset] = useState<AmbientSoundPreset>('rain');
-  const [volume, setVolume] = useState(0.45);
+export function AmbientPlayer({ compact = false }: { compact?: boolean }) {
+  const [, setTick] = useState(0);
+  const [saveModalOpen, setSaveModalOpen] = useState(false);
+  const [customMixName, setCustomMixName] = useState('');
+  const [savedSuccess, setSavedSuccess] = useState(false);
 
   useEffect(() => {
-    const status = audioEngine.getStatus();
-    setPlaying(status.isPlaying);
-    if (status.preset) setPreset(status.preset);
-    setVolume(audioEngine.getVolume());
+    return audioEngine.subscribe(() => setTick((t) => t + 1));
   }, []);
 
-  function handleToggle() {
-    audioEngine.toggle(preset);
-    setPlaying(audioEngine.getStatus().isPlaying);
-  }
+  const isPlaying = audioEngine.isPlaying();
+  const masterVolume = audioEngine.getMasterVolume();
+  const activeTracks = audioEngine.getActiveTracks();
+  const trackStates = audioEngine.getTrackStates();
+  const activePresetId = audioEngine.getActivePresetId();
+  const customMixes = audioEngine.getCustomMixes();
 
-  function handleSelectPreset(p: AmbientSoundPreset) {
-    setPreset(p);
-    if (playing) {
-      audioEngine.play(p);
-    }
-  }
-
-  function handleVolumeChange(v: number) {
-    setVolume(v);
-    audioEngine.setVolume(v);
-  }
+  const handleSaveMix = () => {
+    if (!customMixName.trim()) return;
+    audioEngine.saveCustomMix(customMixName);
+    setCustomMixName('');
+    setSavedSuccess(true);
+    setTimeout(() => {
+      setSavedSuccess(false);
+      setSaveModalOpen(false);
+    }, 1500);
+  };
 
   if (compact) {
     return (
-      <div className="flex items-center gap-2 rounded-xl border border-ink-700 bg-ink-900/80 px-3 py-1.5 backdrop-blur-sm">
-        <button
-          type="button"
-          onClick={handleToggle}
-          title={playing ? 'Pause ambient sound' : 'Play ambient sound'}
-          className={cx(
-            'flex h-7 w-7 items-center justify-center rounded-lg transition-colors',
-            playing ? 'bg-focus text-ink-950 font-bold' : 'bg-ink-800 text-ink-300 hover:text-ink-100',
-          )}
-        >
-          {playing ? <Pause size={13} /> : <Play size={13} className="ml-0.5" />}
-        </button>
-
-        <select
-          value={preset}
-          onChange={(e) => handleSelectPreset(e.target.value as AmbientSoundPreset)}
-          className="rounded border border-ink-700 bg-ink-800 py-0.5 text-xs text-ink-200 focus:outline-none"
-        >
-          {SOUND_OPTIONS.map((opt) => (
-            <option key={opt.id} value={opt.id}>
-              {opt.icon} {opt.label}
-            </option>
-          ))}
-        </select>
-
-        {playing && (
-          <div className="flex items-end gap-0.5 h-3.5 px-1">
-            <span className="w-0.5 bg-focus rounded-full animate-pulse h-3" />
-            <span className="w-0.5 bg-focus rounded-full animate-pulse delay-100 h-2" />
-            <span className="w-0.5 bg-focus rounded-full animate-pulse delay-200 h-3.5" />
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Headphones size={14} className={isPlaying ? 'text-focus' : 'text-ink-400'} />
+            <span className="text-xs font-medium text-ink-200">
+              {isPlaying ? `${activeTracks.length} active sound${activeTracks.length === 1 ? '' : 's'}` : 'Ambient sound mixer'}
+            </span>
           </div>
-        )}
-      </div>
-    );
-  }
-
-  return (
-    <div className="rounded-2xl border border-ink-700 bg-ink-900/90 p-4 shadow-lg backdrop-blur-md">
-      <div className="mb-3 flex items-center justify-between">
-        <div className="flex items-center gap-2 text-sm font-semibold text-ink-100">
-          <Headphones size={16} className="text-focus" />
-          <span>Ambient Focus Audio</span>
-        </div>
-        {playing && (
-          <div className="flex items-center gap-1.5 rounded-full bg-focus/15 px-2.5 py-0.5 text-[11px] font-medium text-focus">
-            <span className="h-1.5 w-1.5 rounded-full bg-focus animate-ping" />
-            <span>Active</span>
-          </div>
-        )}
-      </div>
-
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 mb-3">
-        {SOUND_OPTIONS.map((opt) => {
-          const isSelected = preset === opt.id;
-          return (
+          {isPlaying ? (
             <button
-              key={opt.id}
               type="button"
-              onClick={() => handleSelectPreset(opt.id)}
+              onClick={() => audioEngine.stopAll()}
+              className="rounded p-1 text-ink-400 hover:text-rose-400 transition-colors"
+              title="Stop all sounds"
+            >
+              <Square size={13} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => audioEngine.applyPreset(MIX_PRESETS[0])}
+              className="rounded p-1 text-ink-400 hover:text-focus transition-colors"
+              title="Play Rainy Study preset"
+            >
+              <Play size={13} />
+            </button>
+          )}
+        </div>
+
+        {isPlaying && <AudioVisualizer compact={true} height={20} barCount={14} />}
+
+        {/* Compact preset chips */}
+        <div className="flex flex-wrap gap-1">
+          {MIX_PRESETS.slice(0, 3).map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => audioEngine.applyPreset(p)}
               className={cx(
-                'flex flex-col items-start rounded-xl border p-2.5 text-left transition-all',
-                isSelected
-                  ? 'border-focus/60 bg-focus/10 text-focus shadow-sm'
-                  : 'border-ink-700 bg-ink-800/80 text-ink-300 hover:border-ink-600 hover:text-ink-100',
+                'rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors',
+                activePresetId === p.id
+                  ? 'border border-focus/50 bg-focus/15 text-focus'
+                  : 'border border-ink-800 bg-ink-900 text-ink-400 hover:text-ink-200',
               )}
             >
-              <span className="text-lg">{opt.icon}</span>
-              <span className="mt-1 text-xs font-semibold text-ink-100">{opt.label}</span>
-              <span className="text-[10px] text-ink-400 line-clamp-1">{opt.desc}</span>
+              {p.name}
             </button>
-          );
-        })}
-      </div>
+          ))}
+        </div>
 
-      <div className="flex items-center justify-between gap-4 pt-1">
-        <button
-          type="button"
-          onClick={handleToggle}
-          className={cx(
-            'flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-all',
-            playing
-              ? 'bg-focus text-ink-950 shadow-md shadow-focus/20 hover:bg-emerald-400'
-              : 'border border-ink-600 bg-ink-800 text-ink-100 hover:bg-ink-700',
-          )}
-        >
-          {playing ? <Pause size={14} /> : <Play size={14} />}
-          <span>{playing ? 'Pause Audio' : 'Play Background'}</span>
-        </button>
-
-        <div className="flex items-center gap-2 text-ink-400 text-xs">
-          {volume === 0 ? <VolumeX size={14} /> : <Volume2 size={14} />}
+        {/* Master Volume */}
+        <div className="flex items-center gap-2 pt-1">
+          <Volume2 size={12} className="text-ink-400 shrink-0" />
           <input
             type="range"
             min="0"
             max="1"
             step="0.05"
-            value={volume}
-            onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
-            className="w-24 accent-focus cursor-pointer"
-            aria-label="Sound volume"
+            value={masterVolume}
+            onChange={(e) => audioEngine.setMasterVolume(parseFloat(e.target.value))}
+            className="h-1 w-full cursor-pointer accent-focus bg-ink-800 rounded"
           />
-          <span className="w-8 tabular-nums text-right text-[11px] text-ink-300">
-            {Math.round(volume * 100)}%
-          </span>
         </div>
       </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* 1. Header & Live Analyser */}
+      <Card className="p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 className="font-serif text-2xl text-ink-100">Ambient Sound Mixer</h3>
+              <span
+                className={cx(
+                  'rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider',
+                  isPlaying ? 'bg-focus/20 text-focus' : 'bg-ink-800 text-ink-400',
+                )}
+              >
+                {isPlaying ? `${activeTracks.length} Active Track${activeTracks.length === 1 ? '' : 's'}` : 'Stopped'}
+              </span>
+            </div>
+            <p className="text-xs text-ink-400 mt-1">
+              Pure procedural synthesis powered by Web Audio API. Zero asset downloads, completely offline, anti-clipping limiter.
+            </p>
+          </div>
+
+          {/* Master Volume & Global Stop */}
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 w-36">
+              <button
+                type="button"
+                onClick={() => audioEngine.toggleMasterMute()}
+                className="text-ink-400 hover:text-ink-200"
+                title="Mute Master"
+              >
+                {masterVolume === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}
+              </button>
+              <input
+                type="range"
+                min="0"
+                max="1"
+                step="0.02"
+                value={masterVolume}
+                onChange={(e) => audioEngine.setMasterVolume(parseFloat(e.target.value))}
+                className="h-1.5 w-full cursor-pointer accent-focus bg-ink-800 rounded"
+                title={`Master Volume: ${Math.round(masterVolume * 100)}%`}
+              />
+            </div>
+
+            {isPlaying ? (
+              <Button variant="amber" onClick={() => audioEngine.stopAll()} className="px-3.5 py-1.5 text-xs">
+                <Square size={13} /> Stop All
+              </Button>
+            ) : (
+              <Button
+                variant="primary"
+                onClick={() => audioEngine.applyPreset(MIX_PRESETS[0])}
+                className="px-3.5 py-1.5 text-xs"
+              >
+                <Play size={13} /> Quick Start
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* Real Spectrum Visualizer */}
+        <div className="pt-2 border-t border-ink-800/80">
+          <AudioVisualizer compact={false} height={40} barCount={28} />
+        </div>
+      </Card>
+
+      {/* 2. Curated Preset Mixes */}
+      <Card className="p-5 space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Sliders size={15} className="text-focus" />
+            <span className="text-sm font-semibold text-ink-100">Curated Preset Mixes</span>
+          </div>
+          {activeTracks.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setSaveModalOpen(true)}
+              className="flex items-center gap-1.5 text-xs text-focus hover:underline"
+            >
+              <BookmarkPlus size={13} /> Save Current Mix
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+          {MIX_PRESETS.map((p) => {
+            const isSelected = activePresetId === p.id;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => audioEngine.applyPreset(p)}
+                className={cx(
+                  'rounded-xl border p-3 text-left transition-all group',
+                  isSelected
+                    ? 'border-focus/60 bg-focus/15 text-focus shadow-md shadow-focus/10'
+                    : 'border-ink-800 bg-ink-900/60 text-ink-300 hover:border-ink-700 hover:bg-ink-800/80',
+                )}
+              >
+                <div className="font-semibold text-xs text-ink-100 group-hover:text-focus">{p.name}</div>
+                <div className="mt-1 text-[10px] text-ink-400 line-clamp-2 leading-relaxed">{p.description}</div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Custom Saved Mixes if any */}
+        {customMixes.length > 0 && (
+          <div className="pt-3 border-t border-ink-800/80 space-y-2">
+            <span className="text-xs font-semibold text-ink-300">Your Saved Custom Mixes:</span>
+            <div className="flex flex-wrap gap-2">
+              {customMixes.map((cm) => (
+                <button
+                  key={cm.id}
+                  type="button"
+                  onClick={() => audioEngine.applyPreset(cm)}
+                  className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-1 text-xs text-ink-200 hover:border-focus hover:text-focus transition-colors"
+                >
+                  {cm.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </Card>
+
+      {/* 3. Multi-Track Mixer Board */}
+      <Card className="p-5 space-y-4">
+        <h3 className="text-sm font-semibold text-ink-100">Multi-Track Soundboard</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {SOUND_TRACKS.map((track) => {
+            const state = trackStates[track.id];
+            const isTrackActive = state.enabled;
+            return (
+              <div
+                key={track.id}
+                className={cx(
+                  'rounded-xl border p-4 space-y-3 transition-colors',
+                  isTrackActive
+                    ? 'border-focus/40 bg-ink-900 shadow-sm'
+                    : 'border-ink-800/80 bg-ink-950/40 text-ink-400',
+                )}
+              >
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="font-semibold text-sm text-ink-100">{track.label}</div>
+                    <div className="text-[11px] text-ink-400">{track.description}</div>
+                  </div>
+                  <Chip active={isTrackActive} onClick={() => audioEngine.toggleTrack(track.id)}>
+                    {isTrackActive ? 'Playing' : 'Add'}
+                  </Chip>
+                </div>
+
+                {/* Track Volume Slider & Mute */}
+                <div className="flex items-center gap-3 pt-1">
+                  <button
+                    type="button"
+                    disabled={!isTrackActive}
+                    onClick={() => audioEngine.toggleTrackMute(track.id)}
+                    className="p-1 text-ink-400 hover:text-ink-200 disabled:opacity-40 transition-colors"
+                    title={state.muted ? 'Unmute track' : 'Mute track'}
+                  >
+                    {state.muted ? <VolumeX size={14} className="text-rose-400" /> : <Volume2 size={14} />}
+                  </button>
+                  <input
+                    type="range"
+                    min="0"
+                    max="1"
+                    step="0.05"
+                    disabled={!isTrackActive}
+                    value={state.muted ? 0 : state.volume}
+                    onChange={(e) => audioEngine.setTrackVolume(track.id, parseFloat(e.target.value))}
+                    className="h-1.5 w-full cursor-pointer accent-focus bg-ink-800 rounded disabled:opacity-40"
+                    title={`Volume: ${Math.round(state.volume * 100)}%`}
+                  />
+                  <span className="text-[11px] font-mono text-ink-400 tabular-nums w-8 text-right">
+                    {state.muted ? '0%' : `${Math.round(state.volume * 100)}%`}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+
+      {/* Save Mix Modal */}
+      {saveModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-950/80 p-4 backdrop-blur-sm">
+          <Card className="w-full max-w-md p-6 space-y-4">
+            <h3 className="font-serif text-xl text-ink-100">Save Custom Ambient Mix</h3>
+            <p className="text-xs text-ink-400">
+              Save your current mix of {activeTracks.length} active tracks and volume levels to easily restore later.
+            </p>
+            <input
+              type="text"
+              value={customMixName}
+              onChange={(e) => setCustomMixName(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleSaveMix()}
+              placeholder="e.g. My Coding Sanctuary"
+              className="w-full rounded-lg border border-ink-700 bg-ink-800 px-3.5 py-2 text-sm text-ink-100 focus:border-focus focus:outline-none"
+            />
+            {savedSuccess && (
+              <div className="flex items-center gap-1.5 text-xs text-focus">
+                <Check size={14} /> Mix saved successfully!
+              </div>
+            )}
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="ghost" onClick={() => setSaveModalOpen(false)}>
+                Cancel
+              </Button>
+              <Button variant="primary" onClick={handleSaveMix} disabled={!customMixName.trim()}>
+                Save Preset
+              </Button>
+            </div>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

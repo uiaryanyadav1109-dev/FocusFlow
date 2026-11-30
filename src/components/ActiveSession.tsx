@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, Coffee, Pause, Play, Square, Target, Maximize2, Headphones, BellRing } from 'lucide-react';
+import { CheckCircle2, Coffee, Pause, Play, Square, Target, Maximize2, Headphones, RotateCcw, XCircle } from 'lucide-react';
 import { send } from '../shared/client';
 import { SAVED_PER_NUDGE_MS } from '../shared/engine';
 import { BREAK_MS, clock, dur, remainingMs } from '../shared/time';
 import type { Session } from '../shared/types';
 import { useNow } from '../hooks';
 import { Ring } from './Ring';
+import { BreakView } from './BreakView';
 import { Button, Card, Label } from './ui';
 import { ZenMode } from './ZenMode';
 import { TaskChecklist } from './TaskChecklist';
@@ -135,11 +136,7 @@ export function ActiveSession({ session, compact }: { session: Session; compact?
         </Ring>
       </div>
 
-      {onBreak && (
-        <div className="rounded-xl border border-nudge/30 bg-nudge/10 p-3.5 text-center text-sm text-ink-200">
-          Your focus timer is paused at {clock(session.remainingMs)}. Step away, stretch, drink some water.
-        </div>
-      )}
+      {onBreak && <BreakView session={session} onNow={now} />}
 
       {/* Action Controls */}
       {confirmEnd ? (
@@ -165,37 +162,62 @@ export function ActiveSession({ session, compact }: { session: Session; compact?
           </Button>
         </Card>
       ) : (
-        <div className="grid grid-cols-2 gap-2">
-          {session.status === 'active' ? (
-            <Button onClick={() => void send({ type: 'PAUSE' })}>
-              <Pause size={15} /> Pause
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            {session.status === 'active' ? (
+              <Button onClick={() => void send({ type: 'PAUSE' })} title="Pause session">
+                <Pause size={15} /> Pause
+              </Button>
+            ) : (
+              <Button onClick={() => void send({ type: 'RESUME' })} title="Resume session">
+                <Play size={15} /> {onBreak ? 'End break' : 'Resume'}
+              </Button>
+            )}
+            <Button
+              variant="primary"
+              onClick={() => {
+                audioEngine.playChime();
+                void send({ type: 'COMPLETE' });
+              }}
+              title="Mark goal as complete"
+            >
+              <CheckCircle2 size={15} /> Complete
             </Button>
-          ) : (
-            <Button onClick={() => void send({ type: 'RESUME' })}>
-              <Play size={15} /> {onBreak ? 'End break' : 'Resume'}
+            {session.status === 'active' && (
+              <Button variant="amber" onClick={() => void send({ type: 'BREAK' })} title="Take a 5-minute break">
+                <Coffee size={15} /> 5m Break
+              </Button>
+            )}
+            <Button
+              variant="subtle"
+              onClick={() => void send({ type: 'RESET' })}
+              title="Reset timer to original planned duration"
+            >
+              <RotateCcw size={14} /> Reset
             </Button>
-          )}
-          <Button
-            variant="primary"
-            onClick={() => {
-              audioEngine.playChime();
-              void send({ type: 'COMPLETE' });
-            }}
-          >
-            <CheckCircle2 size={15} /> Goal complete
-          </Button>
-          {session.status === 'active' && (
-            <Button variant="amber" onClick={() => void send({ type: 'BREAK' })}>
-              <Coffee size={15} /> 5-min break
+          </div>
+          <div className="flex gap-2">
+            <Button
+              variant="ghost"
+              className="flex-1 text-xs"
+              onClick={() => setConfirmEnd(true)}
+              title="Conclude early with reflection"
+            >
+              <Square size={13} /> End early
             </Button>
-          )}
-          <Button
-            variant="ghost"
-            className={session.status === 'active' ? '' : 'col-span-2'}
-            onClick={() => setConfirmEnd(true)}
-          >
-            <Square size={14} /> End early
-          </Button>
+            <Button
+              variant="ghost"
+              className="flex-1 text-xs text-rose-400 hover:text-rose-300"
+              onClick={() => {
+                if (window.confirm('Discard this session without saving to history?')) {
+                  void send({ type: 'CANCEL' });
+                }
+              }}
+              title="Cancel and discard session"
+            >
+              <XCircle size={13} /> Discard
+            </Button>
+          </div>
         </div>
       )}
 
@@ -203,7 +225,7 @@ export function ActiveSession({ session, compact }: { session: Session; compact?
       <TaskChecklist tasks={session.tasks || []} syncWithEngine={true} />
 
       {/* Parking Lot Scratchpad for distracting thoughts */}
-      <Scratchpad initialText={session.scratchpad || ''} />
+      <Scratchpad initialText={session.scratchpad || ''} initialItems={session.scratchpadItems} />
 
       {/* Live Nudge Statistics */}
       <div className="grid grid-cols-3 gap-2 text-center">

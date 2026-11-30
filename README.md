@@ -1,43 +1,126 @@
-# FocusFlow — Chrome Extension (Manifest V3)
+# FocusFlow
 
-A gentle, context-aware focus companion. Set an objective, and when you open a watched site mid-session you get a kind check-in instead of a hard block.
+FocusFlow is a high-performance, distraction-free productivity application built with TypeScript, React, Tailwind CSS, and Vite. It works seamlessly as a **Chrome Extension (Manifest V3)** and as a **Standalone Web Dashboard**.
 
-**Stack:** Vite · React 18 · TypeScript · Tailwind 3 · lucide-react. No backend: everything lives in `chrome.storage.local`.
+---
 
-## Build and load
+## Architecture Overview
 
+```
+focusflow/
+├── manifest.json              # Chrome Extension Manifest V3 configuration
+├── package.json               # Dependencies and build scripts
+├── vite.config.ts             # Main Vite config (Popup, Dashboard, Background worker)
+├── vite.content.config.ts     # Content script builder (IIFE target for Chrome isolation)
+├── index.html                 # Dev server root
+├── popup.html                 # Extension popup HTML entry
+├── dashboard.html             # Standalone / full-tab dashboard HTML entry
+├── tests/                     # Unit and integration test suite (Vitest)
+│   └── engine.test.ts         # Session state machine, blocking, & analytics tests
+└── src/
+    ├── types/                 # Domain types & interfaces
+    │   └── index.ts
+    ├── services/              # Infrastructure & client services
+    │   ├── storage.ts         # ChromeKV, WebKV (fallback), and MemoryKV drivers
+    │   ├── repository.ts      # Data repository with atomic import/export
+    │   ├── audio.ts           # Web Audio API soundscape synthesis (no external assets)
+    │   └── client.ts          # Runtime messaging between popup, dashboard, & worker
+    ├── engine/                # Business logic engines
+    │   ├── engine.ts          # Session lifecycle, ticker, and URL redirect rules
+    │   └── overlay.ts         # Shadow-DOM accessible intervention nudge dialog
+    ├── state/                 # Application state
+    │   └── focusContext.tsx   # React Context provider for state propagation
+    ├── hooks/                 # Custom React hooks
+    │   └── index.ts           # useFocus, useNow
+    ├── utils/                 # Pure helper functions
+    │   ├── time.ts            # Formatting durations, clocks, and intervals
+    │   ├── domains.ts         # Hostname normalization and pattern matching
+    │   ├── analytics.ts       # Session analytics, charts aggregation, and summaries
+    │   ├── gamification.ts    # Streaks, XP calculation, level progression, badges
+    │   └── mock.ts            # Deterministic test fixtures
+    ├── components/            # UI Components
+    │   ├── index.ts           # Central component barrel
+    │   ├── ui/                # Base design system primitives (Button, Card, Toggle, etc.)
+    │   ├── session/           # Active session, timer, setup, checklist, scratchpad, zen
+    │   ├── analytics/         # Activity analytics, streak counters, gamification widget
+    │   ├── rules/             # Rule manager and URL testing simulator
+    │   ├── audio/             # Soundscape ambient player
+    │   └── settings/          # Data export, import, and backup management
+    ├── background/            # Chrome Extension background service worker
+    │   └── index.ts           # DeclarativeNetRequest, alarms, and session broadcasts
+    ├── content/               # Chrome Extension content script
+    │   └── index.ts           # Page inspection and shadow-DOM nudge injection
+    ├── popup/                 # Chrome Extension popup interface
+    │   ├── main.tsx
+    │   └── Popup.tsx
+    ├── dashboard/             # Full dashboard interface
+    │   ├── main.tsx
+    │   └── Dashboard.tsx
+    └── shared/                # Backwards-compatible proxies to modular layers
+```
+
+---
+
+## Key Features
+
+1. **Focus Session Management**
+   - Configurable session durations (15m, 25m, 45m, 60m, custom).
+   - Modes: Relaxed, Guided, and Deep Focus (hard block enforcement).
+   - Milestone ticks, pause/resume, and early completion with real-time tracking.
+
+2. **Smart Distraction Intervention**
+   - Rules engine supporting `block`, `nudge`, or `allow` actions for domains and wildcards.
+   - Built-in rule simulator to verify URL matching behavior against custom patterns.
+   - Accessible intervention dialog injected via Shadow DOM (`role="dialog"`, `aria-modal="true"`) to prevent host-page CSS interference.
+
+3. **Synthesized Ambient Soundscapes**
+   - Built-in sound generator powered entirely by the **Web Audio API** (Pink Noise, Binaural 40Hz, Deep Brown Noise, Gentle Rain).
+   - Zero external audio assets required; zero network bandwidth consumed.
+
+4. **Task Checklist & Scratchpad**
+   - In-session task checklist with instant completion toggles.
+   - Distraction scratchpad for parking intrusive thoughts without leaving focus mode.
+
+5. **Local-First Data Persistence & Privacy**
+   - Operates entirely locally on `chrome.storage.local` with automatic fallback to browser `localStorage` or `MemoryKV`.
+   - Full JSON export and atomic import with schema validation.
+   - Zero telemetry, tracking, or external API requirements.
+
+6. **Gamification & Analytics**
+   - Daily streak tracking, level calculations, and achievement badges.
+   - Session breakdown charts, top triggers, and hourly productivity heatmaps.
+
+---
+
+## Development & Building
+
+### Prerequisites
+- Node.js 18+
+- npm or pnpm
+
+### Commands
 ```bash
+# Install dependencies
 npm install
-npm run build        # typecheck + build popup/dashboard/background, then the content script (IIFE)
+
+# Start local development server (dashboard preview)
+npm run dev
+
+# Run unit and integration tests
+npm test
+
+# Type-check TypeScript files
+npm run typecheck
+
+# Build extension and dashboard bundles for production
+npm run build
 ```
 
-Then open `chrome://extensions`, enable Developer mode, click **Load unpacked**, and choose the `dist/` folder.
-On first install the dashboard opens automatically.
+---
 
-`npm run dev` serves the dashboard as a plain web app at `/dashboard.html` (localStorage instead of `chrome.storage`, no real tabs). `npm test` runs the engine tests.
+## Loading the Chrome Extension
 
-## Try the whole flow
-
-1. Dashboard → **Focus**: enter an objective, pick duration, tag and sensitivity, **Start**.
-2. In the **Distraction simulator**, press the `youtube.com` chip. The check-in appears. Or just open youtube.com in a real tab.
-3. Try each answer: **Get Back on Track** (counted as heeded), **Yes, this is relevant** (site allowed for 5–10 min), **I need a 5-minute break** (timer pauses).
-4. **Goal complete** (or End early → "Did you finish?"), then open **Analytics**. Your session appears next to the seeded sample data (clear it with the button there).
-
-## Layout
-
-```
-src/shared/      types, storage (KV), repository (swappable data layer), engine (all session logic), overlay (shadow-DOM nudge), analytics, mock data
-src/background/  service worker: message router + alarms
-src/content/     content script: asks the worker "is this site a distraction right now?" and renders the overlay
-src/popup/       compact start / active-session view
-src/dashboard/   full dashboard: Focus, Analytics, Watchlist, Pro
-```
-
-The worker is the single writer for session state; popup/dashboard send messages (`START`, `PAUSE`, `CHOICE`, …) and re-render from storage changes. Timers are stored as timestamps and re-checked by `chrome.alarms` and the UI, so they survive the service worker sleeping.
-
-## Notes
-
-- **Privacy:** hostnames are matched locally; nothing is sent anywhere. The content script runs on all http(s) pages because that's what lets it check the current site.
-- **"Get Back on Track"** moves that tab to a new tab page. "Time protected" is an estimate (~5 min per heeded check-in) and labelled as such.
-- **Supabase later:** implement the `FocusRepository` interface in `src/shared/repository.ts` (suggested schema is in the comment there) and call `setRepository(...)`.
-- **Pro:** the banner and page are a teaser only; there is no checkout or sync.
+1. Build the production bundle: `npm run build`.
+2. Open Google Chrome and navigate to `chrome://extensions/`.
+3. Enable **Developer mode** in the top-right corner.
+4. Click **Load unpacked** and select the `dist/` directory generated in this repository.

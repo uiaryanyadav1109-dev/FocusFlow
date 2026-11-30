@@ -1,10 +1,20 @@
 import { useState } from 'react';
-import { Flame, Zap, Award, Target, ChevronRight } from 'lucide-react';
+import { Flame, Zap, Award, Target, ChevronRight, Sprout, Shield, Sun } from 'lucide-react';
 import type { SessionRecord, Settings } from '../shared/types';
-import { calculateStreak, calculateLevel, getBadges } from '../shared/gamification';
+import { calculateStreak, calculateLevel, getBadges, type BadgeIconKey } from '../shared/gamification';
 import { summarize, startOfDay } from '../shared/analytics';
 import { dur } from '../shared/time';
 import { Card } from './ui';
+
+const BADGE_ICONS: Record<BadgeIconKey, typeof Award> = {
+  sprout: Sprout,
+  flame: Flame,
+  zap: Zap,
+  shield: Shield,
+  target: Target,
+  award: Award,
+  sun: Sun,
+};
 
 export function GamificationWidget({ history, settings }: { history: SessionRecord[]; settings: Settings }) {
   const [showBadges, setShowBadges] = useState(false);
@@ -33,7 +43,7 @@ export function GamificationWidget({ history, settings }: { history: SessionReco
               {streak.currentStreak} {streak.currentStreak === 1 ? 'Day' : 'Days'}
             </div>
             <div className="text-[11px] text-ink-400">
-              {streak.todayHasSession ? '🔥 Maintained today' : 'Focus today to keep it'}
+              {streak.todayHasSession ? 'Maintained today' : 'Focus today to keep it'}
             </div>
           </div>
         </Card>
@@ -105,23 +115,28 @@ export function GamificationWidget({ history, settings }: { history: SessionReco
 
         {showBadges && (
           <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 pt-2 border-t border-ink-800">
-            {badges.map((b) => (
-              <div
-                key={b.id}
-                className={`flex flex-col items-start rounded-xl border p-3 transition-all ${
-                  b.unlocked
-                    ? 'border-focus/40 bg-focus/5 text-ink-100 shadow-sm'
-                    : 'border-ink-800 bg-ink-900/50 opacity-50 text-ink-400'
-                }`}
-              >
-                <div className="text-2xl">{b.icon}</div>
-                <div className="mt-1.5 text-xs font-semibold text-ink-100">{b.title}</div>
-                <div className="mt-0.5 text-[10px] leading-tight text-ink-400 line-clamp-2">
-                  {b.description}
+            {badges.map((b) => {
+              const Icon = BADGE_ICONS[b.iconKey];
+              return (
+                <div
+                  key={b.id}
+                  className={`flex flex-col items-start rounded-xl border p-3 transition-all ${
+                    b.unlocked
+                      ? 'border-focus/40 bg-focus/5 text-ink-100 shadow-sm'
+                      : 'border-ink-800 bg-ink-900/50 opacity-50 text-ink-400'
+                  }`}
+                >
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-ink-800 text-focus mb-1">
+                    <Icon size={16} />
+                  </div>
+                  <div className="text-xs font-semibold text-ink-100">{b.title}</div>
+                  <div className="mt-0.5 text-[10px] leading-tight text-ink-400 line-clamp-2">
+                    {b.description}
+                  </div>
+                  <span className="mt-2 text-[10px] font-medium text-focus">{b.progressText}</span>
                 </div>
-                <span className="mt-2 text-[10px] font-medium text-focus">{b.progressText}</span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </Card>

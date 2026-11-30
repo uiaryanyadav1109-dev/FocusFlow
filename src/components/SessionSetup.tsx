@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Play, Sparkles, Plus, Trash2, CheckSquare } from 'lucide-react';
+import { Play, Plus, Trash2, CheckSquare } from 'lucide-react';
 import { send } from '../shared/client';
 import { TAGS, type FocusMode, type Sensitivity, type Settings, type Tag, type TaskItem } from '../shared/types';
 import { Button, Chip, Label } from './ui';
