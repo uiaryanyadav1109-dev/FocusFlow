@@ -13,8 +13,6 @@ import {
   audioEngine,
   SOUND_TRACKS,
   MIX_PRESETS,
-  type SoundTrackId,
-  type MixPreset,
 } from '../services/audio';
 import { AudioVisualizer } from './AudioVisualizer';
 import { Button, Card, Chip, cx } from './ui';

@@ -111,12 +111,43 @@ export type FocusMode = 'pomodoro' | 'flow' | 'sprint' | 'ultradian' | 'custom';
 
 export type TaskPriority = 'high' | 'medium' | 'low';
 
+export type TaskStatus = 'todo' | 'in-progress' | 'completed';
+
+export interface Subtask {
+  id: string;
+  title: string;
+  completed: boolean;
+}
+
 export interface TaskItem {
   id: string;
   title: string;
   completed: boolean;
   priority?: TaskPriority;
+  description?: string;
+  dueDate?: string; // YYYY-MM-DD
+  estimatedMinutes?: number;
+  actualMinutes?: number;
+  subtasks?: Subtask[];
+  status?: TaskStatus;
+  createdAt?: number;
+  completedAt?: number;
+  tag?: Tag;
 }
+
+export interface XPTransaction {
+  id: string;
+  timestamp: number;
+  amount: number;
+  reason: string;
+  sourceSessionId?: string;
+}
+
+export interface UnlockedAchievement {
+  id: string;
+  unlockedAt: number;
+}
+
 
 export interface ScratchpadItem {
   id: string;

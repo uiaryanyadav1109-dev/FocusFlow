@@ -1,6 +1,6 @@
 import { repo } from '../services/repository';
 import { matchRule, normalizeDomain, isWithinSchedule } from '../utils/domains';
-import { BREAK_MS, MIN, remainingMs } from '../utils/time';
+import { MIN, remainingMs } from '../utils/time';
 import { audioEngine } from '../services/audio';
 import { notificationService } from '../services/notification';
 import type { CheckResult, Msg, Reply, Session, SessionRecord, Rule } from '../types';
@@ -433,6 +433,8 @@ export async function handleMessage(msg: Msg, ctx: { tabId?: number } = {}): Pro
       }
       case 'RECONCILE':
         return { ok: true };
+      default:
+        return err('Unhandled message type.');
     }
   } catch (e) {
     return err(e instanceof Error ? e.message : String(e));

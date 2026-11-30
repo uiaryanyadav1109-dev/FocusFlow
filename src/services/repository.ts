@@ -7,6 +7,9 @@ import {
   type Session,
   type SessionRecord,
   type BackupPayload,
+  type TaskItem,
+  type XPTransaction,
+  type UnlockedAchievement,
 } from '../types';
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -44,7 +47,7 @@ export const DEFAULT_SETTINGS: Settings = {
   },
 };
 
-const WATCHED_KEYS = ['session', 'settings', 'history'];
+const WATCHED_KEYS = ['session', 'settings', 'history', 'tasks', 'xp_ledger', 'unlocked_achievements'];
 
 export interface FocusRepository {
   getSession(): Promise<Session | null>;
@@ -57,6 +60,12 @@ export interface FocusRepository {
   resetSettings(): Promise<void>;
   clearHistory(): Promise<void>;
   clearAllData(): Promise<void>;
+  getTasks(): Promise<TaskItem[]>;
+  saveTasks(tasks: TaskItem[]): Promise<void>;
+  getXPTransactions(): Promise<XPTransaction[]>;
+  recordXPTransaction(tx: XPTransaction): Promise<void>;
+  getUnlockedAchievements(): Promise<UnlockedAchievement[]>;
+  recordUnlockedAchievement(achievementId: string): Promise<void>;
   createBackup(): Promise<BackupPayload>;
   restoreBackup(backup: unknown): Promise<{ success: boolean; error?: string; restoredCount?: number }>;
   seedSampleData(): Promise<void>;
@@ -147,17 +156,56 @@ export class LocalRepository implements FocusRepository {
   async clearAllData(): Promise<void> {
     await getKV().remove('session');
     await getKV().set('history', []);
+    await getKV().set('tasks', []);
+    await getKV().set('xp_ledger', []);
+    await getKV().set('unlocked_achievements', []);
     await getKV().set('settings', { ...DEFAULT_SETTINGS });
   }
 
+  async getTasks(): Promise<TaskItem[]> {
+    return (await getKV().get<TaskItem[]>('tasks')) ?? [];
+  }
+
+  async saveTasks(tasks: TaskItem[]): Promise<void> {
+    await getKV().set('tasks', tasks);
+  }
+
+  async getXPTransactions(): Promise<XPTransaction[]> {
+    return (await getKV().get<XPTransaction[]>('xp_ledger')) ?? [];
+  }
+
+  async recordXPTransaction(tx: XPTransaction): Promise<void> {
+    const list = await this.getXPTransactions();
+    // Prevent duplicate transaction IDs
+    if (list.some((existing) => existing.id === tx.id)) return;
+    list.push(tx);
+    await getKV().set('xp_ledger', list.slice(-2000));
+  }
+
+  async getUnlockedAchievements(): Promise<UnlockedAchievement[]> {
+    return (await getKV().get<UnlockedAchievement[]>('unlocked_achievements')) ?? [];
+  }
+
+  async recordUnlockedAchievement(achievementId: string): Promise<void> {
+    const list = await this.getUnlockedAchievements();
+    if (list.some((u) => u.id === achievementId)) return;
+    list.push({ id: achievementId, unlockedAt: Date.now() });
+    await getKV().set('unlocked_achievements', list);
+  }
+
   async createBackup(): Promise<BackupPayload> {
-    const [settings, history] = await Promise.all([this.getSettings(), this.getHistory()]);
+    const [settings, history, tasks] = await Promise.all([
+      this.getSettings(),
+      this.getHistory(),
+      this.getTasks(),
+    ]);
     return {
       version: CURRENT_SCHEMA_VERSION,
       exportedAt: new Date().toISOString(),
       app: 'FocusFlow',
       settings,
       history,
+      tasks,
     };
   }
 

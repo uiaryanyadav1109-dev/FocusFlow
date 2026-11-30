@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Coffee, Eye, Wind, Play, Plus, SkipForward, Droplets, Smile } from 'lucide-react';
+import { Coffee, Eye, Wind, Play, Plus, SkipForward, Droplets } from 'lucide-react';
 import type { Session } from '../types';
 import { send } from '../shared/client';
 import { clock } from '../utils/time';

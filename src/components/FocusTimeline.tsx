@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Clock, ChevronLeft, ChevronRight, CheckCircle2, Coffee, Square, Calendar } from 'lucide-react';
+import { Clock, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { SessionRecord } from '../types';
 import { startOfDay, DAY } from '../utils/analytics';
 import { dur } from '../utils/time';
-import { Card, Button, cx } from './ui';
+import { Card, cx } from './ui';
 
 export function FocusTimeline({ history }: { history: SessionRecord[] }) {
   const [selectedDayTimestamp, setSelectedDayTimestamp] = useState<number>(() => startOfDay(Date.now()));

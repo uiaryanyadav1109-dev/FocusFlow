@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { MemoryKV, setKV } from '../src/shared/storage';
+import { MemoryKV, setKV, IndexedDBKV } from '../src/shared/storage';
 import { handleMessage, reconcile } from '../src/shared/engine';
 import { repo } from '../src/shared/repository';
 import { DAY, insight, startOfDay, startOfWeek, summarize, generateInsights, tagBreakdown, last7DaysSeries } from '../src/shared/analytics';
@@ -319,5 +319,9 @@ await ok({ type: 'CANCEL' });
 const weekStart = startOfWeek(Date.now());
 const wSum = summarize(await repo.getHistory(), weekStart);
 assert.ok(typeof wSum.focusedMs === 'number', 'Weekly summary calculation verified');
+
+console.log('--- 16. Web app IndexedDB storage driver & sync contracts ---');
+const idb = new IndexedDBKV();
+assert.ok(typeof idb.get === 'function' && typeof idb.set === 'function', 'IndexedDBKV adheres to KV contract');
 
 console.log('ALL TIMER AND STATE ENGINE TESTS PASSED!');

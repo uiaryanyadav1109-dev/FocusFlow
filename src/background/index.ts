@@ -12,3 +12,15 @@ chrome.runtime.onInstalled.addListener((details) => {
   void reconcile();
   if (details.reason === 'install') void chrome.runtime.openOptionsPage();
 });
+
+// Web Application Sync Bridge
+if (chrome.runtime?.onMessageExternal) {
+  chrome.runtime.onMessageExternal.addListener((msg, _sender, sendResponse) => {
+    if (msg?.type === 'PING') {
+      sendResponse({ ok: true, version: '1.0.0', paired: true });
+      return true;
+    }
+    handleMessage(msg).then(sendResponse);
+    return true;
+  });
+}

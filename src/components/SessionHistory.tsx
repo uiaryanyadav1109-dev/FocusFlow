@@ -2,20 +2,16 @@ import { useState } from 'react';
 import {
   History,
   Search,
-  Filter,
   Trash2,
   CheckCircle2,
   Square,
-  ArrowUpDown,
   Download,
-  Calendar,
-  Clock,
   Brain,
 } from 'lucide-react';
 import type { SessionRecord } from '../types';
 import { dur } from '../utils/time';
 import { repo } from '../shared/repository';
-import { Button, Card, Chip, cx } from './ui';
+import { Button, Card, Label } from './ui';
 
 export function SessionHistory({ history }: { history: SessionRecord[] }) {
   const [search, setSearch] = useState('');

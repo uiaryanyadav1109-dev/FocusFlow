@@ -1,4 +1,4 @@
-import type { SessionRecord } from '../types';
+import type { SessionRecord, XPTransaction, UnlockedAchievement } from '../types';
 import { startOfDay } from './analytics';
 
 export interface StreakInfo {
@@ -24,6 +24,7 @@ export interface Badge {
   description: string;
   iconKey: BadgeIconKey;
   unlocked: boolean;
+  unlockedAt?: number;
   progressText: string;
 }
 
@@ -36,6 +37,48 @@ const LEVEL_TITLES = [
   'Zen Master',
   'Productivity Legend',
 ];
+
+export function computeLedgerXP(transactions: XPTransaction[]): number {
+  return transactions.reduce((acc, t) => acc + t.amount, 0);
+}
+
+export function generateSessionXPTransactions(records: SessionRecord[]): XPTransaction[] {
+  const txs: XPTransaction[] = [];
+  for (const r of records) {
+    if (r.focusedMs <= 0) continue;
+    const minutes = Math.floor(r.focusedMs / 60_000);
+    const baseAmount = minutes * 10;
+    txs.push({
+      id: `xp-base-${r.id}`,
+      timestamp: r.endedAt || r.startedAt,
+      amount: baseAmount,
+      reason: `Focused for ${minutes}m in "${r.goal}"`,
+      sourceSessionId: r.id,
+    });
+
+    if (r.completed) {
+      txs.push({
+        id: `xp-complete-${r.id}`,
+        timestamp: r.endedAt || r.startedAt,
+        amount: 50,
+        reason: `Completed full planned focus session`,
+        sourceSessionId: r.id,
+      });
+    }
+
+    if (r.nudgesHeeded && r.nudgesHeeded > 0) {
+      txs.push({
+        id: `xp-shield-${r.id}`,
+        timestamp: r.endedAt || r.startedAt,
+        amount: r.nudgesHeeded * 15,
+        reason: `Shielded distractions (${r.nudgesHeeded} impulses resisted)`,
+        sourceSessionId: r.id,
+      });
+    }
+  }
+  return txs;
+}
+
 
 export function calculateStreak(records: SessionRecord[], now = Date.now()): StreakInfo {
   if (records.length === 0) {
@@ -125,7 +168,10 @@ export function calculateLevel(records: SessionRecord[]): LevelInfo {
   };
 }
 
-export function checkAchievements(records: SessionRecord[]): Badge[] {
+export function checkAchievements(
+  records: SessionRecord[],
+  storedUnlocks: UnlockedAchievement[] = [],
+): Badge[] {
   const completedSessions = records.filter((r) => r.completed).length;
   const totalFocusedMinutes = Math.round(records.reduce((acc, r) => acc + r.focusedMs, 0) / 60_000);
   const totalHeededNudges = records.reduce((acc, r) => acc + (r.nudgesHeeded || 0), 0);
@@ -133,62 +179,81 @@ export function checkAchievements(records: SessionRecord[]): Badge[] {
 
   const hasLongSession = records.some((r) => r.focusedMs >= 50 * 60_000 && r.completed);
 
-  return [
+  const unlockMap = new Map<string, number>();
+  for (const u of storedUnlocks) {
+    unlockMap.set(u.id, u.unlockedAt);
+  }
+
+  const defs = [
     {
       id: 'first-step',
       title: 'First Step',
       description: 'Complete your first focused work session.',
-      iconKey: 'sprout',
-      unlocked: completedSessions >= 1,
+      iconKey: 'sprout' as BadgeIconKey,
+      qualifies: completedSessions >= 1,
       progressText: `${Math.min(1, completedSessions)}/1 session`,
     },
     {
       id: 'first-hour',
       title: 'The First Hour',
       description: 'Log 60 minutes of uninterrupted focus.',
-      iconKey: 'sun',
-      unlocked: totalFocusedMinutes >= 60,
+      iconKey: 'sun' as BadgeIconKey,
+      qualifies: totalFocusedMinutes >= 60,
       progressText: `${Math.min(60, totalFocusedMinutes)}/60 min`,
     },
     {
       id: 'tenacity',
       title: 'Tenacity',
       description: 'Complete 10 focus sessions.',
-      iconKey: 'target',
-      unlocked: completedSessions >= 10,
+      iconKey: 'target' as BadgeIconKey,
+      qualifies: completedSessions >= 10,
       progressText: `${Math.min(10, completedSessions)}/10 sessions`,
     },
     {
       id: 'week-strong',
       title: 'Consistent Rhythm',
       description: 'Maintain a 5-day daily focus streak.',
-      iconKey: 'flame',
-      unlocked: streak.longestStreak >= 5,
+      iconKey: 'flame' as BadgeIconKey,
+      qualifies: streak.longestStreak >= 5,
       progressText: `${Math.min(5, streak.longestStreak)}/5 days`,
     },
     {
       id: 'deep-diver',
       title: 'Deep Diver',
       description: 'Complete a single uninterrupted session of 50 minutes or more.',
-      iconKey: 'zap',
-      unlocked: hasLongSession,
+      iconKey: 'zap' as BadgeIconKey,
+      qualifies: hasLongSession,
       progressText: hasLongSession ? 'Achieved' : '0/1 session (50m+)',
     },
     {
       id: 'shield-master',
       title: 'Distraction Shield',
       description: 'Resist 10 distracting impulse websites during active work.',
-      iconKey: 'shield',
-      unlocked: totalHeededNudges >= 10,
+      iconKey: 'shield' as BadgeIconKey,
+      qualifies: totalHeededNudges >= 10,
       progressText: `${Math.min(10, totalHeededNudges)}/10 heeded`,
     },
     {
       id: 'centurion',
       title: 'Centurion',
       description: 'Complete 50 total focus sessions.',
-      iconKey: 'award',
-      unlocked: completedSessions >= 50,
+      iconKey: 'award' as BadgeIconKey,
+      qualifies: completedSessions >= 50,
       progressText: `${Math.min(50, completedSessions)}/50 sessions`,
     },
   ];
+
+  return defs.map((d) => {
+    const isUnlocked = d.qualifies || unlockMap.has(d.id);
+    const unlockedAt = unlockMap.get(d.id) || (d.qualifies ? Date.now() : undefined);
+    return {
+      id: d.id,
+      title: d.title,
+      description: d.description,
+      iconKey: d.iconKey,
+      unlocked: isUnlocked,
+      unlockedAt,
+      progressText: d.progressText,
+    };
+  });
 }

@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { Award, TrendingUp, Calendar, CheckCircle2, Download, Sparkles, ArrowRight } from 'lucide-react';
+import { Download, Sparkles } from 'lucide-react';
 import type { SessionRecord, Settings } from '../types';
 import { summarize, startOfWeek, DAY, MIN } from '../utils/analytics';
 import { dur } from '../utils/time';

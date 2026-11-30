@@ -60,8 +60,20 @@ export function Label({ children }: { children: ReactNode }) {
   return <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.09em] text-ink-400">{children}</div>;
 }
 
-export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx('rounded-2xl border border-ink-700 bg-ink-900 p-5', className)}>{children}</div>;
+export function Card({
+  children,
+  className,
+  onClick,
+}: {
+  children: ReactNode;
+  className?: string;
+  onClick?: () => void;
+}) {
+  return (
+    <div onClick={onClick} className={cx('rounded-2xl border border-ink-700 bg-ink-900 p-5', className)}>
+      {children}
+    </div>
+  );
 }
 
 export function Toggle({

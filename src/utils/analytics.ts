@@ -231,3 +231,10 @@ export function generateInsights(records: SessionRecord[], dailyGoalMinutes = 12
 
   return insights;
 }
+
+export function insight(records: SessionRecord[]): string {
+  const insights = generateInsights(records);
+  if (insights.length === 0) return 'Log a few more focus sessions to unlock personalized productivity trends.';
+  return `${insights[0].title}: ${insights[0].message}`;
+}
+

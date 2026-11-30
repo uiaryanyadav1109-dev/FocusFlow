@@ -101,9 +101,11 @@ class MultiTrackAudioEngine {
     this.restoreCustomMixes();
   }
 
-  private initContext(): AudioContext {
+  private initContext(): AudioContext | null {
+    if (typeof window === 'undefined') return null;
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
 
       // Master Limiter to prevent clipping
@@ -215,8 +217,12 @@ class MultiTrackAudioEngine {
 
   startTrack(id: SoundTrackId) {
     if (this.activeTracks.has(id)) return;
+    this.trackStates[id].enabled = true;
     const ctx = this.initContext();
-    if (!this.masterGain) return;
+    if (!ctx || !this.masterGain) {
+      this.activeTracks.set(id, { gainNode: null as any, cleanup: () => {} });
+      return;
+    }
 
     const trackGain = ctx.createGain();
     const targetVol = this.trackStates[id].muted ? 0 : this.trackStates[id].volume;
@@ -254,18 +260,22 @@ class MultiTrackAudioEngine {
 
   stopTrack(id: SoundTrackId) {
     const active = this.activeTracks.get(id);
-    if (!active || !this.ctx) return;
+    if (!active) return;
 
-    // Smooth Fade out
-    active.gainNode.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.6);
-    setTimeout(() => {
-      try {
-        active.cleanup();
-        active.gainNode.disconnect();
-      } catch {
-        /* noop */
-      }
-    }, 650);
+    if (this.ctx && active.gainNode) {
+      // Smooth Fade out
+      active.gainNode.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.6);
+      setTimeout(() => {
+        try {
+          active.cleanup();
+          active.gainNode.disconnect();
+        } catch {
+          /* noop */
+        }
+      }, 650);
+    } else {
+      active.cleanup();
+    }
 
     this.trackStates[id].enabled = false;
     this.activeTracks.delete(id);
@@ -554,7 +564,7 @@ class MultiTrackAudioEngine {
     };
   }
 
-  private synthBirds(ctx: AudioContext, dest: AudioNode): () => void {
+  private synthBirds(_ctx: AudioContext, dest: AudioNode): () => void {
     let alive = true;
     let nextChirpTimeout: number | null = null;
 
@@ -605,6 +615,7 @@ class MultiTrackAudioEngine {
   playChime() {
     try {
       const ctx = this.initContext();
+      if (!ctx) return;
       const now = ctx.currentTime;
 
       const freqs = [523.25, 659.25, 783.99, 1046.5]; // C Major arpeggio
@@ -638,7 +649,7 @@ class MultiTrackAudioEngine {
     };
   }
 
-  toggle(id?: string) {
+  toggle(_id?: string) {
     if (this.isPlaying()) {
       this.stopAll();
     } else {

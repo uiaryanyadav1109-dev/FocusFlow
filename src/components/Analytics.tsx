@@ -1,10 +1,7 @@
 import { useState } from 'react';
 import {
-  TrendingUp,
   Clock,
-  Target,
   Sparkles,
-  BarChart2,
   Calendar,
   X,
   PieChart,

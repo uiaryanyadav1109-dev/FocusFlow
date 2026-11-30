@@ -1,4 +1,4 @@
-import type { CustomRulePack, Rule, ScheduleWindow } from '../types';
+import type { Rule, ScheduleWindow } from '../types';
 
 export const DEFAULT_RULES: Rule[] = [
   { domain: 'youtube.com', category: 'Entertainment', enabled: true, action: 'nudge' },

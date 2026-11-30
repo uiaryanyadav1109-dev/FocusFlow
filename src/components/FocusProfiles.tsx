@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Layers, Play, Plus, Trash2, Copy, Edit2, Sliders, Check } from 'lucide-react';
+import { Layers, Play, Plus, Trash2, Copy } from 'lucide-react';
 import type { FocusProfile, Settings, Tag, Sensitivity } from '../types';
 import { send } from '../shared/client';
 import { repo } from '../shared/repository';
-import { Button, Card, Chip, Label, cx } from './ui';
+import { Button, Card } from './ui';
 
 export const DEFAULT_PROFILES: FocusProfile[] = [
   {
@@ -170,6 +170,33 @@ export function FocusProfiles({ settings }: { settings: Settings }) {
                 onChange={(e) => setBreakDuration(Number(e.target.value))}
                 className="w-full rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-ink-100 focus:outline-none"
               />
+            </div>
+            <div className="space-y-1">
+              <label className="text-ink-400">Intervention Sensitivity</label>
+              <select
+                value={sensitivity}
+                onChange={(e) => setSensitivity(e.target.value as Sensitivity)}
+                className="w-full rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-ink-100 focus:outline-none"
+              >
+                <option value="gentle">Gentle</option>
+                <option value="moderate">Moderate</option>
+                <option value="strict">Strict</option>
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="text-ink-400">Tag / Category</label>
+              <select
+                value={tag}
+                onChange={(e) => setTag(e.target.value as Tag)}
+                className="w-full rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-ink-100 focus:outline-none"
+              >
+                <option value="Deep Work">Deep Work</option>
+                <option value="Writing">Writing</option>
+                <option value="Coding">Coding</option>
+                <option value="Research">Research</option>
+                <option value="Study">Study</option>
+                <option value="Admin">Admin</option>
+              </select>
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-2">

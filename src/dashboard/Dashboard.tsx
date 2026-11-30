@@ -34,7 +34,8 @@ import { FocusProfiles } from '../components/FocusProfiles';
 import { FocusConsistencyMap } from '../components/FocusConsistencyMap';
 import { FocusTimeline } from '../components/FocusTimeline';
 import { WeeklyReport } from '../components/WeeklyReport';
-import { Card, Button, Label, Toggle, cx } from '../components/ui';
+import { TaskManager } from '../components/Tasks';
+import { Card, Button, Label, cx } from '../components/ui';
 import { startOfDay, summarize } from '../shared/analytics';
 import { calculateStreak, calculateLevel } from '../shared/gamification';
 import { dur } from '../shared/time';
@@ -569,62 +570,13 @@ export function Dashboard() {
         {/* ROUTE 3: TASKS PLANNER */}
         {route === 'tasks' && (
           <div className="animate-fade-in space-y-6">
-            <Card className="p-6 space-y-4">
-              <h2 className="font-serif text-2xl text-ink-100">Daily Tasks & Micro-Objectives</h2>
-              <p className="text-sm text-ink-400">
-                Break your large goals into discrete actionable steps. These sync seamlessly into active focus sessions.
-              </p>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={newTaskTitle}
-                  onChange={(e) => setNewTaskTitle(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleAddTask()}
-                  placeholder="What is your next focus objective?"
-                  className="flex-1 rounded-lg border border-ink-700 bg-ink-800 px-3.5 py-2 text-sm text-ink-100 placeholder-ink-400 focus:border-focus focus:outline-none"
-                />
-                <select
-                  value={newTaskPriority}
-                  onChange={(e) => setNewTaskPriority(e.target.value as TaskPriority)}
-                  className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-2 text-sm text-ink-200 focus:outline-none"
-                >
-                  <option value="high">High Priority</option>
-                  <option value="medium">Medium Priority</option>
-                  <option value="low">Low Priority</option>
-                </select>
-                <Button variant="primary" onClick={handleAddTask}>
-                  <Plus size={15} /> Add Task
-                </Button>
-              </div>
-
-              <div className="space-y-2 pt-2">
-                {dashboardTasks.map((t) => (
-                  <div
-                    key={t.id}
-                    className="flex items-center justify-between rounded-xl border border-ink-800 bg-ink-900/60 p-3.5 hover:border-ink-700 transition-colors"
-                  >
-                    <label className="flex items-center gap-3 cursor-pointer flex-1">
-                      <input
-                        type="checkbox"
-                        checked={t.completed}
-                        onChange={() => handleToggleTask(t.id)}
-                        className="h-4 w-4 rounded border-ink-700 text-focus focus:ring-0"
-                      />
-                      <span className={cx('text-sm', t.completed ? 'line-through text-ink-400' : 'text-ink-100')}>
-                        {t.title}
-                      </span>
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteTask(t.id)}
-                      className="text-ink-400 hover:text-rose-400 p-1.5"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </Card>
+            <TaskManager
+              tasks={dashboardTasks}
+              onUpdateTasks={(updated) => {
+                setDashboardTasks(updated);
+                void repo.saveTasks(updated);
+              }}
+            />
           </div>
         )}
 

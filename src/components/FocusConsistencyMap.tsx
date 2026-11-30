@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { SessionRecord } from '../types';
 import { startOfDay, DAY } from '../utils/analytics';
 import { dur } from '../utils/time';
-import { Card, Label, cx } from './ui';
+import { Card, cx } from './ui';
 
 export function FocusConsistencyMap({
   history,

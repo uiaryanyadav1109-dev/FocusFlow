@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Flame, Zap, Award, Target, ChevronRight, Sprout, Shield, Sun } from 'lucide-react';
 import type { SessionRecord, Settings } from '../shared/types';
-import { calculateStreak, calculateLevel, getBadges, type BadgeIconKey } from '../shared/gamification';
+import { calculateStreak, calculateLevel, checkAchievements, type BadgeIconKey, type Badge } from '../shared/gamification';
 import { summarize, startOfDay } from '../shared/analytics';
 import { dur } from '../shared/time';
 import { Card } from './ui';
@@ -21,8 +21,13 @@ export function GamificationWidget({ history, settings }: { history: SessionReco
   const now = Date.now();
   const streak = calculateStreak(history, now);
   const level = calculateLevel(history);
-  const badges = getBadges(history, streak, level);
+  const badges: Badge[] = checkAchievements(history);
   const todaySummary = summarize(history, startOfDay(now));
+
+  // Allow users to reduce or disable gamification UI if preferred
+  if (settings.accessibility?.reducedMotion && (settings as any).hideGamification) {
+    return null;
+  }
 
   const goalMinutes = settings.dailyGoalMinutes || 120;
   const todayMinutes = Math.round(todaySummary.focusedMs / 60_000);

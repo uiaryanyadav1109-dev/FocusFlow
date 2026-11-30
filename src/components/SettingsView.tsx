@@ -15,8 +15,9 @@ import {
   Upload,
 } from 'lucide-react';
 import type { Settings } from '../types';
-import { repo, DEFAULT_SETTINGS } from '../services/repository';
-import { Button, Card, Label, Toggle, cx } from './ui';
+import { repo } from '../services/repository';
+import { CloudSyncManager } from './CloudSyncManager';
+import { Button, Card, Toggle, cx } from './ui';
 
 export function SettingsView({ settings }: { settings: Settings }) {
   const [activeTab, setActiveTab] = useState<'general' | 'focus' | 'distractions' | 'audio' | 'notifications' | 'accessibility' | 'data'>('general');
@@ -430,6 +431,8 @@ export function SettingsView({ settings }: { settings: Settings }) {
       {/* TAB 7: DATA & PRIVACY */}
       {activeTab === 'data' && (
         <Card className="p-6 space-y-6">
+          <CloudSyncManager />
+
           <div>
             <h3 className="text-sm font-semibold text-ink-100">Data Management & Privacy</h3>
             <p className="text-xs text-ink-400">

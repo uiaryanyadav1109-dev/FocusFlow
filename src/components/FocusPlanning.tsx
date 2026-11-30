@@ -1,22 +1,17 @@
 import { useState } from 'react';
 import {
   Calendar,
-  CheckSquare,
-  Clock,
   Play,
   Plus,
   Trash2,
   CalendarCheck,
-  ShieldCheck,
   Sparkles,
-  ExternalLink,
   ChevronRight,
 } from 'lucide-react';
 import type { PlannedTask, CalendarEvent, Settings, TaskPriority } from '../types';
 import { send } from '../shared/client';
 import { repo } from '../shared/repository';
-import { Button, Card, Label, Chip, cx } from './ui';
-import { dur } from '../utils/time';
+import { Button, Card, cx } from './ui';
 
 const MOCK_CALENDAR_EVENTS: CalendarEvent[] = [
   { id: 'cal-1', title: 'Team Sync & Standup', startTime: Date.now() + 1800000, endTime: Date.now() + 3600000 },
