@@ -1,0 +1,240 @@
+import { useEffect, useRef, useState } from 'react';
+import { CheckCircle2, Coffee, Pause, Play, Square, Target, Maximize2, Headphones, BellRing } from 'lucide-react';
+import { send } from '../shared/client';
+import { SAVED_PER_NUDGE_MS } from '../shared/engine';
+import { BREAK_MS, clock, dur, remainingMs } from '../shared/time';
+import type { Session } from '../shared/types';
+import { useNow } from '../hooks';
+import { Ring } from './Ring';
+import { Button, Card, Label } from './ui';
+import { ZenMode } from './ZenMode';
+import { TaskChecklist } from './TaskChecklist';
+import { Scratchpad } from './Scratchpad';
+import { AmbientPlayer } from './AmbientPlayer';
+import { audioEngine } from '../shared/audio';
+
+const SENS_LABEL = { gentle: 'Gentle nudge', moderate: 'Moderate', strict: 'Strict' } as const;
+
+export function ActiveSession({ session, compact }: { session: Session; compact?: boolean }) {
+  const ticking = session.status === 'active' || session.status === 'break';
+  const now = useNow(ticking);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const [zenOpen, setZenOpen] = useState(false);
+  const [showSounds, setShowSounds] = useState(false);
+  const reconciled = useRef('');
+
+  const rem = remainingMs(session, now);
+  const onBreak = session.status === 'break';
+  const breakLeft = Math.max(0, session.breakEndsAt - now);
+
+  // If the timer hit zero while this view was open, advance state and play chime
+  useEffect(() => {
+    const due = (session.status === 'active' && rem <= 0) || (onBreak && breakLeft <= 0);
+    const key = session.id + session.status;
+    if (due && reconciled.current !== key) {
+      reconciled.current = key;
+      audioEngine.playChime();
+      void send({ type: 'RECONCILE' });
+    }
+  });
+
+  if (session.status === 'reflect') {
+    return (
+      <Card className="space-y-5 text-center p-6 border-focus/30 bg-gradient-to-b from-ink-900 to-emerald-950/20">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-focus/20 text-focus shadow-lg shadow-focus/20">
+          <CheckCircle2 size={32} />
+        </div>
+        <div className="font-serif text-2xl text-ink-100">Time&rsquo;s up. Nicely done showing up.</div>
+        <p className="text-sm text-ink-300">
+          You set out to: <span className="font-semibold text-ink-100">&ldquo;{session.goal}&rdquo;</span>. Did you complete your objective?
+        </p>
+        <div className="flex gap-3 pt-2">
+          <Button
+            variant="primary"
+            className="flex-1 py-3"
+            onClick={() => {
+              audioEngine.playChime();
+              void send({ type: 'END', finished: true });
+            }}
+          >
+            Yes, I finished!
+          </Button>
+          <Button
+            className="flex-1 py-3"
+            onClick={() => void send({ type: 'END', finished: false })}
+          >
+            Not completely
+          </Button>
+        </div>
+      </Card>
+    );
+  }
+
+  const progress = onBreak ? 1 - breakLeft / BREAK_MS : 1 - rem / session.plannedMs;
+  const activeWl = session.whitelist.filter((w) => w.until > now);
+  const caption = onBreak ? 'on break' : session.status === 'paused' ? 'paused' : 'remaining';
+
+  return (
+    <div className="space-y-5">
+      {/* Zen Mode Modal */}
+      {zenOpen && <ZenMode session={session} onClose={() => setZenOpen(false)} />}
+
+      {/* Objective Card */}
+      <div className="rounded-2xl border border-ink-700 bg-ink-900/95 p-5 shadow-lg backdrop-blur-md">
+        <div className="mb-2 flex items-center justify-between">
+          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.09em] text-focus">
+            <Target size={13} /> Current objective
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowSounds(!showSounds)}
+              className="flex items-center gap-1.5 rounded-lg border border-ink-700 bg-ink-800 px-2.5 py-1 text-xs text-ink-300 hover:text-ink-100 transition-colors"
+              title="Ambient Sounds"
+            >
+              <Headphones size={13} className="text-focus" />
+              <span className="hidden sm:inline">Sounds</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setZenOpen(true)}
+              className="flex items-center gap-1.5 rounded-lg border border-ink-700 bg-ink-800 px-2.5 py-1 text-xs text-ink-300 hover:text-focus transition-colors"
+              title="Enter Zen Fullscreen Mode"
+            >
+              <Maximize2 size={13} />
+              <span className="hidden sm:inline">Zen Mode</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="font-serif text-[22px] leading-snug text-ink-100">{session.goal}</div>
+        <div className="mt-3 flex flex-wrap gap-2 text-xs text-ink-300">
+          <span className="rounded-full bg-ink-800 px-2.5 py-1 font-medium">{session.tag}</span>
+          <span className="rounded-full bg-ink-800 px-2.5 py-1">{SENS_LABEL[session.sensitivity]}</span>
+          <span className="rounded-full bg-ink-800 px-2.5 py-1">{dur(session.plannedMs)} planned</span>
+        </div>
+      </div>
+
+      {/* Sound Player Drawer */}
+      {showSounds && (
+        <div className="animate-fade-in">
+          <AmbientPlayer />
+        </div>
+      )}
+
+      {/* Center Ring Timer */}
+      <div className="flex justify-center py-2">
+        <Ring size={compact ? 190 : 230} progress={progress} color={onBreak ? '#F59E0B' : '#10B981'}>
+          <div className="font-mono text-5xl font-light tabular-nums tracking-tight text-ink-100">
+            {clock(onBreak ? breakLeft : rem)}
+          </div>
+          <div className={`mt-1 text-xs font-semibold uppercase tracking-[0.09em] ${onBreak ? 'text-nudge' : 'text-ink-400'}`}>
+            {caption}
+          </div>
+        </Ring>
+      </div>
+
+      {onBreak && (
+        <div className="rounded-xl border border-nudge/30 bg-nudge/10 p-3.5 text-center text-sm text-ink-200">
+          Your focus timer is paused at {clock(session.remainingMs)}. Step away, stretch, drink some water.
+        </div>
+      )}
+
+      {/* Action Controls */}
+      {confirmEnd ? (
+        <Card className="space-y-3">
+          <div className="text-sm text-ink-100">Ending early is okay. Did you finish what you set out to do?</div>
+          <div className="flex gap-2">
+            <Button
+              variant="primary"
+              className="flex-1"
+              onClick={() => {
+                audioEngine.playChime();
+                void send({ type: 'END', finished: true });
+              }}
+            >
+              Yes, finished
+            </Button>
+            <Button className="flex-1" onClick={() => void send({ type: 'END', finished: false })}>
+              Not yet
+            </Button>
+          </div>
+          <Button variant="ghost" className="w-full" onClick={() => setConfirmEnd(false)}>
+            Keep going
+          </Button>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-2 gap-2">
+          {session.status === 'active' ? (
+            <Button onClick={() => void send({ type: 'PAUSE' })}>
+              <Pause size={15} /> Pause
+            </Button>
+          ) : (
+            <Button onClick={() => void send({ type: 'RESUME' })}>
+              <Play size={15} /> {onBreak ? 'End break' : 'Resume'}
+            </Button>
+          )}
+          <Button
+            variant="primary"
+            onClick={() => {
+              audioEngine.playChime();
+              void send({ type: 'COMPLETE' });
+            }}
+          >
+            <CheckCircle2 size={15} /> Goal complete
+          </Button>
+          {session.status === 'active' && (
+            <Button variant="amber" onClick={() => void send({ type: 'BREAK' })}>
+              <Coffee size={15} /> 5-min break
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            className={session.status === 'active' ? '' : 'col-span-2'}
+            onClick={() => setConfirmEnd(true)}
+          >
+            <Square size={14} /> End early
+          </Button>
+        </div>
+      )}
+
+      {/* Interactive Micro-tasks Checklist */}
+      <TaskChecklist tasks={session.tasks || []} syncWithEngine={true} />
+
+      {/* Parking Lot Scratchpad for distracting thoughts */}
+      <Scratchpad initialText={session.scratchpad || ''} />
+
+      {/* Live Nudge Statistics */}
+      <div className="grid grid-cols-3 gap-2 text-center">
+        {[
+          ['Check-ins', session.nudgesShown],
+          ['Heeded', session.nudgesHeeded],
+          ['Saved (est.)', dur(session.savedMs || 0)],
+        ].map(([k, v]) => (
+          <div key={k} className="rounded-xl border border-ink-800 bg-ink-900/80 px-2 py-3 shadow-inner">
+            <div className="text-lg font-semibold tabular-nums text-ink-100">{v}</div>
+            <div className="text-[11px] uppercase tracking-wider text-ink-400">{k}</div>
+          </div>
+        ))}
+      </div>
+      <p className="text-center text-[11px] text-ink-400">
+        Estimate: each heeded check-in counts as ~{dur(SAVED_PER_NUDGE_MS)} protected from distractions.
+      </p>
+
+      {/* Whitelist Badges */}
+      {activeWl.length > 0 && (
+        <div>
+          <Label>Allowed for this objective</Label>
+          <div className="flex flex-wrap gap-2">
+            {activeWl.map((w) => (
+              <span key={w.domain} className="rounded-full border border-ink-600 bg-ink-800 px-2.5 py-1 text-xs text-ink-200">
+                {w.domain} · {Math.max(1, Math.ceil((w.until - now) / 60000))}m left
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
