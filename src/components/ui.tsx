@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
 export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(' ');
 
-type Variant = 'primary' | 'subtle' | 'ghost' | 'amber';
+type Variant = 'primary' | 'subtle' | 'ghost' | 'amber' | 'gradient' | 'danger';
 
 export function Button({
   variant = 'subtle',
@@ -10,16 +10,25 @@ export function Button({
   ...p
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
   const styles: Record<Variant, string> = {
-    primary: 'bg-focus text-ink-950 hover:bg-emerald-400 font-semibold',
-    subtle: 'bg-ink-700 text-ink-100 hover:bg-ink-600 border border-ink-600',
-    ghost: 'text-ink-300 hover:text-ink-100 hover:bg-ink-800',
-    amber: 'bg-nudge/15 text-nudge hover:bg-nudge/25 border border-nudge/30',
+    primary:
+      'bg-focus text-ink-950 hover:bg-emerald-400 font-semibold shadow-glow hover:shadow-emerald-500/40 active:scale-[0.98]',
+    gradient:
+      'bg-gradient-to-r from-brand-indigo via-brand-violet to-brand-rose text-white font-medium hover:opacity-95 shadow-glow-indigo active:scale-[0.98]',
+    subtle:
+      'bg-ink-850/80 text-ink-100 hover:bg-ink-800 border border-white/10 hover:border-white/20 active:scale-[0.98] dark:text-ink-100 light:bg-white light:text-slate-800 light:border-slate-200',
+    ghost:
+      'text-ink-300 hover:text-white hover:bg-white/5 active:scale-[0.98]',
+    amber:
+      'bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 border border-amber-500/30 active:scale-[0.98]',
+    danger:
+      'bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 border border-rose-500/30 active:scale-[0.98]',
   };
+
   return (
     <button
       {...p}
       className={cx(
-        'inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100',
         styles[variant],
         className,
       )}
@@ -45,10 +54,10 @@ export function Chip({
       aria-pressed={active}
       onClick={onClick}
       className={cx(
-        'rounded-full border px-3 py-1.5 text-sm transition-colors',
+        'rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-200',
         active
-          ? 'border-focus/60 bg-focus/15 text-focus'
-          : 'border-ink-600 bg-ink-800 text-ink-300 hover:border-ink-500 hover:text-ink-100',
+          ? 'bg-focus/15 text-focus border border-focus/40 shadow-glow'
+          : 'bg-ink-850/70 text-ink-400 hover:text-ink-200 hover:bg-ink-800 border border-white/5',
       )}
     >
       {children}
@@ -57,7 +66,11 @@ export function Chip({
 }
 
 export function Label({ children }: { children: ReactNode }) {
-  return <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.09em] text-ink-400">{children}</div>;
+  return (
+    <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-ink-400">
+      {children}
+    </div>
+  );
 }
 
 export function Card({
@@ -70,7 +83,14 @@ export function Card({
   onClick?: () => void;
 }) {
   return (
-    <div onClick={onClick} className={cx('rounded-2xl border border-ink-700 bg-ink-900 p-5', className)}>
+    <div
+      onClick={onClick}
+      className={cx(
+        'rounded-2xl glass-card p-5 text-ink-200 transition-all duration-200',
+        onClick && 'cursor-pointer',
+        className,
+      )}
+    >
       {children}
     </div>
   );
@@ -93,14 +113,14 @@ export function Toggle({
       aria-label={label}
       onClick={() => onChange(!checked)}
       className={cx(
-        'relative h-5 w-9 shrink-0 rounded-full transition-colors',
-        checked ? 'bg-focus' : 'bg-ink-600',
+        'relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 border border-white/10 focus:outline-none',
+        checked ? 'bg-focus' : 'bg-ink-800',
       )}
     >
       <span
         className={cx(
-          'absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all',
-          checked ? 'left-[18px]' : 'left-0.5',
+          'absolute top-0.5 h-4.5 w-4.5 rounded-full bg-white shadow-md transition-all duration-200',
+          checked ? 'left-[22px]' : 'left-0.5',
         )}
       />
     </button>

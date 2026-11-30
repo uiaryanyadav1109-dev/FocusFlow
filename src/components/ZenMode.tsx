@@ -102,10 +102,15 @@ export function ZenMode({ session, onClose }: { session: Session; onClose: () =>
       </div>
 
       {/* Main Focus Center */}
-      <div className="flex flex-col items-center justify-center space-y-6 text-center">
-        <div className="max-w-lg space-y-2">
-          <div className="text-xs font-semibold uppercase tracking-widest text-focus">Single Task</div>
-          <h2 className="font-serif text-3xl font-normal leading-snug text-ink-100 sm:text-4xl">
+      <div className="relative flex flex-col items-center justify-center space-y-7 text-center">
+        {/* Subtle breathing ambient halo */}
+        {breathGuide && (
+          <div className="absolute -inset-10 rounded-full bg-brand-cyan/15 blur-3xl animate-breathe pointer-events-none" />
+        )}
+
+        <div className="max-w-lg space-y-2 relative z-10">
+          <div className="text-xs font-semibold uppercase tracking-widest text-brand-emerald">Single Task Focus</div>
+          <h2 className="font-serif text-3xl font-normal leading-snug text-white sm:text-4xl">
             &ldquo;{session.goal}&rdquo;
           </h2>
           <div className="flex items-center justify-center gap-2 pt-1 text-xs text-ink-400">

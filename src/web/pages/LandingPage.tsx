@@ -4,13 +4,12 @@ import {
   Headphones,
   Sparkles,
   ArrowRight,
-  CheckCircle2,
   CalendarCheck,
   Volume2,
   Download,
 } from 'lucide-react';
 import { audioEngine, MIX_PRESETS } from '../../services/audio';
-import { Button, Card, cx } from '../../components/ui';
+import { Button, Card, Chip } from '../../components/ui';
 
 interface LandingPageProps {
   onEnterApp: () => void;
@@ -34,54 +33,67 @@ export function LandingPage({ onEnterApp }: LandingPageProps) {
   };
 
   return (
-    <div className="min-h-screen bg-ink-950 text-ink-100 font-sans selection:bg-focus selection:text-ink-950">
-      {/* Navigation Header */}
-      <header className="sticky top-0 z-40 border-b border-ink-800/80 bg-ink-950/80 backdrop-blur-md">
+    <div className="relative min-h-screen bg-ink-950 text-ink-100 font-sans selection:bg-brand-indigo/30 selection:text-white overflow-hidden">
+      {/* Ambient Radial Lighting */}
+      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
+        <div className="absolute -top-32 left-1/4 w-[700px] h-[700px] rounded-full bg-brand-indigo/15 blur-[150px]" />
+        <div className="absolute top-1/3 -right-32 w-[600px] h-[600px] rounded-full bg-brand-emerald/15 blur-[160px]" />
+      </div>
+
+      {/* Floating Navigation Header */}
+      <header className="sticky top-0 z-40 border-b border-white/5 bg-ink-950/75 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-2">
-            <div className="font-serif text-2xl tracking-tight text-ink-100">
-              Focus<span className="text-focus font-sans font-bold">Flow</span>
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-brand shadow-glow-indigo text-white font-bold text-base">
+              F
             </div>
-            <span className="rounded-full bg-focus/15 px-2 py-0.5 text-[10px] font-semibold text-focus">
-              Web & Extension
+            <div className="font-serif text-2xl tracking-tight text-white">
+              Focus<span className="text-brand-emerald font-sans font-bold">Flow</span>
+            </div>
+            <span className="rounded-full bg-brand-indigo/15 border border-brand-indigo/30 px-2.5 py-0.5 text-[10px] font-semibold text-brand-indigo">
+              v1.2 SaaS
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-4">
             <a
               href="https://github.com/uiaryanyadav1109-dev/FocusFlow"
               target="_blank"
               rel="noreferrer"
-              className="hidden sm:inline text-xs text-ink-400 hover:text-ink-100 transition-colors"
+              className="hidden sm:inline text-xs text-ink-400 hover:text-white transition-colors"
             >
-              GitHub
+              GitHub Source
             </a>
-            <Button variant="primary" onClick={onEnterApp} className="text-xs px-4 py-2">
-              Open Workspace <ArrowRight size={13} />
+            <Button variant="primary" onClick={onEnterApp} className="text-xs px-4 py-2 shadow-glow">
+              Launch Workspace <ArrowRight size={13} />
             </Button>
           </div>
         </div>
       </header>
 
       {/* Hero Section */}
-      <section className="relative mx-auto max-w-6xl px-6 pt-16 pb-20 text-center">
-        <div className="mx-auto max-w-3xl space-y-6">
-          <div className="inline-flex items-center gap-2 rounded-full border border-focus/40 bg-focus/10 px-3.5 py-1 text-xs font-semibold text-focus">
-            <Sparkles size={13} /> Offline-First &middot; Zero Cloud Telemetry &middot; Local-Only
+      <section className="relative z-10 mx-auto max-w-6xl px-6 pt-20 pb-24 text-center">
+        <div className="mx-auto max-w-3xl space-y-7">
+          <div className="inline-flex items-center gap-2 rounded-full border border-brand-indigo/40 bg-brand-indigo/10 px-4 py-1.5 text-xs font-semibold text-brand-indigo shadow-glow-indigo">
+            <Sparkles size={14} /> Offline-First &middot; Zero Telemetry &middot; Local-Only Workspace
           </div>
 
-          <h1 className="font-serif text-4xl sm:text-6xl font-medium tracking-tight text-ink-100 leading-[1.12]">
-            Where intentional focus meets calm acoustic isolation.
+          <h1 className="font-serif text-4xl sm:text-6xl md:text-7xl font-normal tracking-tight text-white leading-[1.08]">
+            Where deep intentional focus meets calm acoustic isolation.
           </h1>
 
-          <p className="mx-auto max-w-2xl text-base sm:text-lg text-ink-300 leading-relaxed">
-            A minimalist, science-backed productivity workspace and companion Chrome Extension. Set your objective,
-            mask distractions with synthesized soundscapes, and get gentle check-ins when you drift.
+          <p className="mx-auto max-w-2xl text-base sm:text-lg text-ink-300 leading-relaxed font-normal">
+            A minimalist productivity workspace and companion Chrome Extension. Set your objective,
+            shield your cognitive flow with synthesized multi-track audio, and get gentle nudges when you drift.
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">
-            <Button variant="primary" onClick={onEnterApp} className="w-full sm:w-auto px-6 py-3 text-sm font-semibold">
-              Launch Web Workspace <ArrowRight size={15} />
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-4">
+            <Button
+              variant="gradient"
+              onClick={onEnterApp}
+              className="w-full sm:w-auto px-7 py-3.5 text-sm font-semibold shadow-glow-indigo"
+            >
+              Launch Web Workspace <ArrowRight size={16} />
             </Button>
             <a
               href="dashboard.html"
@@ -89,7 +101,7 @@ export function LandingPage({ onEnterApp }: LandingPageProps) {
                 e.preventDefault();
                 onEnterApp();
               }}
-              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-lg border border-ink-700 bg-ink-900 px-5 py-3 text-sm font-medium text-ink-200 hover:border-ink-600 hover:text-ink-100 transition-colors"
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-6 py-3.5 text-sm font-medium text-white hover:bg-white/10 transition-colors backdrop-blur-md"
             >
               <Download size={15} /> Get Chrome Extension
             </a>
@@ -97,168 +109,96 @@ export function LandingPage({ onEnterApp }: LandingPageProps) {
         </div>
 
         {/* Live Audio Interactive Demo Box */}
-        <div className="mx-auto max-w-2xl mt-12 rounded-2xl border border-ink-800 bg-ink-900/80 p-5 shadow-2xl backdrop-blur-md">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-left">
-            <div className="space-y-0.5">
-              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-focus">
-                <Volume2 size={13} /> Interactive Audio Test
-              </div>
-              <div className="text-sm font-medium text-ink-100">Experience Real Procedural Sound Synthesis</div>
-              <div className="text-[11px] text-ink-400">Zero audio assets downloaded. Synthesized via Web Audio API.</div>
+        <div className="relative mx-auto max-w-2xl mt-14 rounded-3xl glass-panel p-6 shadow-glass space-y-4 text-left">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-4">
+            <div>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-brand-emerald">
+                Procedural Sound Synthesis
+              </span>
+              <h3 className="font-serif text-lg text-white mt-0.5">Test ambient background audio instantly</h3>
             </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => handleToggleDemoSound('rain')}
-                className={cx(
-                  'rounded-lg px-2.5 py-1 text-xs font-medium border transition-colors',
-                  selectedDemoSound === 'rain' && demoPlaying
-                    ? 'border-focus bg-focus/20 text-focus'
-                    : 'border-ink-700 text-ink-300 hover:text-ink-100',
-                )}
-              >
-                Rainfall
-              </button>
-              <button
-                type="button"
-                onClick={() => handleToggleDemoSound('binaural')}
-                className={cx(
-                  'rounded-lg px-2.5 py-1 text-xs font-medium border transition-colors',
-                  selectedDemoSound === 'binaural' && demoPlaying
-                    ? 'border-focus bg-focus/20 text-focus'
-                    : 'border-ink-700 text-ink-300 hover:text-ink-100',
-                )}
-              >
-                40Hz Beats
-              </button>
-              <button
-                type="button"
-                onClick={() => handleToggleDemoSound('brown')}
-                className={cx(
-                  'rounded-lg px-2.5 py-1 text-xs font-medium border transition-colors',
-                  selectedDemoSound === 'brown' && demoPlaying
-                    ? 'border-focus bg-focus/20 text-focus'
-                    : 'border-ink-700 text-ink-300 hover:text-ink-100',
-                )}
-              >
-                Brown Noise
-              </button>
-            </div>
+            <Button
+              variant={demoPlaying ? 'amber' : 'primary'}
+              onClick={() => handleToggleDemoSound(selectedDemoSound)}
+              className="text-xs shrink-0 py-2 px-4 shadow-sm"
+            >
+              <Volume2 size={14} className={demoPlaying ? 'animate-pulse' : ''} />
+              {demoPlaying ? 'Mute Demo' : 'Play Synthesized Sound'}
+            </Button>
           </div>
-        </div>
-      </section>
 
-      {/* Core Principles Grid */}
-      <section className="mx-auto max-w-6xl px-6 py-16 border-t border-ink-800/80">
-        <div className="text-center max-w-xl mx-auto space-y-2 mb-12">
-          <div className="text-xs font-semibold uppercase tracking-wider text-focus">Designed for Flow</div>
-          <h2 className="font-serif text-3xl text-ink-100">Productivity without the dopamine trap.</h2>
-          <p className="text-xs text-ink-400">
-            Most productivity tools distract you with notifications and fake achievements. FocusFlow stays out of your way.
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <span className="text-xs text-ink-400 mr-2">Preset soundscapes:</span>
+            <Chip
+              active={selectedDemoSound === 'rain'}
+              onClick={() => handleToggleDemoSound('rain')}
+            >
+              Rain & Soft Thunder
+            </Chip>
+            <Chip
+              active={selectedDemoSound === 'binaural'}
+              onClick={() => handleToggleDemoSound('binaural')}
+            >
+              40Hz Gamma Binaural
+            </Chip>
+            <Chip
+              active={selectedDemoSound === 'brown'}
+              onClick={() => handleToggleDemoSound('brown')}
+            >
+              Brown Noise Masking
+            </Chip>
+          </div>
+
+          <p className="text-[11px] text-ink-400 leading-relaxed pt-1">
+            Generated entirely on your device via the Web Audio API without streaming data or network requests.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <Card className="p-6 space-y-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-focus/15 text-focus">
-              <Shield size={20} />
+        {/* 3 Pillars Value Props Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-20 text-left">
+          <Card className="p-7 space-y-3.5 border-white/5 hover:border-brand-indigo/40 transition-all">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-indigo/15 text-brand-indigo mb-2 shadow-sm">
+              <Shield size={22} />
             </div>
-            <h3 className="font-semibold text-lg text-ink-100">Gentle Distraction Shielding</h3>
-            <p className="text-xs text-ink-400 leading-relaxed">
-              When visiting impulse websites during deep work, FocusFlow presents a mindful Shadow DOM intervention
-              dialog asking if visiting supports your objective. No permanent lockouts, no punishment.
+            <h3 className="font-serif text-xl text-white">Intelligent Distraction Shield</h3>
+            <p className="text-xs text-ink-300 leading-relaxed">
+              Gentle, moderate, and strict interventions that intercept impulse browsing before you lose
+              concentration. Configurable blocklists and exception windows.
             </p>
           </Card>
 
-          <Card className="p-6 space-y-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-focus/15 text-focus">
-              <Headphones size={20} />
+          <Card className="p-7 space-y-3.5 border-white/5 hover:border-brand-emerald/40 transition-all">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-emerald/15 text-brand-emerald mb-2 shadow-sm">
+              <Headphones size={22} />
             </div>
-            <h3 className="font-semibold text-lg text-ink-100">Multi-Track Sound Mixer</h3>
-            <p className="text-xs text-ink-400 leading-relaxed">
-              Synthesize continuous rain, rhythmic ocean surf, pink noise, deep brown rumbling, and 40Hz Gamma binaural
-              beats offline. Mix multiple sound sources with independent volume sliders.
+            <h3 className="font-serif text-xl text-white">Multi-Track Ambient Mixer</h3>
+            <p className="text-xs text-ink-300 leading-relaxed">
+              Mix synthesized rain, ocean surf, pink noise, brown noise, and gamma binaural beats simultaneously.
+              Includes master volume, independent track gains, and dynamics compression.
             </p>
           </Card>
 
-          <Card className="p-6 space-y-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-focus/15 text-focus">
-              <CalendarCheck size={20} />
+          <Card className="p-7 space-y-3.5 border-white/5 hover:border-brand-violet/40 transition-all">
+            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-violet/15 text-brand-violet mb-2 shadow-sm">
+              <CalendarCheck size={22} />
             </div>
-            <h3 className="font-semibold text-lg text-ink-100">Focus Planning & Consistency</h3>
-            <p className="text-xs text-ink-400 leading-relaxed">
-              Map out daily focus blocks, review 10-week consistency heatmaps, and discover open focus windows between
-              commitments using optional Google Calendar gap detection.
+            <h3 className="font-serif text-xl text-white">Daily Planning & Micro-Tasks</h3>
+            <p className="text-xs text-ink-300 leading-relaxed">
+              Schedule your day into bite-sized focus sprints, convert distraction scratchpad thoughts into
+              action items, and track your focus consistency on the 10-week activity map.
             </p>
           </Card>
         </div>
       </section>
 
-      {/* Feature Showcase Grid */}
-      <section className="mx-auto max-w-6xl px-6 py-16 border-t border-ink-800/80">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
-          <div className="space-y-4">
-            <div className="text-xs font-semibold uppercase tracking-wider text-focus">Dual-Surface Architecture</div>
-            <h2 className="font-serif text-3xl sm:text-4xl text-ink-100">
-              Web app for deep planning. Extension for active defense.
-            </h2>
-            <p className="text-sm text-ink-300 leading-relaxed">
-              Use the full-screen web workspace for daily planning, deep audio mixing, timeline review, and weekly
-              productivity briefs. Install the companion extension to inject seamless distraction check-ins across any tab.
-            </p>
-            <ul className="space-y-2.5 text-xs text-ink-300 pt-2">
-              <li className="flex items-center gap-2">
-                <CheckCircle2 size={15} className="text-focus" /> 100% offline-first storage via IndexedDB & chrome.storage
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 size={15} className="text-focus" /> Zero external server dependencies or cloud surveillance
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 size={15} className="text-focus" /> Instant pause, break extensions, and distraction scratchpad
-              </li>
-            </ul>
-          </div>
-
-          <div className="rounded-2xl border border-ink-800 bg-ink-900 p-6 space-y-4 shadow-xl">
-            <div className="flex items-center justify-between text-xs text-ink-400 border-b border-ink-800 pb-3">
-              <span>Local Privacy Guarantee</span>
-              <span className="text-focus font-medium">Manifest V3 + Web Standards</span>
-            </div>
-            <div className="space-y-3 font-mono text-xs text-ink-300">
-              <div className="flex justify-between py-1 border-b border-ink-850">
-                <span className="text-ink-400">Telemetry:</span>
-                <span className="text-focus">0 requests (Disabled)</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-ink-850">
-                <span className="text-ink-400">Audio Assets:</span>
-                <span className="text-focus">0 bytes (Web Audio Synth)</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-ink-850">
-                <span className="text-ink-400">Data Storage:</span>
-                <span className="text-focus">Client-Side IndexedDB</span>
-              </div>
-              <div className="flex justify-between py-1">
-                <span className="text-ink-400">Account Requirement:</span>
-                <span className="text-focus">Optional (Use Instantly)</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* CTA Footer */}
-      <footer className="border-t border-ink-800/80 bg-ink-950 py-12 text-center text-xs text-ink-400">
+      {/* Footer */}
+      <footer className="relative z-10 border-t border-white/5 bg-ink-950/80 py-10 text-center text-xs text-ink-400">
         <div className="mx-auto max-w-6xl px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="font-serif text-lg text-ink-200">
-            Focus<span className="text-focus font-sans font-bold">Flow</span>
+          <div className="flex items-center gap-2">
+            <div className="font-serif text-base text-white">FocusFlow</div>
+            <span>&middot; Privacy-First SaaS Platform</span>
           </div>
-          <div>Built with TypeScript, React, Tailwind CSS & Web Audio API.</div>
-          <div className="flex items-center gap-4">
-            <button type="button" onClick={onEnterApp} className="text-focus hover:underline">
-              Enter Workspace &rarr;
-            </button>
-          </div>
+          <div>All application state stored locally in your browser.</div>
         </div>
       </footer>
     </div>

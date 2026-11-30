@@ -331,12 +331,12 @@ export function TaskManager({ tasks, onUpdateTasks }: TaskManagerProps) {
                     <button
                       type="button"
                       onClick={() => handleToggleTask(t.id)}
-                      className="text-ink-400 hover:text-focus transition-colors shrink-0"
+                      className="text-ink-400 hover:text-focus transition-all duration-200 active:scale-90 shrink-0"
                     >
                       {t.completed ? (
-                        <CheckCircle2 size={18} className="text-focus" />
+                        <CheckCircle2 size={18} className="text-focus animate-scale-in" />
                       ) : (
-                        <Square size={18} />
+                        <Square size={18} className="hover:text-brand-emerald" />
                       )}
                     </button>
                     <div className="min-w-0">

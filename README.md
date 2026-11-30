@@ -31,7 +31,31 @@ FocusFlow employs a dual-application architecture sharing a single deterministic
 
 ---
 
-## 2. Chrome Extension (Manifest V3) Architecture
+## 2. Environment Variables & Secret Management
+
+FocusFlow runs in **local-first mode by default** using IndexedDB. No accounts or environment variables are required for full offline productivity.
+
+To enable optional cross-device PostgreSQL cloud synchronization via Supabase:
+
+### Local Setup:
+1. Copy the template:
+   ```bash
+   cp .env.example .env.local
+   ```
+2. Fill in your project variables in `.env.local`:
+   ```bash
+   VITE_SUPABASE_URL=https://your-project.supabase.co
+   VITE_SUPABASE_ANON_KEY=your-supabase-anon-key-here
+   ```
+
+### Security Rules:
+- **Never commit `.env` or `.env.local`:** All `.env*` files are strictly ignored by `.gitignore` except `.env.example` and `.env.template`.
+- **Public Keys Only:** Use only the public Supabase `anon` / publishable key in frontend code.
+- **Never Expose `service_role`:** The privileged `service_role` key must **NEVER** be placed in `.env.local`, frontend code, or extension code. Access isolation is enforced via PostgreSQL Row Level Security (RLS).
+
+---
+
+## 3. Chrome Extension (Manifest V3) Architecture
 
 ### Permissions Justification:
 - `storage`: Required to synchronize timers, user settings, and session records locally without external telemetry.
@@ -43,14 +67,6 @@ FocusFlow employs a dual-application architecture sharing a single deterministic
 - Inactive tabs and suspended workers do not lose active timer progress. Remaining time is calculated as `Math.max(0, endsAt - Date.now())` with clock-skew bounds.
 - Alarms are created via `chrome.alarms.create` on session start and cleared automatically on session end or cancel.
 - Subdomain normalization ensures `m.youtube.com`, `www.reddit.com`, and `twitter.com` match their base root rules without affecting unrelated domains.
-
----
-
-## 3. Web Application & PWA Installation
-
-- **Persistence Driver:** Zero-dependency `IndexedDBKV` implementing the common `KV` interface with native multi-tab `BroadcastChannel` synchronization.
-- **Audio Engine:** Real Web Audio API multi-track ambient mixer synthesizing Rain, Surf/Waves, Pink Noise, Brown Noise, and 40Hz Gamma binaural beats offline with an anti-clipping dynamics compressor.
-- **Offline Shell:** Service worker (`/sw.js`) and Web App Manifest (`/manifest.webmanifest`) allow standalone PWA installation.
 
 ---
 
@@ -81,8 +97,17 @@ This runs a multi-step build:
 3. Click **Load unpacked**.
 4. Select the `dist/` directory inside this repository.
 
-### Web Deployment:
-Deploy the contents of `dist/` to any static hosting provider (Vercel, Netlify, Cloudflare Pages, or Firebase Hosting). No server-side runtime is required.
+### Vercel Deployment Instructions:
+1. Connect your repository to Vercel.
+2. **Build Settings:**
+   - Framework Preset: `Vite`
+   - Build Command: `npm run build`
+   - Output Directory: `dist`
+3. **Environment Variables on Vercel:**
+   Configure under **Project Settings &rarr; Environment Variables** for `Production`, `Preview`, and `Development`:
+   - `VITE_SUPABASE_URL`: Your Supabase project URL
+   - `VITE_SUPABASE_ANON_KEY`: Your Supabase public anon key
+4. Deploy.
 
 ---
 
@@ -106,3 +131,4 @@ Deploy the contents of `dist/` to any static hosting provider (Vercel, Netlify, 
 | **Extension** | MV3 background worker, alarms, compact popup | Verified |
 | **Web** | Responsive dashboard, landing page, PWA installable | Verified |
 | **Data** | IndexedDB, backup JSON import/export, reset data | Verified |
+| **Security** | `.gitignore` rules, `.env.example`, zero secret leaks | Verified |
