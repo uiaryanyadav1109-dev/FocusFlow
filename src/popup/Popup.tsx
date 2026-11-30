@@ -8,6 +8,8 @@ import { startOfDay, summarize } from '../shared/analytics';
 import { calculateStreak } from '../shared/gamification';
 import { dur } from '../shared/time';
 import { cx } from '../components/ui';
+import { BrandLogo } from '../components/BrandLogo';
+import { SplashLoader } from '../components/SplashLoader';
 
 function openDashboard() {
   if (typeof chrome !== 'undefined' && chrome.runtime?.openOptionsPage) {
@@ -23,7 +25,7 @@ export function Popup() {
   const state = useFocus();
   const [tab, setTab] = useState<PopupTab>('timer');
 
-  if (!state) return <div className="h-40 w-[380px]" />;
+  if (!state) return <SplashLoader compact />;
   const { session, history, settings } = state;
 
   const now = Date.now();
@@ -35,9 +37,7 @@ export function Popup() {
       <div>
         {/* Header Bar */}
         <div className="mb-3 flex items-center justify-between border-b border-ink-800 pb-2.5">
-          <div className="font-serif text-lg tracking-tight text-ink-100">
-            Focus<span className="text-focus font-sans font-bold">Flow</span>
-          </div>
+          <BrandLogo size="sm" />
           <button
             type="button"
             onClick={openDashboard}

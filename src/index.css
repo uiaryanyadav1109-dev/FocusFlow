@@ -2,26 +2,88 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --ff-bg-canvas: #090c10;
-  --ff-bg-surface: #10141b;
-  --ff-bg-elevated: #161c26;
-  --ff-border: rgba(255, 255, 255, 0.08);
-  --ff-border-hover: rgba(255, 255, 255, 0.16);
-  --ff-text-primary: #f3f6fa;
-  --ff-text-secondary: #b0bdd0;
-  --ff-text-muted: #8a99b0;
+/* ==========================================================================
+   FocusFlow Centralized Design Tokens
+   ========================================================================== */
+:root,
+[data-theme='dark'] {
+  --background: #0c0f12;
+  --background-secondary: #11161b;
+  --sidebar: #101419;
+  --surface: #171d23;
+  --surface-elevated: #1d252d;
+
+  --foreground: #f1f5f9;
+  --foreground-secondary: #a0aab6;
+  --muted: #76818d;
+
+  --border: rgba(255, 255, 255, 0.08);
+  --border-hover: rgba(52, 211, 153, 0.32);
+
+  --primary: #34d399;
+  --primary-hover: #10b981;
+  --primary-foreground: #07130e;
+  --accent-soft: rgba(52, 211, 153, 0.12);
+
+  --success: #34d399;
+  --warning: #fbbf24;
+  --error: #fb7185;
+  --info: #38bdf8;
+
+  --ring-track: rgba(255, 255, 255, 0.08);
+  --hover-surface: rgba(255, 255, 255, 0.05);
+  --subtle-fill: rgba(255, 255, 255, 0.04);
+
+  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.28);
+  --shadow-panel: 0 6px 24px rgba(0, 0, 0, 0.36);
+  --focus-ring: rgba(52, 211, 153, 0.45);
+
+  /* Backward-compatible aliases */
+  --ff-bg-canvas: var(--background);
+  --ff-bg-surface: var(--surface);
+  --ff-bg-elevated: var(--surface-elevated);
+  --ff-border: var(--border);
+  --ff-border-hover: var(--border-hover);
 }
 
+[data-theme='light'],
 html.light {
-  --ff-bg-canvas: #f8f7f4;
-  --ff-bg-surface: #ffffff;
-  --ff-bg-elevated: #f1efe9;
-  --ff-border: rgba(15, 23, 42, 0.09);
-  --ff-border-hover: rgba(16, 185, 129, 0.35);
-  --ff-text-primary: #0f172a;
-  --ff-text-secondary: #334155;
-  --ff-text-muted: #64748b;
+  --background: #f5f7f6;
+  --background-secondary: #eef2f0;
+  --sidebar: #f0f3f1;
+  --surface: #ffffff;
+  --surface-elevated: #ffffff;
+
+  --foreground: #18211d;
+  --foreground-secondary: #56635c;
+  --muted: #7c8982;
+
+  --border: rgba(24, 33, 29, 0.1);
+  --border-hover: rgba(5, 150, 105, 0.35);
+
+  --primary: #059669;
+  --primary-hover: #047857;
+  --primary-foreground: #ffffff;
+  --accent-soft: #ecfdf5;
+
+  --success: #059669;
+  --warning: #d97706;
+  --error: #e11d48;
+  --info: #0284c7;
+
+  --ring-track: rgba(24, 33, 29, 0.09);
+  --hover-surface: rgba(24, 33, 29, 0.04);
+  --subtle-fill: rgba(24, 33, 29, 0.04);
+
+  --shadow-card: 0 1px 3px rgba(24, 33, 29, 0.05), 0 4px 12px rgba(24, 33, 29, 0.03);
+  --shadow-panel: 0 4px 20px rgba(24, 33, 29, 0.06), 0 1px 3px rgba(24, 33, 29, 0.04);
+  --focus-ring: rgba(5, 150, 105, 0.35);
+
+  --ff-bg-canvas: var(--background);
+  --ff-bg-surface: var(--surface);
+  --ff-bg-elevated: var(--surface-elevated);
+  --ff-border: var(--border);
+  --ff-border-hover: var(--border-hover);
 }
 
 @layer base {
@@ -29,143 +91,184 @@ html.light {
     color-scheme: dark;
   }
 
-  html.light {
+  html.light,
+  [data-theme='light'] {
     color-scheme: light;
   }
 
   body {
-    background-color: var(--ff-bg-canvas);
-    color: var(--ff-text-secondary);
-    @apply antialiased transition-colors duration-300;
+    background-color: var(--background);
+    color: var(--foreground-secondary);
+    transition: background-color 0.2s ease, color 0.2s ease;
+    @apply antialiased;
     margin: 0;
     font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   }
 
   ::selection {
-    background-color: rgba(16, 185, 129, 0.28);
-    color: #ffffff;
+    background-color: rgba(52, 211, 153, 0.25);
+    color: #f1f5f9;
   }
 
   html.light ::selection {
-    background-color: rgba(16, 185, 129, 0.22);
-    color: #0f172a;
+    background-color: rgba(5, 150, 105, 0.18);
+    color: #18211d;
+  }
+
+  /* Ensure native form controls & dropdowns respect active theme */
+  html.light input,
+  html.light select,
+  html.light textarea {
+    color-scheme: light;
   }
 }
 
-/* Surface System Classes */
+/* ==========================================================================
+   Surface System Classes
+   ========================================================================== */
 .glass-panel {
-  background: rgba(16, 20, 27, 0.84);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--ff-border);
-  box-shadow: 0 4px 24px -2px rgba(0, 0, 0, 0.32);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-panel);
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-html.light .glass-panel {
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--ff-border);
-  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06);
+.sidebar-panel {
+  background-color: var(--sidebar);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+  transition: background-color 0.2s ease, border-color 0.2s ease, width 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .glass-card {
-  background: rgba(22, 28, 38, 0.78);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid var(--ff-border);
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .glass-card:hover {
-  background: rgba(26, 34, 46, 0.9);
-  border-color: var(--ff-border-hover);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.24);
-}
-
-html.light .glass-card {
-  background: #ffffff;
-  border: 1px solid var(--ff-border);
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+  border-color: var(--border-hover);
 }
 
 html.light .glass-card:hover {
-  background: #ffffff;
-  border-color: var(--ff-border-hover);
-  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 6px 18px rgba(5, 150, 105, 0.08), 0 2px 6px rgba(24, 33, 29, 0.04);
 }
 
-/* Light-mode overrides for legacy ink-* utilities across sub-components */
-html.light .text-white {
-  color: #0f172a;
-}
+/* ==========================================================================
+   Light Mode Compatibility Layer for Legacy Utilities
+   ========================================================================== */
+html.light .text-white,
 html.light .text-ink-100 {
-  color: #0f172a;
+  color: var(--foreground);
 }
+
 html.light .text-ink-200 {
-  color: #1e293b;
+  color: #26332d;
 }
+
 html.light .text-ink-300 {
-  color: #475569;
+  color: var(--foreground-secondary);
 }
-html.light .text-ink-400 {
-  color: #64748b;
+
+html.light .text-ink-400,
+html.light .text-ink-500 {
+  color: var(--muted);
 }
+
+html.light .hover\:text-white:hover,
+html.light .hover\:text-ink-100:hover {
+  color: var(--foreground);
+}
+
 html.light .bg-ink-950,
 html.light .bg-ink-950\/90,
 html.light .bg-ink-950\/80 {
-  background-color: #f8f7f4;
+  background-color: var(--background);
 }
+
 html.light .bg-ink-900,
 html.light .bg-ink-900\/95,
 html.light .bg-ink-900\/90,
 html.light .bg-ink-900\/60 {
-  background-color: #ffffff;
+  background-color: var(--surface);
 }
+
 html.light .bg-ink-850,
 html.light .bg-ink-850\/80,
 html.light .bg-ink-850\/70,
-html.light .bg-ink-850\/60 {
-  background-color: #f4f2ed;
-}
+html.light .bg-ink-850\/60,
 html.light .bg-ink-800,
 html.light .bg-ink-800\/80 {
-  background-color: #ebe8e0;
+  background-color: var(--background-secondary);
 }
+
+html.light .bg-black\/20,
+html.light .bg-black\/30,
+html.light .bg-black\/40 {
+  background-color: rgba(24, 33, 29, 0.06);
+}
+
+html.light .hover\:bg-white\/5:hover,
+html.light .hover\:bg-white\/10:hover,
+html.light .bg-white\/5 {
+  background-color: var(--hover-surface);
+}
+
 html.light .border-white\/5,
 html.light .border-white\/10,
 html.light .border-ink-800,
 html.light .border-ink-700 {
-  border-color: rgba(15, 23, 42, 0.09);
-}
-html.light .bg-black\/40 {
-  background-color: rgba(15, 23, 42, 0.05);
-}
-html.light .bg-focus.text-ink-950,
-html.light .bg-focus .text-white,
-html.light .bg-gradient-to-r .text-white,
-html.light [class*="bg-brand-emerald"] .text-white {
-  color: #ffffff;
+  border-color: var(--border);
 }
 
-/* Motion & Animation Keyframes */
+/* Keep crisp contrast on solid emerald/gradient CTA buttons in Light Mode */
+html.light .bg-brand-emerald,
+html.light .bg-focus {
+  background-color: var(--primary);
+  color: #ffffff;
+}
+html.light .bg-brand-emerald:hover,
+html.light .bg-focus:hover {
+  background-color: var(--primary-hover);
+}
+html.light .text-brand-emerald,
+html.light .text-focus {
+  color: var(--primary);
+}
+html.light .text-amber-400,
+html.light .text-amber-300 {
+  color: #b45309;
+}
+html.light .text-rose-400,
+html.light .text-rose-300 {
+  color: #be123c;
+}
+html.light .text-brand-cyan,
+html.light .text-sky-400 {
+  color: #0369a1;
+}
+
+/* ==========================================================================
+   Motion & Animation Keyframes
+   ========================================================================== */
 @keyframes fadeInSlideUp {
   0% {
     opacity: 0;
-    transform: translateY(10px) scale(0.99);
+    transform: translateY(8px);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
 @keyframes pulseGlow {
   0%, 100% {
-    box-shadow: 0 0 20px -5px rgba(16, 185, 129, 0.2);
+    box-shadow: 0 0 18px -6px rgba(52, 211, 153, 0.18);
   }
   50% {
-    box-shadow: 0 0 35px 2px rgba(16, 185, 129, 0.4);
+    box-shadow: 0 0 28px 0px rgba(52, 211, 153, 0.32);
   }
 }
 
@@ -180,17 +283,12 @@ html.light [class*="bg-brand-emerald"] .text-white {
   }
 }
 
-@keyframes gentleFloat {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-5px);
-  }
+.animate-page-enter {
+  animation: fadeInSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.animate-page-enter {
-  animation: fadeInSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+.animate-fade-in {
+  animation: fadeInSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .animate-pulse-glow {
@@ -201,17 +299,9 @@ html.light [class*="bg-brand-emerald"] .text-white {
   animation: breatheAnimation 4s ease-in-out infinite;
 }
 
-.animate-float {
-  animation: gentleFloat 6s ease-in-out infinite;
-}
-
-/* Stagger utilities */
-.stagger-1 { animation-delay: 40ms; }
-.stagger-2 { animation-delay: 80ms; }
-.stagger-3 { animation-delay: 120ms; }
-.stagger-4 { animation-delay: 160ms; }
-
-/* Scrollbar polish */
+/* ==========================================================================
+   Scrollbar Polish
+   ========================================================================== */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -220,21 +310,40 @@ html.light [class*="bg-brand-emerald"] .text-white {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.14);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.24);
 }
 
 html.light ::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.15);
+  background: rgba(24, 33, 29, 0.16);
 }
 html.light ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.3);
+  background: rgba(24, 33, 29, 0.3);
 }
 
-/* Strict Reduced Motion accessibility */
+/* ==========================================================================
+   Unique FocusFlow Custom Cursor (Desktop Fine Pointer Only)
+   ========================================================================== */
+html.ff-custom-cursor-active,
+html.ff-custom-cursor-active a,
+html.ff-custom-cursor-active button,
+html.ff-custom-cursor-active [role='button'] {
+  cursor: none;
+}
+
+html.ff-custom-cursor-active input,
+html.ff-custom-cursor-active textarea,
+html.ff-custom-cursor-active select,
+html.ff-custom-cursor-active [contenteditable='true'] {
+  cursor: text;
+}
+
+/* ==========================================================================
+   Reduced Motion Accessibility
+   ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

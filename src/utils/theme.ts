@@ -18,10 +18,12 @@ export function getInitialTheme(): ThemeMode {
 
 export function applyTheme(theme: ThemeMode): void {
   if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  root.setAttribute('data-theme', theme);
   if (theme === 'light') {
-    document.documentElement.classList.add('light');
+    root.classList.add('light');
   } else {
-    document.documentElement.classList.remove('light');
+    root.classList.remove('light');
   }
   try {
     localStorage.setItem(THEME_STORAGE_KEY, theme);

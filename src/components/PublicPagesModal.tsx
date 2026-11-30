@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowLeft, Shield, FileText, ChevronDown, Sparkles } from 'lucide-react';
 import { Card, Button, cx } from '../components/ui';
 
@@ -10,6 +10,14 @@ interface PublicPagesModalProps {
 export function PublicPagesModal({ initialTab = 'faq', onClose }: PublicPagesModalProps) {
   const [tab, setTab] = useState<'faq' | 'help' | 'privacy' | 'terms'>(initialTab);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   const faqs = [
     {
@@ -35,8 +43,14 @@ export function PublicPagesModal({ initialTab = 'faq', onClose }: PublicPagesMod
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xl p-4 sm:p-6 overflow-y-auto">
-      <Card className="w-full max-w-3xl glass-panel border-white/10 p-6 sm:p-8 space-y-6 max-h-[90vh] flex flex-col justify-between my-auto">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xl p-4 sm:p-6 overflow-y-auto"
+      onClick={onClose}
+    >
+      <Card
+        className="w-full max-w-3xl glass-panel border-white/10 p-6 sm:p-8 space-y-6 max-h-[90vh] flex flex-col justify-between my-auto"
+        onClick={undefined}
+      >
         <div>
           {/* Header & Tabs */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-5">

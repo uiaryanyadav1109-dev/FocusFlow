@@ -5,21 +5,22 @@ export default {
   theme: {
     extend: {
       colors: {
-        canvas: 'var(--ff-bg-canvas)',
-        surface: 'var(--ff-bg-surface)',
-        elevated: 'var(--ff-bg-elevated)',
+        canvas: 'var(--background)',
+        surface: 'var(--surface)',
+        elevated: 'var(--surface-elevated)',
+        sidebar: 'var(--sidebar)',
         ink: {
-          950: '#090C10', // Deep charcoal foundation
-          900: '#10141B', // Dark slate surface
-          850: '#161C26', // Elevated subtle surface
-          800: '#1E2633', // Subtle card container
-          700: '#2A3444', // Crisp border
-          600: '#3D4B61', // Interactive border / secondary
-          500: '#5A6B84', // Muted icon
-          400: '#8A99B0', // Secondary text
-          300: '#B0BDD0', // Body text
-          200: '#D6DFEC', // High-contrast text
-          100: '#F3F6FA', // Soft bright text
+          950: '#0C0F12', // Main dark background
+          900: '#11161B', // Secondary dark surface
+          850: '#171D23', // Elevated card background
+          800: '#1D252D', // Higher elevated surface
+          700: '#2A3440', // Crisp dark border
+          600: '#3D4B59', // Interactive border / secondary
+          500: '#76818D', // Tertiary / muted text
+          400: '#A0AAB6', // Secondary text
+          300: '#CBD5E1', // Body text
+          200: '#E2E8F0', // High-contrast text
+          100: '#F1F5F9', // Primary soft white text
         },
         brand: {
           violet: '#8B5CF6',

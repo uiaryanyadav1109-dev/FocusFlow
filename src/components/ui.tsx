@@ -11,13 +11,13 @@ export function Button({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
   const styles: Record<Variant, string> = {
     primary:
-      'bg-brand-emerald text-ink-950 hover:bg-brand-mint font-semibold shadow-sm hover:shadow-glow active:scale-[0.98]',
+      'bg-[var(--primary)] text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] font-semibold shadow-sm active:scale-[0.98]',
     gradient:
-      'bg-gradient-to-r from-brand-emerald via-brand-teal to-brand-cyan text-ink-950 font-semibold hover:opacity-95 shadow-glow active:scale-[0.98]',
+      'bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-semibold hover:opacity-95 shadow-sm active:scale-[0.98]',
     subtle:
-      'bg-elevated text-ink-100 hover:bg-ink-800 border border-[var(--ff-border)] hover:border-[var(--ff-border-hover)] active:scale-[0.98]',
+      'bg-[var(--background-secondary)] text-[var(--foreground)] hover:bg-[var(--hover-surface)] border border-[var(--border)] hover:border-[var(--border-hover)] active:scale-[0.98]',
     ghost:
-      'text-ink-300 hover:text-ink-100 hover:bg-white/5 active:scale-[0.98]',
+      'text-[var(--foreground-secondary)] hover:text-[var(--foreground)] hover:bg-[var(--hover-surface)] active:scale-[0.98]',
     amber:
       'bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 border border-amber-500/30 active:scale-[0.98]',
     danger:

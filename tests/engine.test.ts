@@ -233,14 +233,18 @@ audioEngine.stopAll();
 assert.equal(audioEngine.isPlaying(), false, 'All tracks stopped cleanly');
 
 // B. Gamification formulas & anti-abuse checks
+const todayNoon = new Date();
+todayNoon.setHours(12, 0, 0, 0);
+const noonMs = todayNoon.getTime();
+
 const testRecords = [
   {
     id: 's1',
     goal: 'Goal 1',
     tag: 'Deep Work' as const,
     sensitivity: 'moderate' as const,
-    startedAt: Date.now() - 3600000,
-    endedAt: Date.now(),
+    startedAt: noonMs - 3600000,
+    endedAt: noonMs,
     plannedMs: 3600000,
     focusedMs: 3600000, // 60 min -> 60 XP + 25 complete bonus + 20 heeded = 105 XP
     completed: true,
@@ -253,7 +257,7 @@ const lvl = calculateLevel(testRecords);
 assert.equal(lvl.totalXp, 105, 'XP formula strictly verified (1 XP/min + 10 XP/nudge + 25 completed bonus)');
 assert.equal(lvl.level, 1, 'Level 1 verified');
 
-const streak = calculateStreak(testRecords);
+const streak = calculateStreak(testRecords, noonMs);
 assert.equal(streak.currentStreak, 1, 'Single day streak calculated');
 
 const badges = checkAchievements(testRecords);
@@ -263,7 +267,7 @@ assert.ok(firstStep?.unlocked, 'First step unlocked');
 assert.ok(firstHour?.unlocked, 'First hour unlocked');
 
 // C. Analytics math and deterministic insights
-const series = last7DaysSeries(testRecords);
+const series = last7DaysSeries(testRecords, noonMs);
 assert.equal(series.length, 7, 'Continuous 7-day series returned');
 assert.equal(series[6].focusedMs, 3600000, 'Today focus volume matches actual record');
 

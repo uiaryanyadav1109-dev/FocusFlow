@@ -11,14 +11,14 @@ import {
   BarChart3,
   Flame,
   CheckCircle2,
-  Sun,
-  Moon,
 } from 'lucide-react';
 import { audioEngine, MIX_PRESETS } from '../../services/audio';
 import { Button, Card, Chip } from '../../components/ui';
 import { PublicPagesModal } from '../../components/PublicPagesModal';
 import { InteractiveWalkthrough } from '../../components/InteractiveWalkthrough';
 import { ContactModal } from '../../components/ContactModal';
+import { BrandLogo } from '../../components/BrandLogo';
+import { PublicNavbar } from '../../components/PublicNavbar';
 import { applyTheme, getInitialTheme, type ThemeMode } from '../../utils/theme';
 
 interface LandingPageProps {
@@ -50,7 +50,7 @@ export function LandingPage({ onEnterApp }: LandingPageProps) {
   };
 
   return (
-    <div className="relative min-h-screen bg-ink-950 text-ink-100 font-sans overflow-hidden">
+    <div id="top" className="relative min-h-screen bg-ink-950 text-ink-100 font-sans overflow-x-clip">
       {/* Ambient Lighting Orbs */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
         <div className="absolute -top-40 left-1/4 w-[750px] h-[750px] rounded-full bg-brand-indigo/15 blur-[160px]" />
@@ -58,61 +58,13 @@ export function LandingPage({ onEnterApp }: LandingPageProps) {
         <div className="absolute bottom-10 left-1/3 w-[600px] h-[400px] rounded-full bg-brand-violet/10 blur-[180px]" />
       </div>
 
-      {/* Sticky Public Navbar */}
-      <header className="sticky top-0 z-40 border-b border-white/5 bg-ink-950/80 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-3">
-            <img
-              src="/logo.png"
-              alt="FocusFlow Logo"
-              className="h-9 w-9 rounded-2xl object-cover shadow-glow"
-            />
-            <div className="font-serif text-2xl tracking-tight text-white">
-              Focus<span className="text-brand-emerald font-sans font-bold">Flow</span>
-            </div>
-            <span className="hidden sm:inline rounded-full bg-brand-indigo/15 border border-brand-indigo/30 px-2.5 py-0.5 text-[10px] font-semibold text-brand-indigo">
-              v1.2 SaaS
-            </span>
-          </div>
-
-          {/* Navigation Links */}
-          <nav className="hidden md:flex items-center gap-6 text-xs text-ink-300">
-            <a href="#features" className="hover:text-white transition-colors">Features</a>
-            <a href="#walkthrough" className="hover:text-white transition-colors">How It Works</a>
-            <button type="button" onClick={() => setModalTab('faq')} className="hover:text-white transition-colors">
-              FAQ
-            </button>
-            <button type="button" onClick={() => setModalTab('help')} className="hover:text-white transition-colors">
-              Help Center
-            </button>
-            <button type="button" onClick={() => setShowContact(true)} className="hover:text-white transition-colors">
-              Contact
-            </button>
-          </nav>
-
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-              aria-label="Toggle dark/light theme"
-              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className="rounded-xl border border-[var(--ff-border)] bg-elevated p-2 text-ink-300 hover:text-ink-100 transition-colors"
-            >
-              {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
-            </button>
-            <button
-              type="button"
-              onClick={onEnterApp}
-              className="text-xs text-ink-300 hover:text-white transition-colors hidden sm:inline"
-            >
-              Sign In
-            </button>
-            <Button variant="primary" onClick={onEnterApp} className="text-xs px-4 py-2 shadow-glow">
-              Launch Workspace <ArrowRight size={13} />
-            </Button>
-          </div>
-        </div>
-      </header>
+      <PublicNavbar
+        theme={theme}
+        onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+        onEnterApp={onEnterApp}
+        onOpenModal={(tab) => setModalTab(tab)}
+        onOpenContact={() => setShowContact(true)}
+      />
 
       {/* 1. Hero Section */}
       <section className="relative z-10 mx-auto max-w-6xl px-6 pt-20 pb-20 text-center">
@@ -152,7 +104,7 @@ export function LandingPage({ onEnterApp }: LandingPageProps) {
         </div>
 
         {/* Live Audio Interactive Demo Box */}
-        <div className="relative mx-auto max-w-2xl mt-14 rounded-3xl glass-panel p-6 shadow-glass space-y-4 text-left">
+        <div id="focus-experience" className="relative mx-auto max-w-2xl mt-14 scroll-mt-24 rounded-3xl glass-panel p-6 shadow-glass space-y-4 text-left">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/5 pb-4">
             <div>
               <span className="text-[11px] font-semibold uppercase tracking-wider text-brand-emerald">
@@ -378,9 +330,9 @@ export function LandingPage({ onEnterApp }: LandingPageProps) {
         </div>
 
         <div className="mx-auto max-w-6xl px-6 pt-6 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
-          <div className="flex items-center gap-2">
-            <span className="font-serif text-white font-medium">FocusFlow</span>
-            <span>&bull; Privacy-first productivity SaaS workspace.</span>
+          <div className="flex items-center gap-2.5">
+            <BrandLogo size="sm" />
+            <span>&bull; Privacy-first productivity workspace.</span>
           </div>
           <div>All application state stored locally in your browser.</div>
         </div>

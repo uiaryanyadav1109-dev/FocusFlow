@@ -3,6 +3,7 @@ import { LandingPage } from './pages/LandingPage';
 import { Dashboard } from '../dashboard/Dashboard';
 import { OnboardingModal } from '../components/OnboardingModal';
 import { ErrorBoundary } from '../components/ErrorBoundary';
+import { FocusCursor } from '../components/FocusCursor';
 import { applyTheme, getInitialTheme } from '../utils/theme';
 
 export function App() {
@@ -66,11 +67,17 @@ export function App() {
   }, []);
 
   if (view === 'landing') {
-    return <LandingPage onEnterApp={handleEnterApp} />;
+    return (
+      <>
+        <FocusCursor />
+        <LandingPage onEnterApp={handleEnterApp} />
+      </>
+    );
   }
 
   return (
     <ErrorBoundary>
+      <FocusCursor />
       <div className="relative min-h-screen bg-canvas">
         {showOnboarding && <OnboardingModal onComplete={() => setShowOnboarding(false)} />}
         <Dashboard onReturnToLanding={handleReturnToLanding} />

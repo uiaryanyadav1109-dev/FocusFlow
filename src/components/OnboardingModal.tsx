@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { Card, Button } from './ui';
+import { BrandLogo } from './BrandLogo';
 
 export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
   const [step, setStep] = useState(0);
@@ -20,10 +21,13 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
       icon: Sparkles,
       content: (
         <div className="space-y-3 text-xs text-ink-300 leading-relaxed">
-          <p>
-            FocusFlow is designed to protect your attention during deep intellectual work.
-            Everything is stored locally on your machine with zero tracking or telemetry.
-          </p>
+          <div className="flex items-center gap-3 pb-1">
+            <BrandLogo size="lg" showText={false} interactive={false} />
+            <p>
+              FocusFlow is designed to protect your attention during deep intellectual work.
+              Everything is stored locally on your machine with zero tracking or telemetry.
+            </p>
+          </div>
           <div className="grid grid-cols-2 gap-2 pt-2">
             <div className="rounded-xl border border-ink-800 bg-ink-950 p-3">
               <span className="font-semibold text-ink-100 block mb-1">Local-First</span>

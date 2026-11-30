@@ -10,8 +10,11 @@ import {
   AlertCircle,
   KeyRound,
   Chrome,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { Card, Button, cx } from './ui';
+import { BrandLogo } from './BrandLogo';
 import { repo } from '../services/repository';
 import { authService, type SupabaseUser } from '../services/supabase';
 
@@ -22,6 +25,8 @@ export function CloudSyncManager() {
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [syncing, setSyncing] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState<{ text: string; isError?: boolean } | null>(null);
   const [lastSyncStr, setLastSyncStr] = useState<string>('Never');
 
@@ -38,8 +43,10 @@ export function CloudSyncManager() {
       return;
     }
     setMessage(null);
+    setSubmitting(true);
 
     const res = await authService.signInWithPassword(email.trim(), password.trim());
+    setSubmitting(false);
     if (res.error) {
       setMessage({ text: res.error, isError: true });
     } else {
@@ -56,9 +63,15 @@ export function CloudSyncManager() {
       setMessage({ text: 'Please provide an email and password.', isError: true });
       return;
     }
+    if (password.trim().length < 6) {
+      setMessage({ text: 'Password must be at least 6 characters.', isError: true });
+      return;
+    }
     setMessage(null);
+    setSubmitting(true);
 
     const res = await authService.signUp(email.trim(), password.trim(), displayName.trim());
+    setSubmitting(false);
     if (res.error) {
       setMessage({ text: res.error, isError: true });
     } else {
@@ -117,16 +130,17 @@ export function CloudSyncManager() {
   return (
     <Card className="p-5 space-y-4 border-ink-700 bg-ink-900/95">
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3">
+          <BrandLogo size="md" showText={false} interactive={false} />
           <div
             className={cx(
-              'flex h-9 w-9 items-center justify-center rounded-xl border',
+              'hidden sm:flex h-8 w-8 items-center justify-center rounded-lg border',
               user
                 ? 'border-focus/30 bg-focus/10 text-focus'
                 : 'border-ink-700 bg-ink-800 text-ink-400',
             )}
           >
-            {user ? <Cloud size={18} /> : <CloudOff size={18} />}
+            {user ? <Cloud size={15} /> : <CloudOff size={15} />}
           </div>
           <div>
             <h3 className="text-sm font-semibold text-ink-100 flex items-center gap-2">
@@ -232,14 +246,25 @@ export function CloudSyncManager() {
             </div>
             <div className="space-y-1">
               <label className="text-ink-400">Password</label>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••••"
-                className="w-full rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-ink-100 focus:border-focus focus:outline-none"
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  className="w-full rounded-lg border border-ink-700 bg-ink-800 pl-3 pr-9 py-1.5 text-ink-100 focus:border-focus focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-100"
+                >
+                  {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
+                </button>
+              </div>
             </div>
           </div>
 
@@ -263,8 +288,13 @@ export function CloudSyncManager() {
               <Button type="button" variant="ghost" onClick={() => setMode('status')} className="text-xs">
                 Cancel
               </Button>
-              <Button type="submit" variant="primary" className="text-xs">
-                <KeyRound size={13} /> {mode === 'login' ? 'Sign In to Sync' : 'Create Supabase Account'}
+              <Button type="submit" variant="primary" disabled={submitting} className="text-xs">
+                <KeyRound size={13} />{' '}
+                {submitting
+                  ? 'Please wait...'
+                  : mode === 'login'
+                  ? 'Sign In to Sync'
+                  : 'Create Supabase Account'}
               </Button>
             </div>
           </div>

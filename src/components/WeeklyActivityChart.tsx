@@ -88,9 +88,9 @@ export function WeeklyActivityChart({
                 >
                   {/* Hover Tooltip */}
                   {isHovered && (
-                    <div className="absolute -top-11 z-20 whitespace-nowrap rounded-lg border border-[var(--ff-border)] bg-ink-900 px-2.5 py-1.5 text-[11px] shadow-lg pointer-events-none">
-                      <div className="font-semibold text-ink-100">{point.date}</div>
-                      <div className="text-ink-400">
+                    <div className="absolute -top-12 z-20 whitespace-nowrap rounded-lg border border-[var(--border)] bg-[var(--surface-elevated)] px-2.5 py-1.5 text-[11px] shadow-lg pointer-events-none">
+                      <div className="font-semibold text-[var(--foreground)]">{point.date}</div>
+                      <div className="text-[var(--foreground-secondary)]">
                         {mins}m &middot; {point.sessions} session{point.sessions === 1 ? '' : 's'}
                       </div>
                     </div>
@@ -101,10 +101,10 @@ export function WeeklyActivityChart({
                       className={cx(
                         'w-full max-w-[38px] rounded-t-xl transition-all duration-500',
                         mins === 0
-                          ? 'bg-elevated/70'
+                          ? 'bg-[var(--background-secondary)]'
                           : metGoal
-                          ? 'bg-gradient-to-t from-brand-emerald to-brand-mint shadow-glow'
-                          : 'bg-gradient-to-t from-brand-emerald/55 to-brand-teal/80 group-hover:from-brand-emerald group-hover:to-brand-mint',
+                          ? 'bg-gradient-to-t from-emerald-600 to-emerald-400'
+                          : 'bg-gradient-to-t from-emerald-600/60 to-teal-400/80 group-hover:from-emerald-600 group-hover:to-emerald-400',
                       )}
                       style={{ height: `${heightPct}%` }}
                       role="img"

@@ -261,7 +261,7 @@ export function DashboardHeroTimer({
                         ? `Focus on: ${pendingTasks[0].title}`
                         : 'What is your single objective for this session?'
                     }
-                    className="w-full rounded-xl border border-[var(--ff-border)] bg-elevated pl-10 pr-4 py-3 text-sm text-ink-100 placeholder:text-ink-500 focus:border-brand-emerald/60 focus:outline-none focus:ring-2 focus:ring-brand-emerald/20 transition-all"
+                    className="w-full rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] pl-10 pr-4 py-3 text-sm text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--primary)] focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)] transition-all"
                   />
                 </div>
               </div>
@@ -278,8 +278,8 @@ export function DashboardHeroTimer({
                       className={cx(
                         'rounded-xl border px-3 py-2.5 text-left transition-all',
                         active
-                          ? 'border-brand-emerald/50 bg-brand-emerald/15 text-ink-100 shadow-sm'
-                          : 'border-[var(--ff-border)] bg-elevated/60 text-ink-400 hover:border-[var(--ff-border-hover)] hover:text-ink-100',
+                          ? 'border-[var(--primary)] bg-[var(--accent-soft)] text-[var(--foreground)] shadow-sm'
+                          : 'border-[var(--border)] bg-[var(--background-secondary)] text-[var(--foreground-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--foreground)]',
                       )}
                     >
                       <div className="font-mono text-base font-semibold tabular-nums">{preset.label}</div>

@@ -20,34 +20,33 @@ export function Ring({
 
   return (
     <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
-      {/* Outer ambient glow ring */}
+      {/* Subtle outer ambient ring */}
       <div
-        className="absolute inset-0 rounded-full blur-2xl opacity-25 pointer-events-none transition-opacity duration-1000"
+        className="absolute inset-2 rounded-full blur-2xl opacity-15 pointer-events-none transition-opacity duration-700"
         style={{ background: color }}
       />
 
       <svg
         width={size}
         height={size}
-        className="-rotate-90 transform drop-shadow-md"
+        className="-rotate-90 transform"
         role="img"
         aria-label={`${Math.round(p * 100)}% elapsed`}
       >
         <defs>
           <linearGradient id="focusFlowRingGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#10B981" />
-            <stop offset="50%" stopColor="#06B6D4" />
-            <stop offset="100%" stopColor="#6366F1" />
+            <stop offset="0%" stopColor="var(--primary)" />
+            <stop offset="100%" stopColor="#14B8A6" />
           </linearGradient>
         </defs>
 
-        {/* Background track */}
+        {/* Background track (theme-aware) */}
         <circle
           cx={size / 2}
           cy={size / 2}
           r={r}
           fill="none"
-          stroke="rgba(255, 255, 255, 0.06)"
+          stroke="var(--ring-track)"
           strokeWidth={stroke}
         />
 

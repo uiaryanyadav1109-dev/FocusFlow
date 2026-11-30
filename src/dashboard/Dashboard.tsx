@@ -46,6 +46,8 @@ import { DashboardHeroTimer } from '../components/DashboardHeroTimer';
 import { WeeklyActivityChart } from '../components/WeeklyActivityChart';
 import { FocusEnvironmentCard } from '../components/FocusEnvironmentCard';
 import { DashboardTodayTasks } from '../components/DashboardTodayTasks';
+import { BrandLogo } from '../components/BrandLogo';
+import { SplashLoader } from '../components/SplashLoader';
 import { Badge, Button, Card, Label, cx } from '../components/ui';
 import { startOfDay, summarize, generateInsights } from '../shared/analytics';
 import { calculateStreak, calculateLevel, checkAchievements } from '../shared/gamification';
@@ -113,6 +115,15 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
   }, [theme]);
 
   useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
+
+  useEffect(() => {
     let alive = true;
     void repo.getTasks().then((t) => {
       if (alive) setDashboardTasks(t);
@@ -122,7 +133,7 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
     };
   }, [state?.session]);
 
-  if (!state) return null;
+  if (!state) return <SplashLoader />;
   const { session, history, settings } = state;
 
   const now = Date.now();
@@ -202,8 +213,8 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
           'group relative flex w-full items-center rounded-xl text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-emerald/60',
           collapsed ? 'justify-center p-2.5' : 'justify-between px-3 py-2',
           isActive
-            ? 'bg-brand-emerald/15 text-brand-emerald font-semibold border border-brand-emerald/30'
-            : 'text-ink-400 hover:text-ink-100 hover:bg-white/5 border border-transparent',
+            ? 'bg-[var(--accent-soft)] text-[var(--primary)] font-semibold border border-[var(--border-hover)]'
+            : 'text-[var(--foreground-secondary)] hover:text-[var(--foreground)] hover:bg-[var(--hover-surface)] border border-transparent',
         )}
       >
         <div className={cx('flex items-center min-w-0', collapsed ? 'justify-center' : 'gap-3')}>
@@ -211,13 +222,13 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
             size={17}
             className={cx(
               'shrink-0 transition-colors',
-              isActive ? 'text-brand-emerald' : 'text-ink-400 group-hover:text-ink-100',
+              isActive ? 'text-[var(--primary)]' : 'text-[var(--muted)] group-hover:text-[var(--foreground)]',
             )}
           />
           {!collapsed && <span className="truncate">{item.label}</span>}
         </div>
         {!collapsed && isActive && (
-          <span className="h-1.5 w-1.5 rounded-full bg-brand-emerald shrink-0" />
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)] shrink-0" />
         )}
       </button>
     );
@@ -233,12 +244,7 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
 
       {/* Mobile Top Bar */}
       <div className="sticky top-0 z-40 flex items-center justify-between border-b border-[var(--ff-border)] bg-surface/90 px-4 py-3 backdrop-blur-xl lg:hidden">
-        <div className="flex items-center gap-2.5">
-          <img src="/logo.png" alt="FocusFlow Logo" className="h-8 w-8 rounded-xl object-cover" />
-          <span className="font-serif text-xl tracking-tight text-ink-100">
-            Focus<span className="text-brand-emerald font-sans font-bold">Flow</span>
-          </span>
-        </div>
+        <BrandLogo size="sm" />
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -267,10 +273,7 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <img src="/logo.png" alt="FocusFlow Logo" className="h-8 w-8 rounded-xl object-cover" />
-                <span className="font-serif text-xl text-ink-100">FocusFlow</span>
-              </div>
+              <BrandLogo size="sm" />
               <button type="button" onClick={() => setMobileMenuOpen(false)} aria-label="Close drawer" className="p-1.5 text-ink-400">
                 <X size={18} />
               </button>
@@ -302,25 +305,14 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
         {/* Desktop Collapsible Sidebar */}
         <aside
           className={cx(
-            'hidden lg:flex shrink-0 flex-col justify-between rounded-3xl glass-panel p-4 transition-all duration-300 sticky top-5 h-[calc(100vh-2.5rem)]',
+            'hidden lg:flex shrink-0 flex-col justify-between rounded-3xl sidebar-panel p-4 sticky top-5 h-[calc(100vh-2.5rem)]',
             sidebarCollapsed ? 'w-[76px]' : 'w-64',
           )}
         >
           <div className="space-y-5 overflow-y-auto overflow-x-hidden pr-0.5">
             {/* Brand + Collapse Toggle */}
             <div className={cx('flex items-center', sidebarCollapsed ? 'justify-center' : 'justify-between px-1')}>
-              <div className="flex items-center gap-2.5 min-w-0">
-                <img
-                  src="/logo.png"
-                  alt="FocusFlow Logo"
-                  className="h-9 w-9 shrink-0 rounded-xl object-cover shadow-sm"
-                />
-                {!sidebarCollapsed && (
-                  <span className="font-serif text-xl tracking-tight text-ink-100 truncate">
-                    Focus<span className="text-brand-emerald font-sans font-bold">Flow</span>
-                  </span>
-                )}
-              </div>
+              <BrandLogo size="md" showText={!sidebarCollapsed} />
               {!sidebarCollapsed && (
                 <button
                   type="button"
@@ -414,10 +406,14 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                 onClick={toggleTheme}
                 aria-label="Toggle dark/light theme"
                 title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-                className="flex items-center gap-2 rounded-xl border border-[var(--ff-border)] bg-elevated px-2.5 py-2 text-xs text-ink-300 hover:text-ink-100 transition-colors"
+                className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2 text-xs font-medium text-[var(--foreground-secondary)] hover:text-[var(--foreground)] hover:border-[var(--border-hover)] transition-colors"
               >
-                {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
-                {!sidebarCollapsed && <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>}
+                {theme === 'dark' ? (
+                  <Sun size={14} className="text-amber-400" />
+                ) : (
+                  <Moon size={14} className="text-emerald-700" />
+                )}
+                {!sidebarCollapsed && <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>}
               </button>
 
               {onReturnToLanding && (
@@ -496,87 +492,107 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                 onOpenAudioView={() => setRoute('audio')}
               />
 
-              {/* 2. Today's Productivity Overview (6 Real-Data KPI Cards) */}
+              {/* 2. Today's Productivity Overview (6 Real-Data Interactive KPI Cards) */}
               <section aria-label="Today's Productivity Overview" className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
-                <Card className="p-4 space-y-1.5">
-                  <div className="flex items-center justify-between text-ink-400">
-                    <Label className="mb-0">Focus Today</Label>
-                    <Clock size={15} className="text-brand-emerald" />
-                  </div>
-                  <div className="font-mono text-2xl font-light tabular-nums text-ink-100">
-                    {dur(todaySummary.focusedMs)}
-                  </div>
-                  <div className="text-[11px] text-ink-400">
-                    Avg {dur(todaySummary.avgDurationMs)}
-                  </div>
-                </Card>
+                {[
+                  {
+                    label: 'Focus Today',
+                    value: dur(todaySummary.focusedMs),
+                    sub: `Avg ${dur(todaySummary.avgDurationMs)}`,
+                    icon: Clock,
+                    iconClass: 'text-brand-emerald',
+                    target: 'analytics' as RouteId,
+                  },
+                  {
+                    label: 'Sessions',
+                    value: String(todaySummary.completed),
+                    sub: `${todaySummary.sessions} logged today`,
+                    icon: CheckCircle2,
+                    iconClass: 'text-brand-teal',
+                    target: 'history' as RouteId,
+                  },
+                  {
+                    label: 'Tasks Done',
+                    value: String(tasksCompletedCount),
+                    sub: `of ${dashboardTasks.length} total`,
+                    icon: CheckSquare,
+                    iconClass: 'text-brand-cyan',
+                    target: 'tasks' as RouteId,
+                  },
+                  {
+                    label: 'Streak',
+                    value: `${streak.currentStreak}d`,
+                    sub: `Best: ${streak.longestStreak}d`,
+                    icon: Flame,
+                    iconClass: 'text-amber-400',
+                    valueClass: 'text-amber-400',
+                    target: 'achievements' as RouteId,
+                  },
+                  {
+                    label: 'XP Earned',
+                    value: String(level.totalXp),
+                    sub: `Lvl ${level.level} · ${level.title}`,
+                    icon: Zap,
+                    iconClass: 'text-brand-emerald',
+                    target: 'achievements' as RouteId,
+                  },
+                ].map((kpi) => {
+                  const Icon = kpi.icon;
+                  return (
+                    <Card
+                      key={kpi.label}
+                      onClick={() => handleNavigate(kpi.target)}
+                      className="group p-4 space-y-1.5 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                    >
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleNavigate(kpi.target);
+                        }}
+                        className="w-full text-left space-y-1.5 focus:outline-none"
+                        aria-label={`${kpi.label}: ${kpi.value}. Open ${kpi.target}`}
+                      >
+                        <div className="flex items-center justify-between text-ink-400">
+                          <Label className="mb-0">{kpi.label}</Label>
+                          <Icon size={15} className={cx('transition-transform group-hover:scale-110', kpi.iconClass)} />
+                        </div>
+                        <div className={cx('font-mono text-2xl font-light tabular-nums text-ink-100', kpi.valueClass)}>
+                          {kpi.value}
+                        </div>
+                        <div className="text-[11px] text-ink-400 truncate">{kpi.sub}</div>
+                      </button>
+                    </Card>
+                  );
+                })}
 
-                <Card className="p-4 space-y-1.5">
-                  <div className="flex items-center justify-between text-ink-400">
-                    <Label className="mb-0">Sessions</Label>
-                    <CheckCircle2 size={15} className="text-brand-teal" />
-                  </div>
-                  <div className="font-mono text-2xl font-light tabular-nums text-ink-100">
-                    {todaySummary.completed}
-                  </div>
-                  <div className="text-[11px] text-ink-400">
-                    {todaySummary.sessions} logged today
-                  </div>
-                </Card>
-
-                <Card className="p-4 space-y-1.5">
-                  <div className="flex items-center justify-between text-ink-400">
-                    <Label className="mb-0">Tasks Done</Label>
-                    <CheckSquare size={15} className="text-brand-cyan" />
-                  </div>
-                  <div className="font-mono text-2xl font-light tabular-nums text-ink-100">
-                    {tasksCompletedCount}
-                  </div>
-                  <div className="text-[11px] text-ink-400">
-                    of {dashboardTasks.length} total
-                  </div>
-                </Card>
-
-                <Card className="p-4 space-y-1.5">
-                  <div className="flex items-center justify-between text-ink-400">
-                    <Label className="mb-0">Streak</Label>
-                    <Flame size={15} className="text-amber-400" />
-                  </div>
-                  <div className="font-mono text-2xl font-light tabular-nums text-amber-400">
-                    {streak.currentStreak}d
-                  </div>
-                  <div className="text-[11px] text-ink-400">
-                    Best: {streak.longestStreak}d
-                  </div>
-                </Card>
-
-                <Card className="p-4 space-y-1.5">
-                  <div className="flex items-center justify-between text-ink-400">
-                    <Label className="mb-0">XP Earned</Label>
-                    <Zap size={15} className="text-brand-emerald" />
-                  </div>
-                  <div className="font-mono text-2xl font-light tabular-nums text-ink-100">
-                    {level.totalXp}
-                  </div>
-                  <div className="text-[11px] text-ink-400">
-                    Lvl {level.level} &middot; {level.title}
-                  </div>
-                </Card>
-
-                <Card className="p-4 space-y-1.5">
-                  <div className="flex items-center justify-between text-ink-400">
-                    <Label className="mb-0">Daily Goal</Label>
-                    <Target size={15} className="text-brand-emerald" />
-                  </div>
-                  <div className="font-mono text-2xl font-light tabular-nums text-brand-emerald">
-                    {goalProgressPct}%
-                  </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/30">
-                    <div
-                      className="h-full rounded-full bg-brand-emerald transition-all duration-500"
-                      style={{ width: `${goalProgressPct}%` }}
-                    />
-                  </div>
+                <Card
+                  onClick={() => handleNavigate('settings')}
+                  className="group p-4 space-y-1.5 hover:-translate-y-0.5"
+                >
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleNavigate('settings');
+                    }}
+                    className="w-full text-left space-y-1.5 focus:outline-none"
+                    aria-label={`Daily Goal: ${goalProgressPct}%. Open settings`}
+                  >
+                    <div className="flex items-center justify-between text-ink-400">
+                      <Label className="mb-0">Daily Goal</Label>
+                      <Target size={15} className="text-brand-emerald transition-transform group-hover:scale-110" />
+                    </div>
+                    <div className="font-mono text-2xl font-light tabular-nums text-brand-emerald">
+                      {goalProgressPct}%
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/30">
+                      <div
+                        className="h-full rounded-full bg-brand-emerald transition-all duration-500"
+                        style={{ width: `${goalProgressPct}%` }}
+                      />
+                    </div>
+                  </button>
                 </Card>
               </section>
 
