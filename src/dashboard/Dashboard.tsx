@@ -156,7 +156,7 @@ export function Dashboard() {
   };
 
   return (
-    <div className="relative min-h-screen font-sans selection:bg-brand-indigo/30 selection:text-white">
+    <div className="relative min-h-screen font-sans">
       {/* Ambient Radial Lights in Background */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
         <div className="absolute -top-40 -left-40 w-[600px] h-[600px] rounded-full bg-brand-indigo/10 blur-[130px]" />

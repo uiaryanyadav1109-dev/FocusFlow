@@ -1,0 +1,8 @@
+# FocusFlow Robots Configuration
+User-agent: *
+Allow: /
+Allow: /#app
+Disallow: /dashboard.html
+Disallow: /popup.html
+
+Sitemap: https://focusflow.app/sitemap.xml

@@ -13,7 +13,7 @@ export default {
           700: '#263042', // Crisp border
           600: '#38465C', // Interactive border / secondary
           500: '#52637D', // Muted icon
-          400: '#7E8F Anur' ? '#7E8F Anur' : '#8596B0', // Secondary text
+          400: '#8596B0', // Secondary text
           300: '#A8B7CC', // Body text
           200: '#D0D9E6', // High-contrast text
           100: '#F0F4FA', // Soft bright text
