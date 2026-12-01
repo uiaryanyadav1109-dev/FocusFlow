@@ -34,4 +34,4 @@ If you choose to sign in and enable Cloud Sync:
 
 ## 5. Journal Privacy Note
 
-- Optional Focus Journal PIN protection is a lightweight client-side privacy veil against casual shoulder-surfing on a screen, not cryptographic disk encryption. For sensitive notes on shared devices, use separate OS user accounts.
+- Optional Focus Journal PIN protection hashes your PIN with SHA-256 (`sha256:...` via Web Crypto) in `localStorage` as a lightweight client-side privacy veil against casual shoulder-surfing. Journal entry bodies themselves remain local in IndexedDB and are not encrypted with OS-level keys, so use separate OS user accounts on shared devices.

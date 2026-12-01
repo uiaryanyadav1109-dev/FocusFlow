@@ -25,6 +25,18 @@ import { Button, Card, cx } from './ui';
 const JOURNAL_DRAFT_KEY = 'focusflow_journal_draft';
 const JOURNAL_PIN_KEY = 'focusflow_journal_pin';
 
+async function hashJournalPin(pin: string): Promise<string> {
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    const data = new TextEncoder().encode(`focusflow-journal-pin-v1:${pin}`);
+    const digest = await crypto.subtle.digest('SHA-256', data);
+    const hex = Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+    return `sha256:${hex}`;
+  }
+  return `legacy:${pin}`;
+}
+
 interface FocusJournalProps {
   entries: JournalEntry[];
   history: SessionRecord[];
@@ -50,7 +62,45 @@ export function FocusJournal({
   });
   const [unlocked, setUnlocked] = useState(!storedPin);
   const [pinInput, setPinInput] = useState('');
+  const [pinError, setPinError] = useState('');
   const [pinSetupMode, setPinSetupMode] = useState(false);
+
+  const handleUnlock = async () => {
+    if (!storedPin) return;
+    const candidate = pinInput.trim();
+    const hashed = await hashJournalPin(candidate);
+    const matchesHash = storedPin.startsWith('sha256:') && hashed === storedPin;
+    const matchesLegacy = !storedPin.startsWith('sha256:') && candidate === storedPin;
+    if (matchesHash || matchesLegacy) {
+      if (matchesLegacy && hashed.startsWith('sha256:')) {
+        try {
+          localStorage.setItem(JOURNAL_PIN_KEY, hashed);
+          setStoredPin(hashed);
+        } catch {
+          /* ignore storage write error */
+        }
+      }
+      setUnlocked(true);
+      setPinInput('');
+      setPinError('');
+    } else {
+      setPinError('Incorrect PIN. Please try again.');
+    }
+  };
+
+  const handleSavePin = async () => {
+    const trimmed = pinInput.trim();
+    if (trimmed.length < 4) {
+      setPinError('PIN must be at least 4 characters.');
+      return;
+    }
+    const hashed = await hashJournalPin(trimmed);
+    localStorage.setItem(JOURNAL_PIN_KEY, hashed);
+    setStoredPin(hashed);
+    setPinInput('');
+    setPinError('');
+    setPinSetupMode(false);
+  };
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -126,24 +176,20 @@ export function FocusJournal({
         <input
           type="password"
           value={pinInput}
-          onChange={(e) => setPinInput(e.target.value)}
+          onChange={(e) => {
+            setPinInput(e.target.value);
+            if (pinError) setPinError('');
+          }}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && pinInput === storedPin) {
-              setUnlocked(true);
-              setPinInput('');
-            }
+            if (e.key === 'Enter') void handleUnlock();
           }}
           placeholder="Enter PIN..."
           className="w-full rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] px-4 py-2 text-center text-sm"
         />
+        {pinError && <p className="text-xs text-rose-400">{pinError}</p>}
         <Button
           variant="primary"
-          onClick={() => {
-            if (pinInput === storedPin) {
-              setUnlocked(true);
-              setPinInput('');
-            }
-          }}
+          onClick={() => void handleUnlock()}
           className="w-full py-2 text-xs"
         >
           <Unlock size={13} /> Unlock Journal
@@ -271,18 +317,12 @@ export function FocusJournal({
           />
           <Button
             variant="primary"
-            onClick={() => {
-              if (pinInput.trim().length >= 4) {
-                localStorage.setItem(JOURNAL_PIN_KEY, pinInput.trim());
-                setStoredPin(pinInput.trim());
-                setPinInput('');
-                setPinSetupMode(false);
-              }
-            }}
+            onClick={() => void handleSavePin()}
             className="text-xs px-3"
           >
             Save PIN
           </Button>
+          {pinError && <span className="text-xs text-rose-400">{pinError}</span>}
           {storedPin && (
             <>
               <Button

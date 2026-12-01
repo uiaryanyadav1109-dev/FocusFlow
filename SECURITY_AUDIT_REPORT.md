@@ -29,9 +29,9 @@
 
 ## 3. Remaining Operational Recommendations
 
-1. **Journal PIN Storage:** The optional local Journal PIN is stored in `localStorage` as a lightweight client-side privacy veil against casual shoulder-surfing, not cryptographic encryption. For sensitive notes on shared computers, use OS-level user accounts.
+1. **Journal PIN Storage:** Updated `FocusJournal.tsx` to store a domain-separated SHA-256 hash (`sha256:...` via `crypto.subtle.digest`) rather than a plaintext PIN in `localStorage` (auto-migrating legacy values on unlock). Note that journal entry bodies remain unencrypted local IndexedDB records, so OS-level accounts are still recommended on shared computers.
 2. **Supabase Production Deployment:** Apply `supabase/migrations/20261201000000_cloud_sync.sql` to your Supabase project and configure CORS/Redirect URLs for your production domain before enabling remote sync.
-3. **Content Security Policy & Dependency Audit:** Run `npm audit` periodically in an online environment to check for upstream transitive dependency advisories.
+3. **Dependency Audit (`npm audit`):** Ran `npm audit fix`, resolving `postcss-selector-parser`. The only remaining advisory (`esbuild <=0.24.2` / `vite <=6.4.3`) is a dev-server-only advisory requiring a major Vite 8 upgrade (`npm audit fix --force`).
 
 ---
 
@@ -39,5 +39,5 @@
 
 - `tsc --noEmit`: Passed with 0 errors.
 - `vite build` & `vite build --config vite.content.config.ts`: Passed.
-- Unit test suites (`engine.test.ts`, `reliability.test.ts`): Passed.
+- Unit test suites (`engine.test.ts`, `features.test.ts`, `signature.test.ts`, `advanced.test.ts`, `ecosystem.test.ts`, `final.test.ts`, `final_audit.test.ts`, `reliability.test.ts`): All passed.
 - Security & Privacy documentation added: `SECURITY.md`, `PRIVACY.md`, `SYNC_AUDIT_REPORT.md`, and `RELEASE_READINESS_REPORT.md`.
