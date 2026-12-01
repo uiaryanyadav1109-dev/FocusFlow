@@ -45,6 +45,7 @@ import { DashboardHeroTimer } from '../components/DashboardHeroTimer';
 import { WeeklyActivityChart } from '../components/WeeklyActivityChart';
 import { FocusEnvironmentCard } from '../components/FocusEnvironmentCard';
 import { DashboardTodayTasks } from '../components/DashboardTodayTasks';
+import { DashboardScheduleReflectionCard } from '../components/DashboardScheduleReflectionCard';
 import { DashboardMotivationCard } from '../components/DashboardMotivationCard';
 import { HabitDashboardWidget } from '../components/HabitDashboardWidget';
 import { QuickCaptureModal } from '../components/QuickCaptureModal';
@@ -1382,8 +1383,8 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                 }
                 if (wId === 'tasks') {
                   return (
-                    <div key="tasks" className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="lg:col-span-2">
+                    <div key="tasks" className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+                <div className="lg:col-span-2 space-y-6">
                   <DashboardTodayTasks
                     tasks={dashboardTasks}
                     onUpdateTasks={(updated) => {
@@ -1401,6 +1402,29 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                     }}
                     onStartTaskFocus={handleStartTaskFocus}
                     onOpenFullTasks={() => setRoute('tasks')}
+                  />
+                  <DashboardScheduleReflectionCard
+                    timeBlocks={timeBlocks}
+                    journalEntries={journalEntries}
+                    onSaveIntention={(text) => {
+                      const nowTs = Date.now();
+                      const entry: JournalEntry = {
+                        id: `journal-${nowTs}`,
+                        dateKey: getLocalDateStr(),
+                        title: text.slice(0, 60),
+                        content: text,
+                        type: 'daily',
+                        tags: ['intention'],
+                        createdAt: nowTs,
+                        updatedAt: nowTs,
+                      };
+                      const next = [entry, ...journalEntries];
+                      setJournalEntries(next);
+                      void repo.saveJournalEntries(next);
+                    }}
+                    onOpenPlanning={() => setRoute('planning')}
+                    onOpenCalendar={() => setRoute('calendar')}
+                    onOpenJournal={() => setRoute('journal')}
                   />
                 </div>
                 <div>
