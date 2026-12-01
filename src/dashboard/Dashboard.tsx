@@ -36,6 +36,7 @@ import {
   Search,
   FolderKanban,
   HelpCircle,
+  GripVertical,
 } from 'lucide-react';
 import { useFocus } from '../hooks';
 import { RouteErrorBoundary } from '../components/ErrorBoundary';
@@ -49,12 +50,22 @@ import { DashboardScheduleReflectionCard } from '../components/DashboardSchedule
 import { DashboardLiveGreeting } from '../components/DashboardLiveGreeting';
 import { DashboardMotivationCard } from '../components/DashboardMotivationCard';
 import { HabitDashboardWidget } from '../components/HabitDashboardWidget';
+import { DashboardCustomizePanel } from '../components/DashboardCustomizePanel';
 import { QuickCaptureModal } from '../components/QuickCaptureModal';
 import { ShortcutsModal } from '../components/ShortcutsModal';
 import { NotificationCenter } from '../components/NotificationCenter';
 import { GlobalSearchModal } from '../components/GlobalSearchModal';
 import { BrandLogo } from '../components/BrandLogo';
 import { SplashLoader } from '../components/SplashLoader';
+import {
+  applyLayoutPreset,
+  cloneLayoutConfig,
+  loadDashboardLayout,
+  reorderWidgets,
+  saveDashboardLayout,
+  WIDGET_REGISTRY,
+  type DashboardLayoutConfig,
+} from '../shared/dashboardLayout';
 
 // Lazy-loaded heavy route components for faster initial dashboard load
 const Rules = lazy(() => import('../components/Rules').then((m) => ({ default: m.Rules })));
@@ -103,8 +114,6 @@ import { authService } from '../services/supabase';
 import {
   clearStorageHealthIssue,
   getStorageHealth,
-  safeJsonParse,
-  safeStorageSetItem,
   subscribeStorageHealth,
   type StorageHealthStatus,
 } from '../services/storage';
@@ -197,58 +206,6 @@ function getRouteFromHash(): RouteId {
   return candidate && VALID_ROUTE_IDS.has(candidate) ? candidate : 'overview';
 }
 
-type OverviewWidgetId = 'kpis' | 'motivation' | 'habits' | 'tasks' | 'analytics';
-
-interface DashboardWidgetPrefs {
-  visible: Record<OverviewWidgetId, boolean>;
-  order: OverviewWidgetId[];
-  compact: boolean;
-}
-
-const WIDGET_LABELS: Record<OverviewWidgetId, string> = {
-  kpis: 'Today KPIs',
-  motivation: 'Daily Motivation & Quote',
-  habits: 'Habit Check-ins',
-  tasks: "Today's Tasks & Focus Setup",
-  analytics: 'Weekly Chart & Rank',
-};
-
-const DASHBOARD_WIDGETS_KEY = 'focusflow_dashboard_widgets';
-
-const DEFAULT_WIDGET_PREFS: DashboardWidgetPrefs = {
-  visible: {
-    kpis: true,
-    motivation: true,
-    habits: true,
-    tasks: true,
-    analytics: true,
-  },
-  order: ['kpis', 'motivation', 'habits', 'tasks', 'analytics'],
-  compact: false,
-};
-
-function loadWidgetPrefs(): DashboardWidgetPrefs {
-  if (typeof localStorage === 'undefined') return DEFAULT_WIDGET_PREFS;
-  const parsed = safeJsonParse<Partial<DashboardWidgetPrefs> | null>(
-    localStorage.getItem(DASHBOARD_WIDGETS_KEY),
-    null,
-    DASHBOARD_WIDGETS_KEY,
-  );
-  if (!parsed) return DEFAULT_WIDGET_PREFS;
-  const validIds = DEFAULT_WIDGET_PREFS.order;
-  const order = Array.isArray(parsed.order)
-    ? [
-        ...parsed.order.filter((id): id is OverviewWidgetId => validIds.includes(id)),
-        ...validIds.filter((id) => !parsed.order?.includes(id)),
-      ]
-    : DEFAULT_WIDGET_PREFS.order;
-  return {
-    visible: { ...DEFAULT_WIDGET_PREFS.visible, ...(parsed.visible ?? {}) },
-    order,
-    compact: Boolean(parsed.compact),
-  };
-}
-
 interface DashboardProps {
   onReturnToLanding?: () => void;
 }
@@ -257,9 +214,15 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
   const state = useFocus();
   const [route, setRoute] = useState<RouteId>(() => getRouteFromHash());
   const prevRouteRef = useRef<RouteId>(route);
-  const [widgetPrefs, setWidgetPrefs] = useState<DashboardWidgetPrefs>(() => loadWidgetPrefs());
-  const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [savedLayout, setSavedLayout] = useState<DashboardLayoutConfig>(() => loadDashboardLayout());
+  const [draftLayout, setDraftLayout] = useState<DashboardLayoutConfig | null>(null);
+  const [layoutSavedToast, setLayoutSavedToast] = useState(false);
+  const [canvasDraggedIdx, setCanvasDraggedIdx] = useState<number | null>(null);
+  const [canvasDropIdx, setCanvasDropIdx] = useState<number | null>(null);
   const [storageHealth, setStorageHealth] = useState<StorageHealthStatus>(() => getStorageHealth());
+
+  const activeLayout = draftLayout ?? savedLayout;
+  const isCustomizing = draftLayout !== null;
 
   const activeRouteLabel = ALL_NAV.find((n) => n.id === route)?.label ?? 'Dashboard';
 
@@ -1064,7 +1027,14 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
 
           {/* ROUTE: OVERVIEW */}
           {route === 'overview' && (
-            <div className={cx('animate-page-enter', widgetPrefs.compact ? 'space-y-4' : 'space-y-6')}>
+            <div
+              className={cx(
+                'animate-page-enter transition-all',
+                activeLayout.compact ? 'space-y-4' : 'space-y-6',
+                isCustomizing &&
+                  'rounded-3xl ring-2 ring-[var(--primary)]/30 bg-[var(--primary)]/[0.02] p-3 sm:p-4 -m-3 sm:-m-4',
+              )}
+            >
               {/* Context-Aware Bar + Customize Toggle */}
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/80 px-4 py-2.5 text-xs">
                 <div className="flex items-center gap-2 text-[var(--foreground-secondary)]">
@@ -1106,108 +1076,62 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                     </span>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setCustomizeOpen((v) => !v)}
-                  aria-expanded={customizeOpen}
-                  className="rounded-lg border border-[var(--border)] px-2.5 py-1 text-[11px] font-medium text-[var(--foreground-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--foreground)] transition-colors"
-                >
-                  {customizeOpen ? 'Done Customizing' : 'Customize Layout'}
-                </button>
+                <div className="flex items-center gap-2">
+                  {layoutSavedToast && !isCustomizing && (
+                    <span
+                      role="status"
+                      className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400"
+                    >
+                      <CheckCircle2 size={12} /> Layout saved
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (isCustomizing) {
+                        setDraftLayout(null);
+                        setCanvasDraggedIdx(null);
+                        setCanvasDropIdx(null);
+                      } else {
+                        setDraftLayout(cloneLayoutConfig(savedLayout));
+                      }
+                    }}
+                    aria-expanded={isCustomizing}
+                    className={cx(
+                      'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors',
+                      isCustomizing
+                        ? 'border-[var(--primary)]/50 bg-[var(--primary)]/10 text-[var(--primary)]'
+                        : 'border-[var(--border)] text-[var(--foreground-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--foreground)]',
+                    )}
+                  >
+                    <Sliders size={12} />
+                    {isCustomizing ? 'Editing Layout' : 'Customize Layout'}
+                  </button>
+                </div>
               </div>
 
-              {customizeOpen && (
-                <Card className="p-4 space-y-3 border-[var(--border-hover)] animate-fade-in">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[var(--foreground)]">
-                      Dashboard Widget Personalization
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const next = { ...widgetPrefs, compact: !widgetPrefs.compact };
-                          setWidgetPrefs(next);
-                          safeStorageSetItem(DASHBOARD_WIDGETS_KEY, JSON.stringify(next));
-                        }}
-                        className="rounded-lg border border-[var(--border)] px-2.5 py-1 text-[11px] text-[var(--foreground-secondary)] hover:text-[var(--foreground)]"
-                      >
-                        Density: {widgetPrefs.compact ? 'Compact' : 'Comfortable'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setWidgetPrefs(DEFAULT_WIDGET_PREFS);
-                          safeStorageSetItem(
-                            DASHBOARD_WIDGETS_KEY,
-                            JSON.stringify(DEFAULT_WIDGET_PREFS),
-                          );
-                        }}
-                        className="rounded-lg border border-[var(--border)] px-2.5 py-1 text-[11px] text-[var(--foreground-secondary)] hover:text-[var(--foreground)]"
-                      >
-                        Reset Default
-                      </button>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">
-                    {widgetPrefs.order.map((wId, idx) => (
-                      <div
-                        key={wId}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--background-secondary)]/60 px-3 py-2"
-                      >
-                        <label className="flex items-center gap-2 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={widgetPrefs.visible[wId]}
-                            onChange={(e) => {
-                              const next: DashboardWidgetPrefs = {
-                                ...widgetPrefs,
-                                visible: { ...widgetPrefs.visible, [wId]: e.target.checked },
-                              };
-                              setWidgetPrefs(next);
-                              safeStorageSetItem(DASHBOARD_WIDGETS_KEY, JSON.stringify(next));
-                            }}
-                          />
-                          <span className="text-[var(--foreground)]">{WIDGET_LABELS[wId]}</span>
-                        </label>
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            disabled={idx === 0}
-                            aria-label={`Move ${WIDGET_LABELS[wId]} up`}
-                            onClick={() => {
-                              if (idx === 0) return;
-                              const nextOrder = [...widgetPrefs.order];
-                              [nextOrder[idx - 1], nextOrder[idx]] = [nextOrder[idx], nextOrder[idx - 1]];
-                              const next = { ...widgetPrefs, order: nextOrder };
-                              setWidgetPrefs(next);
-                              safeStorageSetItem(DASHBOARD_WIDGETS_KEY, JSON.stringify(next));
-                            }}
-                            className="rounded px-1.5 py-0.5 text-[10px] border border-[var(--border)] disabled:opacity-35"
-                          >
-                            &uarr;
-                          </button>
-                          <button
-                            type="button"
-                            disabled={idx === widgetPrefs.order.length - 1}
-                            aria-label={`Move ${WIDGET_LABELS[wId]} down`}
-                            onClick={() => {
-                              if (idx === widgetPrefs.order.length - 1) return;
-                              const nextOrder = [...widgetPrefs.order];
-                              [nextOrder[idx], nextOrder[idx + 1]] = [nextOrder[idx + 1], nextOrder[idx]];
-                              const next = { ...widgetPrefs, order: nextOrder };
-                              setWidgetPrefs(next);
-                              safeStorageSetItem(DASHBOARD_WIDGETS_KEY, JSON.stringify(next));
-                            }}
-                            className="rounded px-1.5 py-0.5 text-[10px] border border-[var(--border)] disabled:opacity-35"
-                          >
-                            &darr;
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </Card>
+              {draftLayout && (
+                <DashboardCustomizePanel
+                  draft={draftLayout}
+                  onChangeDraft={setDraftLayout}
+                  onSave={() => {
+                    saveDashboardLayout(draftLayout);
+                    setSavedLayout(cloneLayoutConfig(draftLayout));
+                    setDraftLayout(null);
+                    setCanvasDraggedIdx(null);
+                    setCanvasDropIdx(null);
+                    setLayoutSavedToast(true);
+                    window.setTimeout(() => setLayoutSavedToast(false), 2500);
+                  }}
+                  onCancel={() => {
+                    setDraftLayout(null);
+                    setCanvasDraggedIdx(null);
+                    setCanvasDropIdx(null);
+                  }}
+                  onResetDefault={() => {
+                    setDraftLayout(applyLayoutPreset('default'));
+                  }}
+                />
               )}
               {milestoneBanner && (
                 <div
@@ -1238,20 +1162,69 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                 </div>
               )}
 
-              {/* 1. Hero Focus Section */}
-              <DashboardHeroTimer
-                session={session}
-                settings={settings}
-                pendingTasks={pendingTasks}
-                onOpenFocusView={() => setRoute('session')}
-                onOpenAudioView={() => setRoute('audio')}
-              />
+              {activeLayout.order.every((wId) => !activeLayout.visible[wId]) && (
+                <Card className="p-8 text-center space-y-3 border-dashed">
+                  <p className="text-sm font-medium text-[var(--foreground)]">
+                    All dashboard widgets are currently hidden.
+                  </p>
+                  <p className="text-xs text-[var(--foreground-secondary)]">
+                    Toggle widgets back on in the customization panel or restore the default layout.
+                  </p>
+                  <div className="flex items-center justify-center gap-2 pt-1">
+                    {!isCustomizing && (
+                      <Button
+                        variant="ghost"
+                        className="px-3 py-1.5 text-xs"
+                        onClick={() => setDraftLayout(cloneLayoutConfig(savedLayout))}
+                      >
+                        Customize Layout
+                      </Button>
+                    )}
+                    <Button
+                      variant="primary"
+                      className="px-3 py-1.5 text-xs"
+                      onClick={() => {
+                        const def = applyLayoutPreset('default');
+                        if (isCustomizing) {
+                          setDraftLayout(def);
+                        } else {
+                          saveDashboardLayout(def);
+                          setSavedLayout(def);
+                        }
+                      }}
+                    >
+                      Restore Default
+                    </Button>
+                  </div>
+                </Card>
+              )}
 
-              {widgetPrefs.order.map((wId) => {
-                if (!widgetPrefs.visible[wId]) return null;
-                if (wId === 'kpis') {
-                  return (
-                    <section key="kpis" aria-label="Today's Productivity Overview" className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
+              {activeLayout.order.map((wId, idx) => {
+                if (!activeLayout.visible[wId]) return null;
+                const size = activeLayout.sizes[wId] ?? 'standard';
+                const isDropTarget = isCustomizing && canvasDropIdx === idx && canvasDraggedIdx !== idx;
+                const sizeClass =
+                  size === 'compact'
+                    ? '[&_.p-6]:p-4 [&_.p-5]:p-3.5 opacity-95'
+                    : size === 'expanded'
+                      ? '[&_.p-6]:sm:p-7'
+                      : '';
+
+                let widgetNode: JSX.Element | null = null;
+
+                if (wId === 'hero') {
+                  widgetNode = (
+                    <DashboardHeroTimer
+                      session={session}
+                      settings={settings}
+                      pendingTasks={pendingTasks}
+                      onOpenFocusView={() => setRoute('session')}
+                      onOpenAudioView={() => setRoute('audio')}
+                    />
+                  );
+                } else if (wId === 'kpis') {
+                  widgetNode = (
+                    <section aria-label="Today's Productivity Overview" className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
                 {[
                   {
                     label: 'Focus Today',
@@ -1348,14 +1321,11 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                 </Card>
               </section>
                   );
-                }
-                if (wId === 'motivation') {
-                  return <DashboardMotivationCard key="motivation" encouragement={dailyEncouragement} />;
-                }
-                if (wId === 'habits') {
-                  return (
+                } else if (wId === 'motivation') {
+                  widgetNode = <DashboardMotivationCard encouragement={dailyEncouragement} />;
+                } else if (wId === 'habits') {
+                  widgetNode = (
                     <HabitDashboardWidget
-                      key="habits"
                       habits={habits}
                       checkIns={habitCheckIns}
                       onToggleHabit={(habitId) => {
@@ -1366,10 +1336,9 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                       onOpenHabits={() => setRoute('habits')}
                     />
                   );
-                }
-                if (wId === 'tasks') {
-                  return (
-                    <div key="tasks" className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+                } else if (wId === 'tasks') {
+                  widgetNode = (
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
                 <div className="lg:col-span-2 space-y-6">
                   <DashboardTodayTasks
                     tasks={dashboardTasks}
@@ -1426,10 +1395,9 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                 </div>
               </div>
                   );
-                }
-                if (wId === 'analytics') {
-                  return (
-                    <div key="analytics" className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                } else if (wId === 'analytics') {
+                  widgetNode = (
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className="lg:col-span-2">
                   <WeeklyActivityChart
                     history={history}
@@ -1495,90 +1463,151 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                 </Card>
               </div>
                   );
+                } else if (wId === 'insights') {
+                  widgetNode = (
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                      <Card className="p-6 space-y-4">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-emerald">
+                            <Sparkles size={14} /> Productivity Insights
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setRoute('weekly')}
+                            className="text-xs font-medium text-brand-emerald hover:underline"
+                          >
+                            Weekly Report &rarr;
+                          </button>
+                        </div>
+
+                        {insights.length === 0 ? (
+                          <div className="rounded-2xl border border-dashed border-[var(--ff-border)] py-8 px-4 text-center text-xs text-ink-400">
+                            Complete a few focus sessions to unlock personalized time-of-day and consistency insights.
+                          </div>
+                        ) : (
+                          <div className="space-y-2.5">
+                            {insights.slice(0, 3).map((ins) => (
+                              <div
+                                key={ins.id}
+                                className="rounded-xl border border-[var(--ff-border)] bg-elevated/50 p-3.5 space-y-1"
+                              >
+                                <div className="text-xs font-semibold text-ink-100">{ins.title}</div>
+                                <div className="text-xs text-ink-400 leading-relaxed">{ins.message}</div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </Card>
+
+                      <Card className="p-6 space-y-4">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-emerald">
+                            <History size={14} /> Recent Sessions
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setRoute('history')}
+                            className="text-xs font-medium text-brand-emerald hover:underline"
+                          >
+                            Full History &rarr;
+                          </button>
+                        </div>
+
+                        {history.length === 0 ? (
+                          <div className="rounded-2xl border border-dashed border-[var(--ff-border)] py-8 px-4 text-center text-xs text-ink-400">
+                            No sessions recorded yet. Start a focus sprint above to begin tracking your history.
+                          </div>
+                        ) : (
+                          <div className="space-y-2">
+                            {history.slice(0, 4).map((rec) => (
+                              <div
+                                key={rec.id}
+                                className="flex items-center justify-between gap-3 rounded-xl border border-[var(--ff-border)] bg-elevated/50 px-3.5 py-2.5 text-xs"
+                              >
+                                <div className="min-w-0">
+                                  <div className="truncate font-medium text-ink-100">{rec.goal}</div>
+                                  <div className="text-[11px] text-ink-400">
+                                    {rec.tag} &middot; {new Date(rec.startedAt).toLocaleDateString()}
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-2 shrink-0">
+                                  <span className="font-mono text-ink-200 tabular-nums">
+                                    {dur(rec.focusedMs)}
+                                  </span>
+                                  <Badge tone={rec.completed ? 'emerald' : 'neutral'}>
+                                    {rec.completed ? 'Done' : 'Partial'}
+                                  </Badge>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </Card>
+                    </div>
+                  );
                 }
-                return null;
+
+                if (!widgetNode) return null;
+
+                return (
+                  <div
+                    key={wId}
+                    onDragOver={(e) => {
+                      if (!isCustomizing || canvasDraggedIdx === null) return;
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = 'move';
+                      if (canvasDropIdx !== idx) setCanvasDropIdx(idx);
+                    }}
+                    onDrop={(e) => {
+                      if (!isCustomizing || canvasDraggedIdx === null) return;
+                      e.preventDefault();
+                      if (draftLayout) {
+                        setDraftLayout({
+                          ...draftLayout,
+                          preset: 'custom',
+                          order: reorderWidgets(draftLayout.order, canvasDraggedIdx, idx),
+                        });
+                      }
+                      setCanvasDraggedIdx(null);
+                      setCanvasDropIdx(null);
+                    }}
+                    onDragEnd={() => {
+                      setCanvasDraggedIdx(null);
+                      setCanvasDropIdx(null);
+                    }}
+                    className={cx(
+                      'relative transition-all',
+                      sizeClass,
+                      isCustomizing && 'rounded-2xl',
+                      isDropTarget &&
+                        'ring-2 ring-dashed ring-[var(--primary)] ring-offset-2 ring-offset-[var(--background)]',
+                      isCustomizing && canvasDraggedIdx === idx && 'opacity-50',
+                    )}
+                  >
+                    {isCustomizing && (
+                      <div className="mb-1.5 flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)]/90 px-3 py-1.5 text-[11px]">
+                        <div
+                          draggable
+                          onDragStart={(e) => {
+                            setCanvasDraggedIdx(idx);
+                            e.dataTransfer.effectAllowed = 'move';
+                            e.dataTransfer.setData('text/plain', wId);
+                          }}
+                          className="inline-flex items-center gap-1.5 font-medium text-[var(--foreground)] cursor-grab active:cursor-grabbing select-none"
+                          title="Drag to reorder widget"
+                        >
+                          <GripVertical size={13} className="text-[var(--foreground-secondary)]" />
+                          <span>{WIDGET_REGISTRY.find((w) => w.id === wId)?.label ?? wId}</span>
+                        </div>
+                        <span className="rounded-md bg-[var(--background-secondary)] px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[var(--foreground-secondary)]">
+                          {size}
+                        </span>
+                      </div>
+                    )}
+                    {widgetNode}
+                  </div>
+                );
               })}
-
-              {/* 5. Productivity Insights & Recent Session History */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <Card className="p-6 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-emerald">
-                      <Sparkles size={14} /> Productivity Insights
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setRoute('weekly')}
-                      className="text-xs font-medium text-brand-emerald hover:underline"
-                    >
-                      Weekly Report &rarr;
-                    </button>
-                  </div>
-
-                  {insights.length === 0 ? (
-                    <div className="rounded-2xl border border-dashed border-[var(--ff-border)] py-8 px-4 text-center text-xs text-ink-400">
-                      Complete a few focus sessions to unlock personalized time-of-day and consistency insights.
-                    </div>
-                  ) : (
-                    <div className="space-y-2.5">
-                      {insights.slice(0, 3).map((ins) => (
-                        <div
-                          key={ins.id}
-                          className="rounded-xl border border-[var(--ff-border)] bg-elevated/50 p-3.5 space-y-1"
-                        >
-                          <div className="text-xs font-semibold text-ink-100">{ins.title}</div>
-                          <div className="text-xs text-ink-400 leading-relaxed">{ins.message}</div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </Card>
-
-                <Card className="p-6 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-emerald">
-                      <History size={14} /> Recent Sessions
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setRoute('history')}
-                      className="text-xs font-medium text-brand-emerald hover:underline"
-                    >
-                      Full History &rarr;
-                    </button>
-                  </div>
-
-                  {history.length === 0 ? (
-                    <div className="rounded-2xl border border-dashed border-[var(--ff-border)] py-8 px-4 text-center text-xs text-ink-400">
-                      No sessions recorded yet. Start a focus sprint above to begin tracking your history.
-                    </div>
-                  ) : (
-                    <div className="space-y-2">
-                      {history.slice(0, 4).map((rec) => (
-                        <div
-                          key={rec.id}
-                          className="flex items-center justify-between gap-3 rounded-xl border border-[var(--ff-border)] bg-elevated/50 px-3.5 py-2.5 text-xs"
-                        >
-                          <div className="min-w-0">
-                            <div className="truncate font-medium text-ink-100">{rec.goal}</div>
-                            <div className="text-[11px] text-ink-400">
-                              {rec.tag} &middot; {new Date(rec.startedAt).toLocaleDateString()}
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <span className="font-mono text-ink-200 tabular-nums">
-                              {dur(rec.focusedMs)}
-                            </span>
-                            <Badge tone={rec.completed ? 'emerald' : 'neutral'}>
-                              {rec.completed ? 'Done' : 'Partial'}
-                            </Badge>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </Card>
-              </div>
             </div>
           )}
 

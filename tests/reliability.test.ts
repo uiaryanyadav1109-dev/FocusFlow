@@ -19,6 +19,14 @@ import { calculateLevel, generateSessionXPTransactions } from '../src/utils/gami
 import { generateDueReminders, isWithinQuietHours } from '../src/shared/notifications';
 import { filterAvailableCommands, searchCommands } from '../src/shared/commandRegistry';
 import { formatLocalClock, getDynamicGreeting } from '../src/components/DashboardLiveGreeting';
+import {
+  ALL_WIDGET_IDS,
+  applyLayoutPreset,
+  LAYOUT_PRESETS,
+  LAYOUT_SCHEMA_VERSION,
+  normalizeLayoutConfig,
+  reorderWidgets,
+} from '../src/shared/dashboardLayout';
 import type { SessionRecord } from '../src/types';
 
 function testStorageHealthAndRecovery() {
@@ -186,11 +194,62 @@ function testAnalyticsGamificationAndNotifications() {
   assert.ok(clock24.includes('19') && clock24.includes('42'));
 }
 
+function testDashboardLayoutSystem() {
+  const def = applyLayoutPreset('default');
+  assert.equal(def.version, LAYOUT_SCHEMA_VERSION);
+  assert.equal(def.preset, 'default');
+  assert.deepEqual(def.order, ALL_WIDGET_IDS);
+  assert.equal(ALL_WIDGET_IDS.every((id) => def.visible[id]), true);
+
+  const focus = applyLayoutPreset('focus');
+  assert.equal(focus.preset, 'focus');
+  assert.equal(focus.order[0], 'hero');
+  assert.equal(focus.sizes.hero, 'expanded');
+  assert.equal(focus.visible.analytics, false);
+
+  const minimal = applyLayoutPreset('minimal');
+  assert.equal(minimal.preset, 'minimal');
+  assert.equal(minimal.compact, true);
+  assert.equal(minimal.visible.hero, true);
+  assert.equal(minimal.visible.tasks, true);
+  assert.equal(minimal.visible.motivation, false);
+
+  const prod = applyLayoutPreset('productivity');
+  assert.equal(prod.preset, 'productivity');
+  assert.equal(prod.order[0], 'tasks');
+  assert.equal(Object.keys(LAYOUT_PRESETS).length, 4);
+
+  const reordered = reorderWidgets(ALL_WIDGET_IDS, 0, 2);
+  assert.equal(reordered[2], ALL_WIDGET_IDS[0]);
+  assert.equal(reordered.length, ALL_WIDGET_IDS.length);
+  assert.deepEqual(reorderWidgets(ALL_WIDGET_IDS, -1, 2), ALL_WIDGET_IDS);
+
+  // Legacy 5-widget config migration
+  const migrated = normalizeLayoutConfig({
+    visible: { kpis: false, motivation: true, habits: true, tasks: true, analytics: false },
+    order: ['tasks', 'kpis', 'habits'],
+    compact: true,
+  });
+  assert.equal(migrated.version, LAYOUT_SCHEMA_VERSION);
+  assert.equal(migrated.preset, 'custom');
+  assert.equal(migrated.compact, true);
+  assert.equal(migrated.visible.kpis, false);
+  assert.equal(migrated.visible.hero, true);
+  assert.equal(migrated.visible.insights, true);
+  assert.equal(migrated.order.length, ALL_WIDGET_IDS.length);
+  assert.equal(migrated.order[0], 'tasks');
+
+  // Corrupted or non-object payload fallback
+  const fallback = normalizeLayoutConfig('corrupted-json-payload');
+  assert.deepEqual(fallback, applyLayoutPreset('default'));
+}
+
 async function run() {
   testStorageHealthAndRecovery();
   await testConsolidatedSettingsAndMemoryKV();
   testLaunchReadinessHelpers();
   testAnalyticsGamificationAndNotifications();
+  testDashboardLayoutSystem();
   console.log('reliability.test.ts: all checks passed');
 }
 
