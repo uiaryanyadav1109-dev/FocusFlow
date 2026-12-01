@@ -31,7 +31,12 @@
   ],
   "permissions": ["storage", "alarms", "notifications"],
   "externally_connectable": {
-    "matches": ["http://localhost:*/*", "https://*.focusflow.app/*", "https://*.web.app/*"]
+    "matches": [
+      "http://localhost:*/*",
+      "https://*.focusflow.app/*",
+      "https://*.web.app/*",
+      "https://focusflow-focusly.vercel.app/*"
+    ]
   },
   "icons": {
     "16": "icons/icon16.png",

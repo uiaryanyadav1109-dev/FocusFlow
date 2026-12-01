@@ -1,24 +1,19 @@
 # FocusFlow Release Readiness Report
 
-## 1. Purpose
-This report documents the Production Launch Readiness system integrated into **Settings -> About -> Launch Readiness Checklist** (`src/components/LaunchReadinessModal.tsx`).
+## 1. Release Decision: READY WITH MINOR ISSUES
 
-> **Important Notice:** Manual checklist statuses (`pending`, `passed`, `blocked`) record team verification progress in local storage (`focusflow_launch_readiness`) and **do not** automatically verify application behavior technically. Always pair checklist sign-off with automated TypeScript/Vite builds, unit tests, and manual QA.
+Core application, Chrome extension MV3 package, security/privacy controls, analytics/gamification integrity, and production builds are verified. The remaining items are manual deployment and live browser/extension verification steps listed below.
 
-## 2. Readiness Categories Covered
-1. **Functionality**: Focus & break timer lifecycle, tasks, planner, and habits CRUD.
-2. **Authentication**: Sign-in, sign-out, session expiration recovery, and guest-to-cloud preservation.
-3. **Data**: JSON export/import and cloud sync conflict handling without duplicate records.
-4. **Security**: Zero client-side secret leakage and privacy-first distraction logging.
-5. **Design**: Light/dark theme contrast, layout density, and responsive overflow checks.
-6. **Accessibility**: Keyboard navigation, modal focus/Escape handling, and `prefers-reduced-motion` support.
-7. **Performance**: Code-split lazy routes and RAF-driven custom cursor without `mousemove` React state churn.
-8. **Reliability**: Global `ErrorBoundary` + `RouteErrorBoundary`, offline detection, and `QuotaExceededError`/corrupted JSON recovery.
-9. **Deployment**: Production `tsc --noEmit`, `vite build`, extension content script build, manifest, and service worker.
-10. **Extension**: Chrome extension blocker rules, active session state, and multi-tab synchronization.
+> **Important Notice:** Manual checklist statuses (`pending`, `passed`, `blocked`) in **Settings -> About -> Open Launch Readiness Checklist** (`src/components/LaunchReadinessModal.tsx`) record team verification progress in local storage (`focusflow_launch_readiness`) and **do not** automatically verify behavior technically.
 
-## 3. Automated Runtime Diagnostics
-Inside the Launch Readiness modal, FocusFlow surfaces live runtime indicators:
-- **Storage Health**: Inspects `getStorageHealth()` from `src/services/storage.ts` for `QuotaExceededError` or corrupted JSON recovery events.
-- **Network State**: Reflects `navigator.onLine` status.
-- **Service Worker API**: Checks browser support for PWA service worker registration.
+## 2. Verified Controls & Hardening
+1. **Security & Privacy**: `.env.local` excluded via `.gitignore` and absent from Git history; `SECURITY.md` and `PRIVACY.md` published; SHA-256 Journal PIN hashing (`FocusJournal.tsx`); Supabase RLS (`20261201000000_cloud_sync.sql`); Service Worker `/api/` + `auth` cache bypass (`public/sw.js`).
+2. **Chrome Extension MV3**: External `public/theme-init.js` satisfies strict `script-src 'self'` CSP; minimal permissions (`["storage", "alarms", "notifications"]`); runtime message validation (`isValidEngineMessage` in `src/background/index.ts`).
+3. **Reliability & Data Integrity**: `ErrorBoundary` + `RouteErrorBoundary`; `QuotaExceededError` & corrupted JSON recovery (`src/services/storage.ts`); DST-safe streaks & analytics deduplication (`src/utils/analytics.ts`, `src/utils/gamification.ts`); focus-aware reminder suppression (`src/shared/notifications.ts`).
+4. **UX, Audio & Performance**: Centralized motion tokens (`src/index.css`), `SkeletonView` + `EmptyState` (`src/components/ui.tsx`), persisted audio volume/mute (`src/services/audio.ts`), and lazy-split `HabitTracker` chunk (`src/components/HabitDashboardWidget.tsx`).
+
+## 3. Remaining Manual Actions Before Public Launch
+- **Supabase Production Migration**: Apply `supabase/migrations/20261201000000_cloud_sync.sql` and configure production Auth Redirect URLs.
+- **Hosting Env Vars**: Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` on your deployment host (Vercel/Netlify/Cloudflare Pages).
+- **Live Browser & Extension QA**: Verify unpacked `dist/` in Chrome (`chrome://extensions`) and live mobile/desktop browser flows after deployment.
+- **Dev Dependency Note**: `npm audit` still reports the dev-server-only `esbuild <=0.24.2` / `vite <=6.4.3` advisory (requires a breaking major upgrade to Vite 8 via `npm audit fix --force`).
