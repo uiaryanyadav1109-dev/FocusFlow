@@ -240,13 +240,13 @@ export function GlobalSearchModal({
       role="dialog"
       aria-modal="true"
       aria-label="Command Palette and Global Search"
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 backdrop-blur-sm p-4 pt-12 sm:pt-20 animate-fade-in motion-reduce:animate-none"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 backdrop-blur-sm p-4 pt-12 sm:pt-20 animate-backdrop-enter motion-reduce:animate-none"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
-        className="w-full max-w-2xl overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl"
+        className="w-full max-w-2xl overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl animate-modal-enter motion-reduce:animate-none"
       >
         <div className="flex items-center gap-3 border-b border-[var(--border)] px-5 py-4">
           <Command size={18} className="text-[var(--primary)] shrink-0" />
@@ -256,8 +256,21 @@ export function GlobalSearchModal({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Type a command or search tasks, projects, habits, sessions..."
+            aria-label="Search commands, tasks, projects, habits, and sessions"
             className="flex-1 bg-transparent text-sm text-[var(--foreground)] placeholder-[var(--muted)] focus:outline-none"
           />
+          {query && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('');
+                inputRef.current?.focus();
+              }}
+              className="rounded-md px-2 py-0.5 text-[11px] font-medium text-[var(--muted)] hover:bg-[var(--hover-surface)] hover:text-[var(--foreground)] transition-colors duration-150"
+            >
+              Clear
+            </button>
+          )}
           <button
             type="button"
             onClick={onClose}

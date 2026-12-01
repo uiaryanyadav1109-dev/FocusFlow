@@ -205,13 +205,13 @@ export function LaunchReadinessModal({ open, onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-backdrop-enter"
       role="dialog"
       aria-modal="true"
       aria-labelledby="launch-readiness-title"
       onClick={onClose}
     >
-      <div className="w-full max-w-3xl" onClick={(e) => e.stopPropagation()}>
+      <div className="w-full max-w-3xl animate-modal-enter" onClick={(e) => e.stopPropagation()}>
       <Card
         className="w-full max-h-[88vh] flex flex-col overflow-hidden bg-[var(--surface)] border-[var(--border)] shadow-2xl"
       >

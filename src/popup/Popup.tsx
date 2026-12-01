@@ -116,7 +116,11 @@ export function Popup() {
         </div>
 
         {/* Compact Navigation Tabs */}
-        <div className="mb-4 grid grid-cols-5 gap-1 rounded-lg bg-ink-900 p-1 border border-ink-800 text-[11px]">
+        <div
+          role="tablist"
+          aria-label="Popup sections"
+          className="mb-4 grid grid-cols-5 gap-1 rounded-lg bg-ink-900 p-1 border border-ink-800 text-[11px]"
+        >
           {(
             [
               { id: 'timer', label: 'Focus', icon: Timer },
@@ -131,12 +135,14 @@ export function Popup() {
               <button
                 key={item.id}
                 type="button"
+                role="tab"
+                aria-selected={tab === item.id}
                 onClick={() => setTab(item.id)}
                 className={cx(
-                  'flex flex-col items-center justify-center gap-0.5 rounded-md py-1.5 font-medium transition-colors',
+                  'flex flex-col items-center justify-center gap-0.5 rounded-md py-1.5 font-medium transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]/60',
                   tab === item.id
-                    ? 'bg-ink-800 text-ink-100 font-semibold'
-                    : 'text-ink-400 hover:text-ink-200',
+                    ? 'bg-ink-800 text-ink-100 font-semibold shadow-sm'
+                    : 'text-ink-400 hover:text-ink-200 hover:bg-white/5',
                 )}
               >
                 <Icon size={13} />
@@ -148,7 +154,7 @@ export function Popup() {
 
         {/* TAB 1: FOCUS TIMER */}
         {tab === 'timer' && (
-          <div className="space-y-3">
+          <div className="space-y-3 animate-fade-in">
             {session ? (
               <ActiveSession session={session} compact={true} />
             ) : (

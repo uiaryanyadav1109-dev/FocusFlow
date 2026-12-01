@@ -168,9 +168,9 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
       role="dialog"
       aria-modal="true"
       aria-label="FocusFlow Onboarding"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 overflow-y-auto animate-fade-in motion-reduce:animate-none"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 overflow-y-auto animate-backdrop-enter motion-reduce:animate-none"
     >
-      <Card className="relative w-full max-w-xl p-6 sm:p-7 space-y-6 my-auto">
+      <Card className="relative w-full max-w-xl p-6 sm:p-7 space-y-6 my-auto animate-modal-enter motion-reduce:animate-none">
         <button
           type="button"
           onClick={handleSkip}

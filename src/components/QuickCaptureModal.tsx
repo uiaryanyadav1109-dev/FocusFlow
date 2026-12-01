@@ -110,13 +110,13 @@ export function QuickCaptureModal({ open, onClose, onCapture }: QuickCaptureModa
       role="dialog"
       aria-modal="true"
       aria-label="Quick Capture Inbox"
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/65 backdrop-blur-sm p-4 pt-16 sm:pt-24 animate-fade-in motion-reduce:animate-none"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/65 backdrop-blur-sm p-4 pt-16 sm:pt-24 animate-backdrop-enter motion-reduce:animate-none"
       onClick={onClose}
     >
       <form
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl space-y-4"
+        className="w-full max-w-xl rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-2xl space-y-4 animate-modal-enter motion-reduce:animate-none"
       >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">

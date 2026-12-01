@@ -73,10 +73,10 @@ export function ShortcutsModal({
       role="dialog"
       aria-modal="true"
       aria-label="Keyboard Shortcuts"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto animate-fade-in motion-reduce:animate-none"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto animate-backdrop-enter motion-reduce:animate-none"
       onClick={onClose}
     >
-      <Card className="w-full max-w-2xl p-6 space-y-5 my-auto" onClick={() => undefined}>
+      <Card className="w-full max-w-2xl p-6 space-y-5 my-auto animate-modal-enter motion-reduce:animate-none">
         <div onClick={(e) => e.stopPropagation()} className="space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">

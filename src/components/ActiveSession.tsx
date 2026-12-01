@@ -78,9 +78,18 @@ export function ActiveSession({ session, compact }: { session: Session; compact?
   const progress = onBreak ? 1 - breakLeft / BREAK_MS : 1 - rem / session.plannedMs;
   const activeWl = session.whitelist.filter((w) => w.until > now);
   const caption = onBreak ? 'on break' : session.status === 'paused' ? 'paused' : 'remaining';
+  const livePhaseAnnouncement =
+    session.status === 'break'
+      ? `Break started for ${session.goal}`
+      : session.status === 'paused'
+        ? `Focus session paused for ${session.goal}`
+        : `Focus session active for ${session.goal}`;
 
   return (
     <div className="space-y-5">
+      <div className="sr-only" role="status" aria-live="polite">
+        {livePhaseAnnouncement}
+      </div>
       {/* Zen Mode Modal */}
       {zenOpen && <ZenMode session={session} onClose={() => setZenOpen(false)} />}
 

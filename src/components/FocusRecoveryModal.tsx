@@ -157,12 +157,11 @@ export function FocusRecoveryModal({
       role="dialog"
       aria-modal="true"
       aria-label="Focus Recovery Mode"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4 overflow-y-auto animate-fade-in motion-reduce:animate-none"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4 overflow-y-auto animate-backdrop-enter motion-reduce:animate-none"
       onClick={onClose}
     >
       <Card
-        className="w-full max-w-xl p-6 sm:p-8 space-y-6 my-auto"
-        onClick={() => undefined}
+        className="w-full max-w-xl p-6 sm:p-8 space-y-6 my-auto animate-modal-enter motion-reduce:animate-none"
       >
         <div onClick={(e) => e.stopPropagation()} className="space-y-5">
           {/* Header */}
