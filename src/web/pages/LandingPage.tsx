@@ -17,7 +17,7 @@ import { Button, Card, Chip } from '../../components/ui';
 import { PublicPagesModal } from '../../components/PublicPagesModal';
 import { InteractiveWalkthrough } from '../../components/InteractiveWalkthrough';
 import { ContactModal } from '../../components/ContactModal';
-import { BrandLogo } from '../../components/BrandLogo';
+import { PublicFooter } from '../../components/PublicFooter';
 import { PublicNavbar } from '../../components/PublicNavbar';
 import { applyTheme, getInitialTheme, type ThemeMode } from '../../utils/theme';
 
@@ -151,12 +151,12 @@ export function LandingPage({ onEnterApp }: LandingPageProps) {
       </section>
 
       {/* 2. Interactive Walkthrough Section */}
-      <section id="walkthrough" className="relative z-10 mx-auto max-w-6xl px-6 py-16">
+      <section id="walkthrough" className="relative z-10 mx-auto max-w-6xl px-6 py-16 scroll-mt-20">
         <InteractiveWalkthrough onStartWorkspace={onEnterApp} />
       </section>
 
       {/* 3. Product Overview & Pillars */}
-      <section id="features" className="relative z-10 mx-auto max-w-6xl px-6 py-16">
+      <section id="features" className="relative z-10 mx-auto max-w-6xl px-6 py-16 scroll-mt-20">
         <div className="text-center max-w-2xl mx-auto space-y-2 mb-12">
           <span className="text-xs font-semibold uppercase tracking-wider text-brand-indigo">
             All-In-One Ecosystem
@@ -233,7 +233,7 @@ export function LandingPage({ onEnterApp }: LandingPageProps) {
       </section>
 
       {/* 4. Product Ecosystem (Web vs Extension) */}
-      <section className="relative z-10 mx-auto max-w-6xl px-6 py-16">
+      <section id="ecosystem" className="relative z-10 mx-auto max-w-6xl px-6 py-16 scroll-mt-20">
         <Card className="p-8 sm:p-12 glass-panel border-white/10 space-y-8">
           <div className="max-w-2xl mx-auto text-center space-y-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-brand-cyan">
@@ -287,56 +287,13 @@ export function LandingPage({ onEnterApp }: LandingPageProps) {
       </section>
 
       {/* 6. Comprehensive Footer */}
-      <footer className="relative z-10 border-t border-white/5 bg-ink-950/90 py-12 text-xs text-ink-400">
-        <div className="mx-auto max-w-6xl px-6 grid grid-cols-2 sm:grid-cols-4 gap-8 mb-10 text-left">
-          <div className="space-y-2.5">
-            <div className="font-semibold text-white uppercase text-[11px] tracking-wider">Product</div>
-            <ul className="space-y-1.5">
-              <li><button type="button" onClick={onEnterApp} className="hover:text-white transition-colors">Focus Timer</button></li>
-              <li><button type="button" onClick={onEnterApp} className="hover:text-white transition-colors">Task Management</button></li>
-              <li><button type="button" onClick={onEnterApp} className="hover:text-white transition-colors">Daily Planning</button></li>
-              <li><button type="button" onClick={onEnterApp} className="hover:text-white transition-colors">Ambient Audio</button></li>
-              <li><button type="button" onClick={onEnterApp} className="hover:text-white transition-colors">Website Shield</button></li>
-            </ul>
-          </div>
-
-          <div className="space-y-2.5">
-            <div className="font-semibold text-white uppercase text-[11px] tracking-wider">Resources</div>
-            <ul className="space-y-1.5">
-              <li><button type="button" onClick={() => setModalTab('help')} className="hover:text-white transition-colors">Getting Started</button></li>
-              <li><a href="#walkthrough" className="hover:text-white transition-colors">How It Works</a></li>
-              <li><button type="button" onClick={() => setModalTab('faq')} className="hover:text-white transition-colors">FAQ</button></li>
-              <li><button type="button" onClick={() => setShowContact(true)} className="hover:text-white transition-colors">Support &amp; Feedback</button></li>
-            </ul>
-          </div>
-
-          <div className="space-y-2.5">
-            <div className="font-semibold text-white uppercase text-[11px] tracking-wider">Legal &amp; Privacy</div>
-            <ul className="space-y-1.5">
-              <li><button type="button" onClick={() => setModalTab('privacy')} className="hover:text-white transition-colors">Privacy Policy</button></li>
-              <li><button type="button" onClick={() => setModalTab('terms')} className="hover:text-white transition-colors">Terms of Service</button></li>
-              <li><button type="button" onClick={() => setModalTab('privacy')} className="hover:text-white transition-colors">Data Retention</button></li>
-            </ul>
-          </div>
-
-          <div className="space-y-2.5">
-            <div className="font-semibold text-white uppercase text-[11px] tracking-wider">Community</div>
-            <ul className="space-y-1.5">
-              <li><a href="https://github.com/uiaryanyadav1109-dev/FocusFlow" target="_blank" rel="noreferrer" className="hover:text-white transition-colors">GitHub Repository</a></li>
-              <li><button type="button" onClick={() => setShowContact(true)} className="hover:text-white transition-colors">Contact Developer</button></li>
-              <li><button type="button" onClick={() => setShowContact(true)} className="hover:text-white transition-colors">Report a Bug</button></li>
-            </ul>
-          </div>
-        </div>
-
-        <div className="mx-auto max-w-6xl px-6 pt-6 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
-          <div className="flex items-center gap-2.5">
-            <BrandLogo size="sm" />
-            <span>&bull; Privacy-first productivity workspace.</span>
-          </div>
-          <div>All application state stored locally in your browser.</div>
-        </div>
-      </footer>
+      <PublicFooter
+        theme={theme}
+        onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+        onEnterApp={onEnterApp}
+        onOpenModal={(tab) => setModalTab(tab)}
+        onOpenContact={() => setShowContact(true)}
+      />
 
       {/* Modals */}
       {modalTab && <PublicPagesModal initialTab={modalTab} onClose={() => setModalTab(null)} />}

@@ -1,315 +1,713 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
+  AlertTriangle,
+  ArrowDown,
+  ArrowRight,
+  ArrowUp,
   Calendar,
+  CalendarCheck,
+  CheckCircle2,
+  Clock,
+  Coffee,
+  ListChecks,
   Play,
   Plus,
-  Trash2,
-  CalendarCheck,
   Sparkles,
-  ChevronRight,
+  Star,
+  Target,
 } from 'lucide-react';
-import type { PlannedTask, CalendarEvent, Settings, TaskPriority } from '../types';
-import { send } from '../shared/client';
-import { repo } from '../shared/repository';
+import type { Settings, Tag, TaskItem, TaskPriority } from '../types';
+import { TAGS } from '../types';
+import {
+  addDaysToDateStr,
+  buildDailyPlan,
+  categorizePlannerTasks,
+  getLocalDateStr,
+  scoreTaskUrgency,
+} from '../shared/planner';
 import { Button, Card, cx } from './ui';
 
-const MOCK_CALENDAR_EVENTS: CalendarEvent[] = [
-  { id: 'cal-1', title: 'Team Sync & Standup', startTime: Date.now() + 1800000, endTime: Date.now() + 3600000 },
-  { id: 'cal-2', title: 'Architecture Review', startTime: Date.now() + 7200000, endTime: Date.now() + 10800000 },
-];
+interface FocusPlanningProps {
+  settings: Settings;
+  tasks: TaskItem[];
+  onUpdateTasks: (tasks: TaskItem[]) => void;
+  onStartTaskFocus: (task: TaskItem) => void;
+}
 
-export function FocusPlanning({ settings }: { settings: Settings }) {
-  const [tasks, setTasks] = useState<PlannedTask[]>(() => settings.plannedTasks || [
-    { id: 'p1', title: 'Deep code review and test assertions', estimatedMinutes: 50, priority: 'high', completed: false },
-    { id: 'p2', title: 'Write technical documentation', estimatedMinutes: 25, priority: 'medium', completed: false },
-  ]);
+const PRIORITY_BADGE: Record<TaskPriority, string> = {
+  high: 'border-rose-500/30 bg-rose-500/10 text-rose-400',
+  medium: 'border-amber-500/30 bg-amber-500/10 text-amber-400',
+  low: 'border-[var(--border)] bg-[var(--subtle-fill)] text-[var(--muted)]',
+};
 
-  const [newTaskTitle, setNewTaskTitle] = useState('');
-  const [newEstMinutes, setNewEstMinutes] = useState(25);
+export function FocusPlanning({
+  settings,
+  tasks,
+  onUpdateTasks,
+  onStartTaskFocus,
+}: FocusPlanningProps) {
+  const todayStr = getLocalDateStr();
+  const tomorrowStr = addDaysToDateStr(todayStr, 1);
+
+  const [availableMinutes, setAvailableMinutes] = useState<number>(
+    settings.dailyGoalMinutes || 180,
+  );
+  const [activeBucket, setActiveBucket] = useState<
+    'today' | 'overdue' | 'upcoming' | 'unplanned' | 'completed'
+  >('today');
+  const [planWorkflowOpen, setPlanWorkflowOpen] = useState(false);
+
+  // Quick add task for today
+  const [newTitle, setNewTitle] = useState('');
+  const [newMinutes, setNewMinutes] = useState(25);
   const [newPriority, setNewPriority] = useState<TaskPriority>('medium');
-  const [gcalConnected, setGcalConnected] = useState<boolean>(!!settings.googleCalendarConnected);
-  const [authMsg, setAuthMsg] = useState('');
+  const [newTag, setNewTag] = useState<Tag>('Deep Work');
+  const [rescheduleTaskId, setRescheduleTaskId] = useState<string | null>(null);
+  const [customDateValue, setCustomDateValue] = useState(tomorrowStr);
 
-  const saveTasks = (updated: PlannedTask[]) => {
-    setTasks(updated);
-    void repo.saveSettings({ ...settings, plannedTasks: updated });
-  };
+  const categorized = useMemo(
+    () => categorizePlannerTasks(tasks, todayStr),
+    [tasks, todayStr],
+  );
 
-  const handleAddTask = () => {
-    if (!newTaskTitle.trim()) return;
-    const task: PlannedTask = {
-      id: String(Date.now()),
-      title: newTaskTitle.trim(),
-      estimatedMinutes: newEstMinutes,
-      priority: newPriority,
+  const todaysFocusTasks = useMemo(
+    () =>
+      tasks
+        .filter((t) => !t.completed && t.isTodaysFocus)
+        .sort((a, b) => (a.plannerOrder ?? 999) - (b.plannerOrder ?? 999))
+        .slice(0, 3),
+    [tasks],
+  );
+
+  const scheduledForToday = useMemo(
+    () => [...categorized.overdue.filter((t) => t.isTodaysFocus), ...categorized.today],
+    [categorized],
+  );
+
+  const plan = useMemo(
+    () => buildDailyPlan(scheduledForToday, availableMinutes, todayStr),
+    [scheduledForToday, availableMinutes, todayStr],
+  );
+
+  const completedMinutesToday = useMemo(
+    () =>
+      categorized.completedToday.reduce((sum, t) => sum + (t.estimatedMinutes || 25), 0),
+    [categorized.completedToday],
+  );
+
+  const totalDayTasksCount = categorized.today.length + categorized.completedToday.length;
+  const dailyProgressPct =
+    totalDayTasksCount > 0
+      ? Math.round((categorized.completedToday.length / totalDayTasksCount) * 100)
+      : 0;
+
+  const workloadPct =
+    availableMinutes > 0
+      ? Math.min(100, Math.round((plan.totalTaskMinutes / availableMinutes) * 100))
+      : 100;
+
+  const handleAddTodayTask = () => {
+    if (!newTitle.trim()) return;
+    const task: TaskItem = {
+      id: `task-${Date.now()}`,
+      title: newTitle.trim(),
       completed: false,
+      status: 'todo',
+      priority: newPriority,
+      dueDate: todayStr,
+      estimatedMinutes: newMinutes,
+      actualMinutes: 0,
+      subtasks: [],
+      tag: newTag,
+      createdAt: Date.now(),
+      plannerOrder: categorized.today.length + 1,
     };
-    saveTasks([...tasks, task]);
-    setNewTaskTitle('');
+    onUpdateTasks([task, ...tasks]);
+    setNewTitle('');
   };
 
-  const handleToggleCompleted = (id: string) => {
-    saveTasks(tasks.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t)));
+  const handleToggleComplete = (id: string) => {
+    onUpdateTasks(
+      tasks.map((t) =>
+        t.id === id
+          ? {
+              ...t,
+              completed: !t.completed,
+              status: !t.completed ? 'completed' : 'todo',
+              completedAt: !t.completed ? Date.now() : undefined,
+            }
+          : t,
+      ),
+    );
   };
 
-  const handleDeleteTask = (id: string) => {
-    saveTasks(tasks.filter((t) => t.id !== id));
+  const handleCyclePriority = (id: string) => {
+    const order: TaskPriority[] = ['high', 'medium', 'low'];
+    onUpdateTasks(
+      tasks.map((t) => {
+        if (t.id !== id) return t;
+        const curr = t.priority || 'medium';
+        const next = order[(order.indexOf(curr) + 1) % order.length];
+        return { ...t, priority: next };
+      }),
+    );
   };
 
-  const handleStartTaskSession = (task: PlannedTask) => {
-    void send({
-      type: 'START',
-      goal: task.title,
-      tag: 'Deep Work',
-      minutes: task.estimatedMinutes,
-      sensitivity: settings.defaultSensitivity || 'moderate',
-      tasks: [{ id: task.id, title: task.title, completed: false, priority: task.priority }],
-    });
-  };
-
-  const totalPlannedMinutes = tasks.reduce((acc, t) => acc + (t.completed ? 0 : t.estimatedMinutes), 0);
-
-  // Google Calendar Mock OAuth Flow
-  const handleToggleGoogleCalendar = () => {
-    if (gcalConnected) {
-      setGcalConnected(false);
-      void repo.saveSettings({ ...settings, googleCalendarConnected: false });
-      setAuthMsg('Google Calendar disconnected.');
-      setTimeout(() => setAuthMsg(''), 2000);
-    } else {
-      // Simulate OAuth consent popup
-      setAuthMsg('Connecting to Google Calendar...');
-      setTimeout(() => {
-        setGcalConnected(true);
-        void repo.saveSettings({ ...settings, googleCalendarConnected: true });
-        setAuthMsg('Connected securely via Google OAuth 2.0 (read-only calendar access).');
-        setTimeout(() => setAuthMsg(''), 3000);
-      }, 800);
+  const handleToggleTodaysFocus = (id: string) => {
+    const target = tasks.find((t) => t.id === id);
+    if (!target) return;
+    const currentlyPinned = Boolean(target.isTodaysFocus);
+    if (!currentlyPinned && todaysFocusTasks.length >= 3) {
+      return; // Keep Today's Focus limited to 1-3 most important tasks
     }
+    onUpdateTasks(
+      tasks.map((t) =>
+        t.id === id
+          ? { ...t, isTodaysFocus: !currentlyPinned, dueDate: t.dueDate || todayStr }
+          : t,
+      ),
+    );
   };
+
+  const handleMoveTaskDate = (id: string, targetDate: string) => {
+    onUpdateTasks(
+      tasks.map((t) =>
+        t.id === id ? { ...t, dueDate: targetDate, isTodaysFocus: targetDate === todayStr ? t.isTodaysFocus : false } : t,
+      ),
+    );
+    setRescheduleTaskId(null);
+  };
+
+  const handleMoveOrder = (list: TaskItem[], index: number, dir: -1 | 1) => {
+    const swapIdx = index + dir;
+    if (swapIdx < 0 || swapIdx >= list.length) return;
+    const reordered = [...list];
+    const [moved] = reordered.splice(index, 1);
+    reordered.splice(swapIdx, 0, moved);
+    const orderMap = new Map<string, number>();
+    reordered.forEach((t, i) => orderMap.set(t.id, i));
+    onUpdateTasks(
+      tasks.map((t) => (orderMap.has(t.id) ? { ...t, plannerOrder: orderMap.get(t.id) } : t)),
+    );
+  };
+
+  const handleApplyPlanMyDay = () => {
+    const pool = [...categorized.overdue, ...categorized.today, ...categorized.unplanned].sort(
+      (a, b) => scoreTaskUrgency(b, todayStr) - scoreTaskUrgency(a, todayStr),
+    );
+    let budget = availableMinutes;
+    const chosenIds = new Set<string>();
+    const focusIds = new Set<string>();
+
+    for (const task of pool) {
+      const est = task.estimatedMinutes || 25;
+      if (chosenIds.size === 0 || budget >= est) {
+        chosenIds.add(task.id);
+        budget -= est;
+        if (focusIds.size < 3) focusIds.add(task.id);
+      }
+    }
+
+    let orderCounter = 0;
+    const updated = tasks.map((t) => {
+      if (!chosenIds.has(t.id)) return t;
+      const next = {
+        ...t,
+        dueDate: todayStr,
+        isTodaysFocus: focusIds.has(t.id),
+        plannerOrder: orderCounter,
+      };
+      orderCounter += 1;
+      return next;
+    });
+    onUpdateTasks(updated);
+    setPlanWorkflowOpen(false);
+    setActiveBucket('today');
+  };
+
+  const visibleList =
+    activeBucket === 'completed' ? categorized.completedToday : categorized[activeBucket];
 
   return (
-    <div className="space-y-6 text-ink-100 animate-fade-in">
-      {/* 1. Header & Planning Summary */}
-      <Card className="p-6 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="space-y-6 animate-fade-in motion-reduce:animate-none">
+      {/* 1. Header + Plan My Day CTA + Workload Summary */}
+      <Card className="p-6 space-y-5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2">
-              <CalendarCheck size={20} className="text-focus" />
-              <h2 className="font-serif text-2xl text-ink-100">Daily Focus Planning</h2>
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">
+              <CalendarCheck size={15} /> Smart Daily Planner
             </div>
-            <p className="text-xs text-ink-400 mt-1">
-              Structure your day into intentional focus blocks before starting work.
+            <h2 className="font-serif text-2xl text-[var(--foreground)] mt-1">
+              Plan a Realistic Day
+            </h2>
+            <p className="text-xs text-[var(--foreground-secondary)] mt-1">
+              Prioritize 1&ndash;3 core outcomes, balance workload against available time, and launch directly into Focus Mode.
             </p>
           </div>
 
-          <div className="flex items-center gap-4 text-xs">
-            <div className="rounded-xl border border-ink-800 bg-ink-900/60 px-4 py-2 text-right">
-              <div className="font-semibold text-focus text-sm tabular-nums">{totalPlannedMinutes}m</div>
-              <div className="text-[10px] text-ink-400 uppercase">Remaining Planned</div>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-2 text-xs">
+              <span className="text-[var(--muted)]">Available:</span>
+              <select
+                aria-label="Available focus time today"
+                value={availableMinutes}
+                onChange={(e) => setAvailableMinutes(Number(e.target.value))}
+                className="bg-transparent font-mono font-semibold text-[var(--foreground)] focus:outline-none"
+              >
+                <option value={60}>1h (60m)</option>
+                <option value={120}>2h (120m)</option>
+                <option value={180}>3h (180m)</option>
+                <option value={240}>4h (240m)</option>
+                <option value={360}>6h (360m)</option>
+                <option value={480}>8h (480m)</option>
+              </select>
+            </label>
+
+            <Button
+              variant="primary"
+              onClick={() => setPlanWorkflowOpen((v) => !v)}
+              className="px-4 py-2 text-xs"
+            >
+              <Sparkles size={14} /> Plan My Day
+            </Button>
+          </div>
+        </div>
+
+        {/* Workload vs Available Time + Daily Progress */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/70 p-4 space-y-2">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium text-[var(--foreground)]">Estimated Workload</span>
+              <span
+                className={cx(
+                  'font-mono font-semibold tabular-nums',
+                  plan.overCapacityMinutes > 0 ? 'text-amber-400' : 'text-[var(--primary)]',
+                )}
+              >
+                {plan.totalTaskMinutes}m / {availableMinutes}m
+              </span>
             </div>
-            <div className="rounded-xl border border-ink-800 bg-ink-900/60 px-4 py-2 text-right">
-              <div className="font-semibold text-ink-100 text-sm tabular-nums">{settings.dailyGoalMinutes}m</div>
-              <div className="text-[10px] text-ink-400 uppercase">Daily Goal Target</div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--subtle-fill)]">
+              <div
+                className={cx(
+                  'h-full rounded-full transition-all duration-300',
+                  plan.overCapacityMinutes > 0 ? 'bg-amber-400' : 'bg-[var(--primary)]',
+                )}
+                style={{ width: `${workloadPct}%` }}
+              />
+            </div>
+            <div className="flex items-center justify-between text-[11px] text-[var(--muted)]">
+              <span>Includes {plan.totalBreakMinutes}m suggested breaks</span>
+              <span>{plan.realisticTaskCount} of {scheduledForToday.length} fit budget</span>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/70 p-4 space-y-2">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium text-[var(--foreground)]">Daily Completion Progress</span>
+              <span className="font-mono font-semibold text-[var(--primary)] tabular-nums">
+                {dailyProgressPct}% ({categorized.completedToday.length}/{totalDayTasksCount})
+              </span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--subtle-fill)]">
+              <div
+                className="h-full rounded-full bg-[var(--primary)] transition-all duration-300"
+                style={{ width: `${dailyProgressPct}%` }}
+              />
+            </div>
+            <div className="text-[11px] text-[var(--muted)]">
+              {completedMinutesToday}m completed today &middot; {categorized.overdue.length} overdue
             </div>
           </div>
         </div>
+
+        {/* Over-Capacity Warning */}
+        {plan.overCapacityMinutes > 0 && (
+          <div
+            role="status"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-amber-300"
+          >
+            <div className="flex items-start sm:items-center gap-2.5">
+              <AlertTriangle size={16} className="shrink-0 text-amber-400 mt-0.5 sm:mt-0" />
+              <span>
+                You&apos;ve scheduled <strong>{plan.overCapacityMinutes}m</strong> more than your{' '}
+                {availableMinutes}m available time. Consider moving lower-priority items to tomorrow.
+              </span>
+            </div>
+          </div>
+        )}
       </Card>
 
-      {/* 2. Add Planned Task */}
+      {/* Plan My Day Interactive Workflow */}
+      {planWorkflowOpen && (
+        <Card className="border-[var(--border-hover)] p-5 space-y-4 animate-fade-in">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-sm font-semibold text-[var(--foreground)]">
+                Rule-Based Daily Plan Proposal
+              </h3>
+              <p className="text-xs text-[var(--muted)]">
+                Prioritizes overdue items, High priority tasks, and shortest-fit wins within your {availableMinutes}m budget.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" onClick={() => setPlanWorkflowOpen(false)} className="text-xs">
+                Cancel
+              </Button>
+              <Button variant="primary" onClick={handleApplyPlanMyDay} className="text-xs px-4">
+                Apply Plan to Today
+              </Button>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      {/* 2. Today's Focus (1-3 Most Important Tasks) */}
       <Card className="p-5 space-y-3">
-        <h3 className="text-sm font-semibold text-ink-100">Plan a Focus Block</h3>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">
+            <Target size={14} /> Today&apos;s Focus ({todaysFocusTasks.length}/3)
+          </div>
+          <span className="text-[11px] text-[var(--muted)]">
+            Pin up to 3 essential tasks using the star icon
+          </span>
+        </div>
+
+        {todaysFocusTasks.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-[var(--border)] py-5 px-4 text-center text-xs text-[var(--muted)]">
+            No focus priorities pinned yet. Star 1&ndash;3 tasks below or click &ldquo;Plan My Day&rdquo;.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {todaysFocusTasks.map((task) => (
+              <div
+                key={task.id}
+                className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border-hover)] bg-[var(--accent-soft)]/50 p-4"
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={cx(
+                        'rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase',
+                        PRIORITY_BADGE[task.priority || 'medium'],
+                      )}
+                    >
+                      {task.priority || 'medium'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleTodaysFocus(task.id)}
+                      aria-label="Remove from Today's Focus"
+                      className="text-[var(--primary)] hover:opacity-80"
+                    >
+                      <Star size={14} fill="currentColor" />
+                    </button>
+                  </div>
+                  <div className="text-sm font-medium text-[var(--foreground)]">{task.title}</div>
+                  <div className="text-[11px] text-[var(--muted)]">
+                    {task.estimatedMinutes || 25}m &middot; {task.tag || 'Deep Work'}
+                  </div>
+                </div>
+
+                <Button
+                  variant="primary"
+                  onClick={() => onStartTaskFocus(task)}
+                  className="w-full py-2 text-xs"
+                >
+                  <Play size={12} fill="currentColor" /> Start Focus
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      {/* 3. Quick Add to Today's Schedule */}
+      <Card className="p-4">
         <div className="flex flex-col sm:flex-row gap-2">
           <input
             type="text"
-            value={newTaskTitle}
-            onChange={(e) => setNewTaskTitle(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleAddTask()}
-            placeholder="What single outcome will you achieve?"
-            className="flex-1 rounded-lg border border-ink-700 bg-ink-800 px-3.5 py-2 text-xs text-ink-100 placeholder-ink-400 focus:border-focus focus:outline-none"
+            value={newTitle}
+            onChange={(e) => setNewTitle(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleAddTodayTask()}
+            placeholder="Add a task for today..."
+            className="flex-1 rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] px-3.5 py-2 text-xs text-[var(--foreground)] placeholder-[var(--muted)] focus:border-[var(--primary)] focus:outline-none"
           />
           <select
-            value={newEstMinutes}
-            onChange={(e) => setNewEstMinutes(Number(e.target.value))}
-            className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-2 text-xs text-ink-200 focus:outline-none"
+            aria-label="Estimated duration"
+            value={newMinutes}
+            onChange={(e) => setNewMinutes(Number(e.target.value))}
+            className="rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-2 text-xs text-[var(--foreground)] focus:outline-none"
           >
-            <option value={15}>15 Minutes</option>
-            <option value={25}>25 Minutes</option>
-            <option value={45}>45 Minutes</option>
-            <option value={60}>60 Minutes</option>
-            <option value={90}>90 Minutes</option>
+            <option value={15}>15m</option>
+            <option value={25}>25m</option>
+            <option value={45}>45m</option>
+            <option value={60}>60m</option>
+            <option value={90}>90m</option>
           </select>
           <select
+            aria-label="Priority"
             value={newPriority}
             onChange={(e) => setNewPriority(e.target.value as TaskPriority)}
-            className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-2 text-xs text-ink-200 focus:outline-none"
+            className="rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-2 text-xs text-[var(--foreground)] focus:outline-none"
           >
-            <option value="high">High Priority</option>
-            <option value="medium">Medium Priority</option>
-            <option value="low">Low Priority</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
           </select>
-          <Button variant="primary" onClick={handleAddTask} className="px-4 py-2 text-xs">
-            <Plus size={14} /> Add Block
+          <select
+            aria-label="Category"
+            value={newTag}
+            onChange={(e) => setNewTag(e.target.value as Tag)}
+            className="rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-2 text-xs text-[var(--foreground)] focus:outline-none"
+          >
+            {TAGS.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+          <Button variant="primary" onClick={handleAddTodayTask} className="px-4 py-2 text-xs">
+            <Plus size={14} /> Add
           </Button>
         </div>
       </Card>
 
-      {/* 3. Planned Tasks Queue */}
+      {/* 4. Task Buckets & Realistic Daily Timeline */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-3">
-          <h3 className="text-sm font-semibold text-ink-100">Today&apos;s Focus Schedule</h3>
-          {tasks.length === 0 ? (
-            <Card className="p-8 text-center text-xs text-ink-400">
-              No focus blocks planned yet. Add your first objective above.
-            </Card>
-          ) : (
-            tasks.map((task) => (
-              <Card
-                key={task.id}
+        {/* Left 2 cols: Categorized Task Queue */}
+        <div className="lg:col-span-2 space-y-4">
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                { id: 'today', label: `Today (${categorized.today.length})` },
+                { id: 'overdue', label: `Overdue (${categorized.overdue.length})` },
+                { id: 'upcoming', label: `Upcoming (${categorized.upcoming.length})` },
+                { id: 'unplanned', label: `Unplanned (${categorized.unplanned.length})` },
+                { id: 'completed', label: `Completed (${categorized.completedToday.length})` },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveBucket(tab.id)}
                 className={cx(
-                  'p-4 flex items-center justify-between gap-3 transition-colors',
-                  task.completed ? 'opacity-60 bg-ink-950/40 border-ink-850' : 'hover:border-ink-700',
+                  'rounded-xl px-3 py-1.5 text-xs font-medium transition-colors',
+                  activeBucket === tab.id
+                    ? 'bg-[var(--accent-soft)] text-[var(--primary)] border border-[var(--border-hover)]'
+                    : 'border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground-secondary)] hover:text-[var(--foreground)]',
                 )}
               >
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <input
-                    type="checkbox"
-                    checked={task.completed}
-                    onChange={() => handleToggleCompleted(task.id)}
-                    className="rounded border-ink-700 text-focus focus:ring-0 cursor-pointer"
-                  />
-                  <div className="min-w-0">
-                    <div className={cx('text-sm font-medium truncate', task.completed ? 'line-through text-ink-400' : 'text-ink-100')}>
-                      {task.title}
-                    </div>
-                    <div className="text-[11px] text-ink-400 flex items-center gap-2 mt-0.5">
-                      <span className="tabular-nums">{task.estimatedMinutes}m duration</span>
-                      <span>&middot;</span>
-                      <span
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {visibleList.length === 0 ? (
+            <Card className="p-8 text-center text-xs text-[var(--muted)] border-dashed">
+              No tasks in this view.
+            </Card>
+          ) : (
+            <div className="space-y-2.5">
+              {visibleList.map((task, idx) => (
+                <Card key={task.id} className="p-4 space-y-2.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-3 min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleComplete(task.id)}
+                        aria-label={task.completed ? 'Mark incomplete' : 'Mark complete'}
                         className={cx(
-                          'uppercase text-[9px] font-bold px-1.5 py-0.2 rounded',
-                          task.priority === 'high'
-                            ? 'bg-rose-500/20 text-rose-300'
-                            : task.priority === 'low'
-                            ? 'bg-ink-800 text-ink-400'
-                            : 'bg-amber-500/20 text-amber-300',
+                          'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors',
+                          task.completed
+                            ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+                            : 'border-[var(--border)] hover:border-[var(--primary)]',
                         )}
                       >
-                        {task.priority}
-                      </span>
-                    </div>
-                  </div>
-                </div>
+                        {task.completed && <CheckCircle2 size={13} />}
+                      </button>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  {!task.completed && (
-                    <Button
-                      variant="primary"
-                      className="px-3 py-1.5 text-xs"
-                      onClick={() => handleStartTaskSession(task)}
-                      title="Launch timer with this task"
-                    >
-                      <Play size={12} /> Start Session
-                    </Button>
+                      <div className="min-w-0 space-y-1">
+                        <div
+                          className={cx(
+                            'text-sm font-medium',
+                            task.completed
+                              ? 'line-through text-[var(--muted)]'
+                              : 'text-[var(--foreground)]',
+                          )}
+                        >
+                          {task.title}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--muted)]">
+                          <button
+                            type="button"
+                            onClick={() => handleCyclePriority(task.id)}
+                            title="Click to cycle priority"
+                            className={cx(
+                              'rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase',
+                              PRIORITY_BADGE[task.priority || 'medium'],
+                            )}
+                          >
+                            {task.priority || 'medium'}
+                          </button>
+                          <span className="inline-flex items-center gap-1">
+                            <Clock size={11} /> {task.estimatedMinutes || 25}m
+                          </span>
+                          {task.dueDate && (
+                            <span className="inline-flex items-center gap-1">
+                              <Calendar size={11} /> {task.dueDate}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {!task.completed && (
+                      <div className="flex items-center gap-1 shrink-0">
+                        {activeBucket === 'today' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleMoveOrder(visibleList, idx, -1)}
+                              disabled={idx === 0}
+                              aria-label="Move task up"
+                              className="rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--hover-surface)] hover:text-[var(--foreground)] disabled:opacity-30"
+                            >
+                              <ArrowUp size={13} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleMoveOrder(visibleList, idx, 1)}
+                              disabled={idx === visibleList.length - 1}
+                              aria-label="Move task down"
+                              className="rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--hover-surface)] hover:text-[var(--foreground)] disabled:opacity-30"
+                            >
+                              <ArrowDown size={13} />
+                            </button>
+                          </>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => handleToggleTodaysFocus(task.id)}
+                          aria-label={
+                            task.isTodaysFocus ? "Unpin from Today's Focus" : "Pin to Today's Focus"
+                          }
+                          title="Pin to Today's Focus (max 3)"
+                          className={cx(
+                            'rounded-lg p-1.5 transition-colors',
+                            task.isTodaysFocus
+                              ? 'text-[var(--primary)] bg-[var(--accent-soft)]'
+                              : 'text-[var(--muted)] hover:bg-[var(--hover-surface)] hover:text-[var(--foreground)]',
+                          )}
+                        >
+                          <Star size={14} fill={task.isTodaysFocus ? 'currentColor' : 'none'} />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setRescheduleTaskId(rescheduleTaskId === task.id ? null : task.id)
+                          }
+                          aria-label="Move to another date"
+                          title="Move to Tomorrow or another date"
+                          className="rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--hover-surface)] hover:text-[var(--foreground)]"
+                        >
+                          <ArrowRight size={14} />
+                        </button>
+
+                        <Button
+                          variant="primary"
+                          onClick={() => onStartTaskFocus(task)}
+                          className="px-2.5 py-1.5 text-[11px]"
+                        >
+                          <Play size={11} fill="currentColor" /> Focus
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+
+                  {rescheduleTaskId === task.id && (
+                    <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-2.5 text-xs">
+                      <span className="text-[var(--muted)]">Move to:</span>
+                      <button
+                        type="button"
+                        onClick={() => handleMoveTaskDate(task.id, todayStr)}
+                        className="rounded-lg border border-[var(--border)] px-2.5 py-1 hover:border-[var(--primary)]"
+                      >
+                        Today
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleMoveTaskDate(task.id, tomorrowStr)}
+                        className="rounded-lg border border-[var(--border)] px-2.5 py-1 hover:border-[var(--primary)]"
+                      >
+                        Tomorrow
+                      </button>
+                      <input
+                        type="date"
+                        value={customDateValue}
+                        onChange={(e) => setCustomDateValue(e.target.value)}
+                        className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-2 py-1 text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleMoveTaskDate(task.id, customDateValue)}
+                        className="rounded-lg bg-[var(--primary)] px-2.5 py-1 font-medium text-[var(--primary-foreground)]"
+                      >
+                        Apply Date
+                      </button>
+                    </div>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteTask(task.id)}
-                    className="p-1.5 text-ink-400 hover:text-rose-400 transition-colors"
-                    title="Delete planned block"
-                  >
-                    <Trash2 size={13} />
-                  </button>
-                </div>
-              </Card>
-            ))
+                </Card>
+              ))}
+            </div>
           )}
         </div>
 
-        {/* 4. Google Calendar Integration Sidecard */}
-        <div className="space-y-4">
-          <Card className="p-5 space-y-4 border-ink-800 bg-ink-900/60">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Calendar size={16} className="text-focus" />
-                <h3 className="text-sm font-semibold text-ink-100">Google Calendar</h3>
-              </div>
-              <span
-                className={cx(
-                  'rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase',
-                  gcalConnected ? 'bg-focus/20 text-focus' : 'bg-ink-800 text-ink-400',
-                )}
-              >
-                {gcalConnected ? 'Connected' : 'Disconnected'}
-              </span>
+        {/* Right col: Realistic Daily Completion Timeline */}
+        <Card className="p-5 space-y-4 h-fit">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">
+              <ListChecks size={14} /> Realistic Schedule
             </div>
+            <span className="font-mono text-[11px] text-[var(--muted)]">
+              {plan.totalScheduledMinutes}m total
+            </span>
+          </div>
 
-            <p className="text-xs text-ink-400 leading-relaxed">
-              Find free focus windows between your scheduled meetings without modifying your calendar.
-            </p>
-
-            {authMsg && (
-              <div className="rounded-lg bg-focus/15 p-2.5 text-xs text-focus animate-fade-in">
-                {authMsg}
-              </div>
-            )}
-
-            {gcalConnected ? (
-              <div className="space-y-3">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-300">
-                  Upcoming Commitments Today:
-                </div>
-                <div className="space-y-2">
-                  {MOCK_CALENDAR_EVENTS.map((evt) => (
-                    <div key={evt.id} className="rounded-lg border border-ink-800 bg-ink-950/60 p-2.5 text-xs">
-                      <div className="font-medium text-ink-200">{evt.title}</div>
-                      <div className="text-[10px] text-ink-400 mt-0.5">
-                        {new Date(evt.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} -{' '}
-                        {new Date(evt.endTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="rounded-xl border border-focus/30 bg-focus/5 p-3 space-y-2">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-focus">
-                    <Sparkles size={13} /> Suggested Focus Window
-                  </div>
-                  <div className="text-xs text-ink-300">
-                    You have an open 45-minute window right now before your next sync.
-                  </div>
-                  <Button
-                    variant="subtle"
-                    className="w-full text-xs"
-                    onClick={() =>
-                      handleStartTaskSession({
-                        id: 'window-session',
-                        title: 'Pre-Meeting Focus Block',
-                        estimatedMinutes: 45,
-                        priority: 'high',
-                        completed: false,
-                      })
-                    }
-                  >
-                    Start 45m Suggested Block <ChevronRight size={13} />
-                  </Button>
-                </div>
-
-                <Button
-                  variant="ghost"
-                  className="w-full text-xs text-ink-400 hover:text-rose-400"
-                  onClick={handleToggleGoogleCalendar}
+          {plan.timeline.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-[var(--border)] py-8 px-4 text-center text-xs text-[var(--muted)]">
+              Schedule tasks for today to generate a realistic timeline with break intervals.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {plan.timeline.map((block) => (
+                <div
+                  key={block.id}
+                  className={cx(
+                    'flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-xs',
+                    block.type === 'break'
+                      ? 'border-dashed border-[var(--border)] bg-transparent text-[var(--muted)]'
+                      : block.fitsInBudget
+                      ? 'border-[var(--border)] bg-[var(--background-secondary)]/70 text-[var(--foreground)]'
+                      : 'border-amber-500/30 bg-amber-500/5 text-amber-300',
+                  )}
                 >
-                  Disconnect Google Calendar
-                </Button>
-              </div>
-            ) : (
-              <Button variant="primary" className="w-full text-xs" onClick={handleToggleGoogleCalendar}>
-                Connect Google Calendar
-              </Button>
-            )}
-          </Card>
-        </div>
+                  <div className="flex items-center gap-2 min-w-0">
+                    {block.type === 'break' ? (
+                      <Coffee size={13} className="shrink-0 text-amber-400" />
+                    ) : (
+                      <Clock size={13} className="shrink-0 text-[var(--primary)]" />
+                    )}
+                    <span className="truncate">{block.title}</span>
+                  </div>
+                  <span className="shrink-0 font-mono text-[11px]">{block.minutes}m</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
       </div>
     </div>
   );

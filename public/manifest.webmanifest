@@ -3,9 +3,9 @@
   "short_name": "FocusFlow",
   "start_url": "/#app",
   "display": "standalone",
-  "background_color": "#0B0F17",
-  "theme_color": "#0B0F17",
-  "description": "Minimalist, science-backed productivity workspace and companion Chrome Extension.",
+  "background_color": "#0c0f12",
+  "theme_color": "#0c0f12",
+  "description": "Offline-first productivity workspace for deep focus, tasks, habits, and reflections.",
   "icons": [
     {
       "src": "/icons/icon192.png",

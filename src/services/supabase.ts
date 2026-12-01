@@ -29,10 +29,11 @@ export interface AuthResponse {
   error?: string;
 }
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
+const metaEnv = (import.meta as unknown as { env?: Record<string, string> }).env || {};
+const supabaseUrl = metaEnv.VITE_SUPABASE_URL || '';
 const supabaseAnonKey =
-  import.meta.env.VITE_SUPABASE_ANON_KEY ||
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+  metaEnv.VITE_SUPABASE_ANON_KEY ||
+  metaEnv.VITE_SUPABASE_PUBLISHABLE_KEY ||
   '';
 
 export const isSupabaseConfigured = Boolean(
@@ -221,10 +222,10 @@ class SupabaseAuthService {
   }
 
   // 4. Sign Out
-  async signOut(): Promise<void> {
+  async signOut(scope: 'local' | 'global' = 'local'): Promise<void> {
     if (isSupabaseConfigured && this.currentSession?.access_token) {
       try {
-        await fetch(`${supabaseUrl}/auth/v1/logout`, {
+        await fetch(`${supabaseUrl}/auth/v1/logout?scope=${scope}`, {
           method: 'POST',
           headers: {
             apikey: supabaseAnonKey,
@@ -236,6 +237,71 @@ class SupabaseAuthService {
       }
     }
     this.saveSession(null);
+  }
+
+  // 4b. Update Profile Metadata
+  async updateUserProfile(metadata: {
+    full_name?: string;
+    avatar_url?: string;
+    timezone?: string;
+  }): Promise<{ ok: boolean; error?: string }> {
+    if (!this.currentSession) return { ok: false, error: 'Not signed in.' };
+    if (!isSupabaseConfigured) {
+      const updatedUser: SupabaseUser = {
+        ...this.currentSession.user,
+        user_metadata: {
+          ...this.currentSession.user.user_metadata,
+          ...metadata,
+        },
+      };
+      this.saveSession({ ...this.currentSession, user: updatedUser });
+      return { ok: true };
+    }
+    try {
+      const res = await fetch(`${supabaseUrl}/auth/v1/user`, {
+        method: 'PUT',
+        headers: {
+          apikey: supabaseAnonKey,
+          Authorization: `Bearer ${this.currentSession.access_token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ data: metadata }),
+      });
+      const data = await res.json();
+      if (!res.ok) return { ok: false, error: data.msg || 'Failed to update profile.' };
+      this.saveSession({ ...this.currentSession, user: data.user || this.currentSession.user });
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : 'Network error' };
+    }
+  }
+
+  // 4c. Change Password
+  async updateUserPassword(newPassword: string): Promise<{ ok: boolean; error?: string }> {
+    if (!this.currentSession) return { ok: false, error: 'Not signed in.' };
+    if (newPassword.length < 6) return { ok: false, error: 'Password must be at least 6 characters.' };
+    if (!isSupabaseConfigured) {
+      return {
+        ok: false,
+        error: 'Password changes require a configured Supabase backend.',
+      };
+    }
+    try {
+      const res = await fetch(`${supabaseUrl}/auth/v1/user`, {
+        method: 'PUT',
+        headers: {
+          apikey: supabaseAnonKey,
+          Authorization: `Bearer ${this.currentSession.access_token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ password: newPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok) return { ok: false, error: data.msg || 'Failed to update password.' };
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : 'Network error' };
+    }
   }
 
   // 5. Chrome Extension Identity Flow (Google OAuth)

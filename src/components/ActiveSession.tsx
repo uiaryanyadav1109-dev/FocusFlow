@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, Coffee, Pause, Play, Square, Target, Maximize2, Headphones, RotateCcw, XCircle } from 'lucide-react';
+import { CheckCircle2, Coffee, Compass, Pause, Play, Square, Target, Maximize2, Headphones, RotateCcw, XCircle } from 'lucide-react';
 import { send } from '../shared/client';
 import { SAVED_PER_NUDGE_MS } from '../shared/engine';
+import { getSessionEncouragement } from '../shared/motivation';
 import { BREAK_MS, clock, dur, remainingMs } from '../shared/time';
 import type { Session } from '../shared/types';
 import { useNow } from '../hooks';
@@ -12,6 +13,7 @@ import { ZenMode } from './ZenMode';
 import { TaskChecklist } from './TaskChecklist';
 import { Scratchpad } from './Scratchpad';
 import { AmbientPlayer } from './AmbientPlayer';
+import { FocusRecoveryModal } from './FocusRecoveryModal';
 import { audioEngine } from '../shared/audio';
 
 const SENS_LABEL = { gentle: 'Gentle nudge', moderate: 'Moderate', strict: 'Strict' } as const;
@@ -22,6 +24,8 @@ export function ActiveSession({ session, compact }: { session: Session; compact?
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [zenOpen, setZenOpen] = useState(false);
   const [showSounds, setShowSounds] = useState(false);
+  const [recoveryOpen, setRecoveryOpen] = useState(false);
+  const [recoveryTrigger, setRecoveryTrigger] = useState<'manual' | 'extended-pause' | 'early-exit'>('manual');
   const reconciled = useRef('');
 
   const rem = remainingMs(session, now);
@@ -80,6 +84,14 @@ export function ActiveSession({ session, compact }: { session: Session; compact?
       {/* Zen Mode Modal */}
       {zenOpen && <ZenMode session={session} onClose={() => setZenOpen(false)} />}
 
+      {/* Focus Recovery Modal */}
+      <FocusRecoveryModal
+        open={recoveryOpen}
+        session={session}
+        trigger={recoveryTrigger}
+        onClose={() => setRecoveryOpen(false)}
+      />
+
       {/* Objective Card */}
       <div className="rounded-2xl border border-ink-700 bg-ink-900/95 p-5 shadow-lg backdrop-blur-md">
         <div className="mb-2 flex items-center justify-between">
@@ -125,7 +137,7 @@ export function ActiveSession({ session, compact }: { session: Session; compact?
       )}
 
       {/* Center Ring Timer */}
-      <div className="flex justify-center py-2">
+      <div className="flex flex-col items-center gap-2 py-2">
         <Ring size={compact ? 190 : 230} progress={progress} color={onBreak ? '#F59E0B' : '#10B981'}>
           <div className="font-mono text-5xl font-light tabular-nums tracking-tight text-ink-100">
             {clock(onBreak ? breakLeft : rem)}
@@ -134,9 +146,31 @@ export function ActiveSession({ session, compact }: { session: Session; compact?
             {caption}
           </div>
         </Ring>
+        <p className="text-center text-xs text-[var(--muted)]">
+          {getSessionEncouragement(session, now)}
+        </p>
       </div>
 
       {onBreak && <BreakView session={session} onNow={now} />}
+
+      {/* Gentle Recovery Trigger when paused */}
+      {session.status === 'paused' && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-hover)] bg-[var(--accent-soft)]/50 px-4 py-2.5 text-xs">
+          <span className="text-[var(--foreground-secondary)]">
+            Paused. Need a calm reset or a smaller step?
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setRecoveryTrigger('extended-pause');
+              setRecoveryOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 font-semibold text-[var(--primary)] hover:underline shrink-0"
+          >
+            <Compass size={13} /> Focus Recovery
+          </button>
+        </div>
+      )}
 
       {/* Action Controls */}
       {confirmEnd ? (
@@ -197,6 +231,17 @@ export function ActiveSession({ session, compact }: { session: Session; compact?
             </Button>
           </div>
           <div className="flex gap-2">
+            <Button
+              variant="ghost"
+              className="flex-1 text-xs"
+              onClick={() => {
+                setRecoveryTrigger('manual');
+                setRecoveryOpen(true);
+              }}
+              title="Open Focus Recovery Mode"
+            >
+              <Compass size={13} className="text-[var(--primary)]" /> I got distracted
+            </Button>
             <Button
               variant="ghost"
               className="flex-1 text-xs"

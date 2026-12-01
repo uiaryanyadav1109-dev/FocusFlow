@@ -104,6 +104,16 @@ export interface Settings {
   notificationPreferences: NotificationPreferences;
   accessibility: AccessibilitySettings;
   soundEnabled: boolean;
+  gamificationEnabled?: boolean;
+  accentColor?: 'emerald' | 'indigo' | 'amber' | 'rose';
+  layoutDensity?: 'comfortable' | 'compact';
+  customCursorEnabled?: boolean;
+  defaultTaskPriority?: TaskPriority;
+  defaultTaskSort?: 'priority' | 'dueDate' | 'created';
+  defaultTaskView?: 'list' | 'kanban';
+  defaultSoundPreset?: 'none' | 'rain' | 'brown_noise' | 'lofi_chime';
+  defaultVolume?: number;
+  recordDistractionsOptIn?: boolean;
 }
 
 export type SessionStatus = 'active' | 'paused' | 'break' | 'reflect';
@@ -133,6 +143,290 @@ export interface TaskItem {
   createdAt?: number;
   completedAt?: number;
   tag?: Tag;
+  project?: string;
+  isTodaysFocus?: boolean;
+  plannerOrder?: number;
+  recurrenceSeriesId?: string;
+  occurrenceDate?: string; // YYYY-MM-DD
+}
+
+export type CaptureType = 'task' | 'idea' | 'note' | 'reminder' | 'distraction';
+
+export interface InboxItem {
+  id: string;
+  text: string;
+  type: CaptureType;
+  priority?: TaskPriority;
+  category?: Tag;
+  dueDate?: string;
+  project?: string;
+  createdAt: number;
+  archived?: boolean;
+  convertedTaskId?: string;
+}
+
+export type RecurrenceFrequency = 'daily' | 'weekdays' | 'weekly' | 'monthly' | 'custom';
+
+export interface RecurrenceRule {
+  frequency: RecurrenceFrequency;
+  interval: number; // e.g., every 1 week, every 3 days
+  daysOfWeek?: number[]; // 0 = Sun .. 6 = Sat
+  startDate: string; // YYYY-MM-DD
+  endDate?: string; // YYYY-MM-DD
+  paused?: boolean;
+}
+
+export interface RecurringSchedule {
+  id: string;
+  title: string;
+  description?: string;
+  priority: TaskPriority;
+  estimatedMinutes: number;
+  tag: Tag;
+  subtasks?: Subtask[];
+  rule: RecurrenceRule;
+  lastGeneratedDate?: string;
+  createdAt: number;
+}
+
+export interface TaskTemplate {
+  id: string;
+  name: string;
+  description?: string;
+  priority: TaskPriority;
+  estimatedMinutes: number;
+  suggestedFocusMinutes: number;
+  tag: Tag;
+  subtasks: string[];
+  isBuiltIn?: boolean;
+}
+
+export type RecoveryActionType =
+  | 'resume'
+  | 'reset-2m'
+  | 'recovery-5m'
+  | 'switch-task'
+  | 'break'
+  | 'note-only';
+
+export type DistractionCategory =
+  | 'Social Media'
+  | 'Notifications'
+  | 'Browsing'
+  | 'Environment'
+  | 'Fatigue'
+  | 'Multitasking'
+  | 'Other';
+
+export interface RecoveryEvent {
+  id: string;
+  timestamp: number;
+  sessionId: string;
+  sessionGoal: string;
+  trigger: 'manual' | 'extended-pause' | 'early-exit';
+  action: RecoveryActionType;
+  category?: DistractionCategory;
+  durationMinutes?: number;
+  taskId?: string;
+  distractionNote?: string;
+  resumedSuccessfully: boolean;
+}
+
+export interface CoachFeedback {
+  id: string;
+  recommendationId: string;
+  helpful: boolean;
+  timestamp: number;
+}
+
+export type ChallengePeriod = 'daily' | 'weekly';
+export type ChallengeMetric = 'sessions' | 'minutes' | 'tasks' | 'days' | 'breaks';
+
+export interface ChallengeItem {
+  id: string;
+  title: string;
+  description: string;
+  period: ChallengePeriod;
+  metric: ChallengeMetric;
+  target: number;
+  xpReward: number;
+  isCustom?: boolean;
+}
+
+export interface ClaimedChallengeReward {
+  claimKey: string; // e.g., `${challengeId}:${periodKey}`
+  challengeId: string;
+  title: string;
+  xpAwarded: number;
+  claimedAt: number;
+}
+
+export type HabitFrequency = 'daily' | 'weekly' | 'custom';
+export type HabitTargetPeriod = 'daily' | 'weekly' | 'monthly';
+
+export interface HabitItem {
+  id: string;
+  title: string;
+  category: string;
+  frequency: HabitFrequency;
+  targetPeriod: HabitTargetPeriod;
+  targetCount: number;
+  reminderTime?: string; // HH:mm
+  notes?: string;
+  linkedTaskId?: string;
+  linkedTag?: Tag;
+  paused?: boolean;
+  archived?: boolean;
+  createdAt: number;
+}
+
+export interface HabitCheckIn {
+  id: string;
+  habitId: string;
+  dateKey: string; // YYYY-MM-DD local
+  count: number;
+  note?: string;
+  timestamp: number;
+}
+
+export type JournalEntryType = 'session' | 'daily' | 'weekly' | 'freeform';
+
+export interface JournalPrompts {
+  workedOn?: string;
+  wentWell?: string;
+  distracted?: string;
+  learned?: string;
+  nextStep?: string;
+}
+
+export interface JournalEntry {
+  id: string;
+  dateKey: string; // YYYY-MM-DD local
+  title: string;
+  content: string;
+  type: JournalEntryType;
+  mood?: 1 | 2 | 3 | 4 | 5;
+  energy?: 1 | 2 | 3 | 4 | 5;
+  tags: string[];
+  favorite?: boolean;
+  linkedSessionId?: string;
+  linkedTaskId?: string;
+  linkedHabitId?: string;
+  prompts?: JournalPrompts;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type AppNotificationCategory =
+  | 'session'
+  | 'break'
+  | 'deadline'
+  | 'planning'
+  | 'habit'
+  | 'weekly'
+  | 'milestone'
+  | 'achievement'
+  | 'schedule';
+
+export interface AppNotification {
+  id: string;
+  category: AppNotificationCategory;
+  title: string;
+  body: string;
+  createdAt: number;
+  read: boolean;
+  dedupeKey?: string;
+  targetRoute?: string;
+}
+
+export type WorkspaceCategory = 'College' | 'Personal' | 'Projects' | 'Career' | 'Learning';
+
+export interface ProjectMilestone {
+  id: string;
+  title: string;
+  completed: boolean;
+  dueDate?: string;
+}
+
+export interface ProjectItem {
+  id: string;
+  name: string;
+  description?: string;
+  workspace: WorkspaceCategory;
+  color: string;
+  deadline?: string; // YYYY-MM-DD
+  priority: TaskPriority;
+  status: 'active' | 'completed' | 'archived';
+  milestones: ProjectMilestone[];
+  notes?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type SyncStatus = 'synced' | 'syncing' | 'offline' | 'error';
+
+export interface ExternalCalendarEvent {
+  id: string;
+  calendarId: string;
+  title: string;
+  startTime: number;
+  endTime: number;
+  allDay?: boolean;
+}
+
+export type TimeBlockStatus = 'scheduled' | 'completed' | 'skipped' | 'rescheduled';
+
+export interface TimeBlock {
+  id: string;
+  title: string;
+  date: string; // YYYY-MM-DD
+  startMinute: number; // minutes from midnight (0..1439)
+  durationMinutes: number;
+  tag: Tag;
+  priority: TaskPriority;
+  taskId?: string;
+  status: TimeBlockStatus;
+  recurrence?: 'none' | 'daily' | 'weekdays' | 'weekly';
+  notes?: string;
+}
+
+export interface WeeklyReview {
+  id: string;
+  weekStartDate: string; // YYYY-MM-DD (Monday)
+  savedAt: number;
+  wentWell: string;
+  distractions: string;
+  toImprove: string;
+  nextWeekGoal: string;
+  weeklyGoalMinutes: number;
+  topPriorities: string[];
+}
+
+export interface FocusRitual {
+  id: string;
+  name: string;
+  description: string;
+  focusMinutes: number;
+  shortBreakMinutes: number;
+  longBreakMinutes: number;
+  tag: Tag;
+  sensitivity: Sensitivity;
+  zenMode: boolean;
+  fullscreen: boolean;
+  ambientPresetId?: string; // 'none' or MIX_PRESETS id
+  notificationsEnabled: boolean;
+  checklist: string[];
+  defaultIntention?: string;
+  isBuiltIn?: boolean;
+  isDefault?: boolean;
+}
+
+export interface RitualCompletion {
+  id: string;
+  ritualId: string;
+  ritualName: string;
+  completedAt: number;
+  intention?: string;
 }
 
 export interface XPTransaction {

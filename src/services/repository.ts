@@ -10,6 +10,22 @@ import {
   type TaskItem,
   type XPTransaction,
   type UnlockedAchievement,
+  type InboxItem,
+  type RecurringSchedule,
+  type TaskTemplate,
+  type RecoveryEvent,
+  type TimeBlock,
+  type WeeklyReview,
+  type FocusRitual,
+  type RitualCompletion,
+  type CoachFeedback,
+  type ChallengeItem,
+  type ClaimedChallengeReward,
+  type HabitItem,
+  type HabitCheckIn,
+  type JournalEntry,
+  type AppNotification,
+  type ProjectItem,
 } from '../types';
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -45,9 +61,43 @@ export const DEFAULT_SETTINGS: Settings = {
     highContrast: false,
     fontScale: 'normal',
   },
+  accentColor: 'emerald',
+  layoutDensity: 'comfortable',
+  customCursorEnabled: true,
+  defaultTaskPriority: 'medium',
+  defaultTaskSort: 'priority',
+  defaultTaskView: 'list',
+  defaultSoundPreset: 'none',
+  defaultVolume: 60,
+  recordDistractionsOptIn: true,
 };
 
-const WATCHED_KEYS = ['session', 'settings', 'history', 'tasks', 'xp_ledger', 'unlocked_achievements'];
+const WATCHED_KEYS = [
+  'session',
+  'settings',
+  'history',
+  'tasks',
+  'xp_ledger',
+  'unlocked_achievements',
+  'favorite_quotes',
+  'inbox_items',
+  'recurring_schedules',
+  'task_templates',
+  'recovery_events',
+  'time_blocks',
+  'weekly_reviews',
+  'focus_rituals',
+  'ritual_history',
+  'custom_challenges',
+  'claimed_challenges',
+  'coach_feedback',
+  'habits',
+  'habit_checkins',
+  'journal_entries',
+  'app_notifications',
+  'shortcut_overrides',
+  'projects',
+];
 
 export interface FocusRepository {
   getSession(): Promise<Session | null>;
@@ -66,6 +116,46 @@ export interface FocusRepository {
   recordXPTransaction(tx: XPTransaction): Promise<void>;
   getUnlockedAchievements(): Promise<UnlockedAchievement[]>;
   recordUnlockedAchievement(achievementId: string): Promise<void>;
+  getFavoriteQuoteIds(): Promise<string[]>;
+  toggleFavoriteQuote(quoteId: string): Promise<string[]>;
+  getShownMilestones(): Promise<string[]>;
+  markMilestoneShown(milestoneKey: string): Promise<void>;
+  getInboxItems(): Promise<InboxItem[]>;
+  saveInboxItems(items: InboxItem[]): Promise<void>;
+  getRecurringSchedules(): Promise<RecurringSchedule[]>;
+  saveRecurringSchedules(schedules: RecurringSchedule[]): Promise<void>;
+  getTaskTemplates(): Promise<TaskTemplate[]>;
+  saveTaskTemplates(templates: TaskTemplate[]): Promise<void>;
+  getRecoveryEvents(): Promise<RecoveryEvent[]>;
+  addRecoveryEvent(event: RecoveryEvent): Promise<void>;
+  updateRecoveryEvent(event: RecoveryEvent): Promise<void>;
+  deleteRecoveryEvent(id: string): Promise<void>;
+  getTimeBlocks(): Promise<TimeBlock[]>;
+  saveTimeBlocks(blocks: TimeBlock[]): Promise<void>;
+  getWeeklyReviews(): Promise<WeeklyReview[]>;
+  saveWeeklyReview(review: WeeklyReview): Promise<void>;
+  getFocusRituals(): Promise<FocusRitual[]>;
+  saveFocusRituals(rituals: FocusRitual[]): Promise<void>;
+  getRitualHistory(): Promise<RitualCompletion[]>;
+  addRitualCompletion(entry: RitualCompletion): Promise<void>;
+  getCustomChallenges(): Promise<ChallengeItem[]>;
+  saveCustomChallenges(challenges: ChallengeItem[]): Promise<void>;
+  getClaimedChallengeRewards(): Promise<ClaimedChallengeReward[]>;
+  claimChallengeReward(reward: ClaimedChallengeReward): Promise<boolean>;
+  getCoachFeedback(): Promise<CoachFeedback[]>;
+  saveCoachFeedback(feedback: CoachFeedback): Promise<void>;
+  getHabits(): Promise<HabitItem[]>;
+  saveHabits(habits: HabitItem[]): Promise<void>;
+  getHabitCheckIns(): Promise<HabitCheckIn[]>;
+  saveHabitCheckIns(checkIns: HabitCheckIn[]): Promise<void>;
+  getJournalEntries(): Promise<JournalEntry[]>;
+  saveJournalEntries(entries: JournalEntry[]): Promise<void>;
+  getAppNotifications(): Promise<AppNotification[]>;
+  saveAppNotifications(notifications: AppNotification[]): Promise<void>;
+  getShortcutOverrides(): Promise<Record<string, string>>;
+  saveShortcutOverrides(overrides: Record<string, string>): Promise<void>;
+  getProjects(): Promise<ProjectItem[]>;
+  saveProjects(projects: ProjectItem[]): Promise<void>;
   createBackup(): Promise<BackupPayload>;
   restoreBackup(backup: unknown): Promise<{ success: boolean; error?: string; restoredCount?: number }>;
   seedSampleData(): Promise<void>;
@@ -159,6 +249,25 @@ export class LocalRepository implements FocusRepository {
     await getKV().set('tasks', []);
     await getKV().set('xp_ledger', []);
     await getKV().set('unlocked_achievements', []);
+    await getKV().set('favorite_quotes', []);
+    await getKV().set('shown_milestones', []);
+    await getKV().set('inbox_items', []);
+    await getKV().set('recurring_schedules', []);
+    await getKV().set('task_templates', []);
+    await getKV().set('recovery_events', []);
+    await getKV().set('time_blocks', []);
+    await getKV().set('weekly_reviews', []);
+    await getKV().set('focus_rituals', []);
+    await getKV().set('ritual_history', []);
+    await getKV().set('custom_challenges', []);
+    await getKV().set('claimed_challenges', []);
+    await getKV().set('coach_feedback', []);
+    await getKV().set('habits', []);
+    await getKV().set('habit_checkins', []);
+    await getKV().set('journal_entries', []);
+    await getKV().set('app_notifications', []);
+    await getKV().set('shortcut_overrides', {});
+    await getKV().set('projects', []);
     await getKV().set('settings', { ...DEFAULT_SETTINGS });
   }
 
@@ -191,6 +300,189 @@ export class LocalRepository implements FocusRepository {
     if (list.some((u) => u.id === achievementId)) return;
     list.push({ id: achievementId, unlockedAt: Date.now() });
     await getKV().set('unlocked_achievements', list);
+  }
+
+  async getFavoriteQuoteIds(): Promise<string[]> {
+    return (await getKV().get<string[]>('favorite_quotes')) ?? [];
+  }
+
+  async toggleFavoriteQuote(quoteId: string): Promise<string[]> {
+    const current = await this.getFavoriteQuoteIds();
+    const exists = current.includes(quoteId);
+    const next = exists ? current.filter((id) => id !== quoteId) : [quoteId, ...current];
+    await getKV().set('favorite_quotes', next);
+    return next;
+  }
+
+  async getShownMilestones(): Promise<string[]> {
+    return (await getKV().get<string[]>('shown_milestones')) ?? [];
+  }
+
+  async markMilestoneShown(milestoneKey: string): Promise<void> {
+    const current = await this.getShownMilestones();
+    if (current.includes(milestoneKey)) return;
+    await getKV().set('shown_milestones', [...current, milestoneKey].slice(-200));
+  }
+
+  async getInboxItems(): Promise<InboxItem[]> {
+    return (await getKV().get<InboxItem[]>('inbox_items')) ?? [];
+  }
+
+  async saveInboxItems(items: InboxItem[]): Promise<void> {
+    await getKV().set('inbox_items', items);
+  }
+
+  async getRecurringSchedules(): Promise<RecurringSchedule[]> {
+    return (await getKV().get<RecurringSchedule[]>('recurring_schedules')) ?? [];
+  }
+
+  async saveRecurringSchedules(schedules: RecurringSchedule[]): Promise<void> {
+    await getKV().set('recurring_schedules', schedules);
+  }
+
+  async getTaskTemplates(): Promise<TaskTemplate[]> {
+    return (await getKV().get<TaskTemplate[]>('task_templates')) ?? [];
+  }
+
+  async saveTaskTemplates(templates: TaskTemplate[]): Promise<void> {
+    await getKV().set('task_templates', templates);
+  }
+
+  async getRecoveryEvents(): Promise<RecoveryEvent[]> {
+    return (await getKV().get<RecoveryEvent[]>('recovery_events')) ?? [];
+  }
+
+  async addRecoveryEvent(event: RecoveryEvent): Promise<void> {
+    const list = await this.getRecoveryEvents();
+    await getKV().set('recovery_events', [event, ...list].slice(0, 500));
+  }
+
+  async updateRecoveryEvent(event: RecoveryEvent): Promise<void> {
+    const list = await this.getRecoveryEvents();
+    await getKV().set(
+      'recovery_events',
+      list.map((e) => (e.id === event.id ? event : e)),
+    );
+  }
+
+  async deleteRecoveryEvent(id: string): Promise<void> {
+    const list = await this.getRecoveryEvents();
+    await getKV().set(
+      'recovery_events',
+      list.filter((e) => e.id !== id),
+    );
+  }
+
+  async getTimeBlocks(): Promise<TimeBlock[]> {
+    return (await getKV().get<TimeBlock[]>('time_blocks')) ?? [];
+  }
+
+  async saveTimeBlocks(blocks: TimeBlock[]): Promise<void> {
+    await getKV().set('time_blocks', blocks);
+  }
+
+  async getWeeklyReviews(): Promise<WeeklyReview[]> {
+    return (await getKV().get<WeeklyReview[]>('weekly_reviews')) ?? [];
+  }
+
+  async saveWeeklyReview(review: WeeklyReview): Promise<void> {
+    const list = await this.getWeeklyReviews();
+    const filtered = list.filter((r) => r.weekStartDate !== review.weekStartDate);
+    await getKV().set('weekly_reviews', [review, ...filtered].slice(0, 100));
+  }
+
+  async getFocusRituals(): Promise<FocusRitual[]> {
+    return (await getKV().get<FocusRitual[]>('focus_rituals')) ?? [];
+  }
+
+  async saveFocusRituals(rituals: FocusRitual[]): Promise<void> {
+    await getKV().set('focus_rituals', rituals);
+  }
+
+  async getRitualHistory(): Promise<RitualCompletion[]> {
+    return (await getKV().get<RitualCompletion[]>('ritual_history')) ?? [];
+  }
+
+  async addRitualCompletion(entry: RitualCompletion): Promise<void> {
+    const list = await this.getRitualHistory();
+    await getKV().set('ritual_history', [entry, ...list].slice(0, 300));
+  }
+
+  async getCustomChallenges(): Promise<ChallengeItem[]> {
+    return (await getKV().get<ChallengeItem[]>('custom_challenges')) ?? [];
+  }
+
+  async saveCustomChallenges(challenges: ChallengeItem[]): Promise<void> {
+    await getKV().set('custom_challenges', challenges);
+  }
+
+  async getClaimedChallengeRewards(): Promise<ClaimedChallengeReward[]> {
+    return (await getKV().get<ClaimedChallengeReward[]>('claimed_challenges')) ?? [];
+  }
+
+  async claimChallengeReward(reward: ClaimedChallengeReward): Promise<boolean> {
+    const list = await this.getClaimedChallengeRewards();
+    if (list.some((r) => r.claimKey === reward.claimKey)) return false;
+    await getKV().set('claimed_challenges', [reward, ...list].slice(0, 500));
+    return true;
+  }
+
+  async getCoachFeedback(): Promise<CoachFeedback[]> {
+    return (await getKV().get<CoachFeedback[]>('coach_feedback')) ?? [];
+  }
+
+  async saveCoachFeedback(feedback: CoachFeedback): Promise<void> {
+    const list = await this.getCoachFeedback();
+    const filtered = list.filter((f) => f.recommendationId !== feedback.recommendationId);
+    await getKV().set('coach_feedback', [feedback, ...filtered].slice(0, 200));
+  }
+
+  async getHabits(): Promise<HabitItem[]> {
+    return (await getKV().get<HabitItem[]>('habits')) ?? [];
+  }
+
+  async saveHabits(habits: HabitItem[]): Promise<void> {
+    await getKV().set('habits', habits);
+  }
+
+  async getHabitCheckIns(): Promise<HabitCheckIn[]> {
+    return (await getKV().get<HabitCheckIn[]>('habit_checkins')) ?? [];
+  }
+
+  async saveHabitCheckIns(checkIns: HabitCheckIn[]): Promise<void> {
+    await getKV().set('habit_checkins', checkIns);
+  }
+
+  async getJournalEntries(): Promise<JournalEntry[]> {
+    return (await getKV().get<JournalEntry[]>('journal_entries')) ?? [];
+  }
+
+  async saveJournalEntries(entries: JournalEntry[]): Promise<void> {
+    await getKV().set('journal_entries', entries);
+  }
+
+  async getAppNotifications(): Promise<AppNotification[]> {
+    return (await getKV().get<AppNotification[]>('app_notifications')) ?? [];
+  }
+
+  async saveAppNotifications(notifications: AppNotification[]): Promise<void> {
+    await getKV().set('app_notifications', notifications.slice(0, 200));
+  }
+
+  async getShortcutOverrides(): Promise<Record<string, string>> {
+    return (await getKV().get<Record<string, string>>('shortcut_overrides')) ?? {};
+  }
+
+  async saveShortcutOverrides(overrides: Record<string, string>): Promise<void> {
+    await getKV().set('shortcut_overrides', overrides);
+  }
+
+  async getProjects(): Promise<ProjectItem[]> {
+    return (await getKV().get<ProjectItem[]>('projects')) ?? [];
+  }
+
+  async saveProjects(projects: ProjectItem[]): Promise<void> {
+    await getKV().set('projects', projects);
   }
 
   async createBackup(): Promise<BackupPayload> {

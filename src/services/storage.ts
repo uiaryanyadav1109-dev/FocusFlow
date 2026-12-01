@@ -93,8 +93,8 @@ export class IndexedDBKV implements KV {
         req.onerror = () => reject(req.error);
       });
       this.emit([key]);
-    } catch {
-      /* fallback to local storage or memory if IDB transaction fails */
+    } catch (err) {
+      recordStorageFailure(key, err);
     }
   }
 
@@ -163,14 +163,20 @@ class WebKV implements KV {
     if (raw == null) return undefined;
     try {
       return JSON.parse(raw) as T;
-    } catch {
+    } catch (err) {
+      recordCorruptedKey(key, err);
       return undefined;
     }
   }
   async set<T>(key: string, value: T) {
     if (typeof localStorage === 'undefined') return;
-    localStorage.setItem(PREFIX + key, JSON.stringify(value));
-    this.emit([key]);
+    try {
+      localStorage.setItem(PREFIX + key, JSON.stringify(value));
+      this.emit([key]);
+    } catch (err) {
+      recordStorageFailure(key, err);
+      throw err;
+    }
   }
   async remove(key: string) {
     if (typeof localStorage === 'undefined') return;
@@ -230,4 +236,109 @@ export function getKV(): KV {
 
 export function setKV(next: KV) {
   kv = next;
+}
+
+export interface StorageHealthStatus {
+  quotaExceeded: boolean;
+  corruptedKeys: string[];
+  lastError: string | null;
+}
+
+const storageHealth: StorageHealthStatus = {
+  quotaExceeded: false,
+  corruptedKeys: [],
+  lastError: null,
+};
+
+const healthListeners = new Set<(status: StorageHealthStatus) => void>();
+
+function notifyStorageHealth() {
+  const snapshot: StorageHealthStatus = {
+    quotaExceeded: storageHealth.quotaExceeded,
+    corruptedKeys: [...storageHealth.corruptedKeys],
+    lastError: storageHealth.lastError,
+  };
+  healthListeners.forEach((cb) => cb(snapshot));
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('focusflow:storage-health', { detail: snapshot }));
+  }
+}
+
+export function isQuotaExceededError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const e = err as { name?: string; code?: number; message?: string };
+  return (
+    e.name === 'QuotaExceededError' ||
+    e.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+    e.code === 22 ||
+    e.code === 1014 ||
+    (typeof e.message === 'string' && e.message.toLowerCase().includes('quota'))
+  );
+}
+
+export function recordStorageFailure(key: string, err: unknown) {
+  if (isQuotaExceededError(err)) {
+    storageHealth.quotaExceeded = true;
+    storageHealth.lastError = `Storage quota exceeded while saving "${key}".`;
+  } else {
+    storageHealth.lastError =
+      err instanceof Error ? err.message : `Failed to persist "${key}".`;
+  }
+  notifyStorageHealth();
+}
+
+export function recordCorruptedKey(key: string, err?: unknown) {
+  if (!storageHealth.corruptedKeys.includes(key)) {
+    storageHealth.corruptedKeys.push(key);
+  }
+  storageHealth.lastError =
+    err instanceof Error
+      ? `Recovered from corrupted data in "${key}": ${err.message}`
+      : `Recovered from corrupted data in "${key}".`;
+  notifyStorageHealth();
+}
+
+export function clearStorageHealthIssue(key?: string) {
+  if (key) {
+    storageHealth.corruptedKeys = storageHealth.corruptedKeys.filter((k) => k !== key);
+  } else {
+    storageHealth.quotaExceeded = false;
+    storageHealth.corruptedKeys = [];
+    storageHealth.lastError = null;
+  }
+  notifyStorageHealth();
+}
+
+export function getStorageHealth(): StorageHealthStatus {
+  return {
+    quotaExceeded: storageHealth.quotaExceeded,
+    corruptedKeys: [...storageHealth.corruptedKeys],
+    lastError: storageHealth.lastError,
+  };
+}
+
+export function subscribeStorageHealth(cb: (status: StorageHealthStatus) => void): () => void {
+  healthListeners.add(cb);
+  return () => healthListeners.delete(cb);
+}
+
+export function safeJsonParse<T>(raw: string | null | undefined, fallback: T, keyLabel = 'json'): T {
+  if (!raw) return fallback;
+  try {
+    return JSON.parse(raw) as T;
+  } catch (err) {
+    recordCorruptedKey(keyLabel, err);
+    return fallback;
+  }
+}
+
+export function safeStorageSetItem(key: string, value: string): boolean {
+  if (typeof localStorage === 'undefined') return false;
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch (err) {
+    recordStorageFailure(key, err);
+    return false;
+  }
 }

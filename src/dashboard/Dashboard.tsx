@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { lazy, Suspense, useState, useEffect } from 'react';
 import {
   Flame,
   Zap,
@@ -26,42 +26,112 @@ import {
   Plus,
   ExternalLink,
   TrendingUp,
+  Inbox,
+  Bot,
+  ShieldAlert,
+  BookOpen,
+  Keyboard,
+  WifiOff,
+  Download,
+  Search,
+  FolderKanban,
+  HelpCircle,
 } from 'lucide-react';
 import { useFocus } from '../hooks';
+import { RouteErrorBoundary } from '../components/ErrorBoundary';
 import { ActiveSession } from '../components/ActiveSession';
 import { SessionSetup } from '../components/SessionSetup';
-import { Rules } from '../components/Rules';
-import { Analytics } from '../components/Analytics';
-import { AmbientPlayer } from '../components/AmbientPlayer';
-import { GamificationWidget } from '../components/GamificationWidget';
-import { SessionHistory } from '../components/SessionHistory';
-import { SettingsView } from '../components/SettingsView';
-import { FocusPlanning } from '../components/FocusPlanning';
-import { FocusProfiles } from '../components/FocusProfiles';
-import { FocusConsistencyMap } from '../components/FocusConsistencyMap';
-import { FocusTimeline } from '../components/FocusTimeline';
-import { WeeklyReport } from '../components/WeeklyReport';
-import { TaskManager } from '../components/Tasks';
 import { DashboardHeroTimer } from '../components/DashboardHeroTimer';
 import { WeeklyActivityChart } from '../components/WeeklyActivityChart';
 import { FocusEnvironmentCard } from '../components/FocusEnvironmentCard';
 import { DashboardTodayTasks } from '../components/DashboardTodayTasks';
+import { DashboardMotivationCard } from '../components/DashboardMotivationCard';
+import { HabitDashboardWidget } from '../components/HabitTracker';
+import { QuickCaptureModal } from '../components/QuickCaptureModal';
+import { ShortcutsModal } from '../components/ShortcutsModal';
+import { NotificationCenter } from '../components/NotificationCenter';
+import { GlobalSearchModal } from '../components/GlobalSearchModal';
 import { BrandLogo } from '../components/BrandLogo';
 import { SplashLoader } from '../components/SplashLoader';
+
+// Lazy-loaded heavy route components for faster initial dashboard load
+const Rules = lazy(() => import('../components/Rules').then((m) => ({ default: m.Rules })));
+const Analytics = lazy(() => import('../components/Analytics').then((m) => ({ default: m.Analytics })));
+const AmbientPlayer = lazy(() => import('../components/AmbientPlayer').then((m) => ({ default: m.AmbientPlayer })));
+const GamificationWidget = lazy(() => import('../components/GamificationWidget').then((m) => ({ default: m.GamificationWidget })));
+const SessionHistory = lazy(() => import('../components/SessionHistory').then((m) => ({ default: m.SessionHistory })));
+const SettingsView = lazy(() => import('../components/SettingsView').then((m) => ({ default: m.SettingsView })));
+const FocusPlanning = lazy(() => import('../components/FocusPlanning').then((m) => ({ default: m.FocusPlanning })));
+const FocusProfiles = lazy(() => import('../components/FocusProfiles').then((m) => ({ default: m.FocusProfiles })));
+const FocusConsistencyMap = lazy(() => import('../components/FocusConsistencyMap').then((m) => ({ default: m.FocusConsistencyMap })));
+const FocusTimeline = lazy(() => import('../components/FocusTimeline').then((m) => ({ default: m.FocusTimeline })));
+const WeeklyReport = lazy(() => import('../components/WeeklyReport').then((m) => ({ default: m.WeeklyReport })));
+const TaskManager = lazy(() => import('../components/Tasks').then((m) => ({ default: m.TaskManager })));
+const QuickCaptureInbox = lazy(() => import('../components/QuickCaptureInbox').then((m) => ({ default: m.QuickCaptureInbox })));
+const TimeBlockingCalendar = lazy(() => import('../components/TimeBlockingCalendar').then((m) => ({ default: m.TimeBlockingCalendar })));
+const FocusRituals = lazy(() => import('../components/FocusRituals').then((m) => ({ default: m.FocusRituals })));
+const DistractionAnalytics = lazy(() => import('../components/DistractionAnalytics').then((m) => ({ default: m.DistractionAnalytics })));
+const ProductivityCoach = lazy(() => import('../components/ProductivityCoach').then((m) => ({ default: m.ProductivityCoach })));
+const HabitTracker = lazy(() => import('../components/HabitTracker').then((m) => ({ default: m.HabitTracker })));
+const FocusJournal = lazy(() => import('../components/FocusJournal').then((m) => ({ default: m.FocusJournal })));
+const ProjectsManager = lazy(() => import('../components/ProjectsManager').then((m) => ({ default: m.ProjectsManager })));
+const HelpCenterPortal = lazy(() => import('../components/HelpCenterPortal').then((m) => ({ default: m.HelpCenterPortal })));
 import { Badge, Button, Card, Label, cx } from '../components/ui';
 import { startOfDay, summarize, generateInsights } from '../shared/analytics';
 import { calculateStreak, calculateLevel, checkAchievements } from '../shared/gamification';
+import {
+  evaluateMilestones,
+  getDailyEncouragement,
+  getTaskCompletionMessage,
+  type MilestoneEvent,
+} from '../shared/motivation';
+import { getLocalDateStr } from '../shared/planner';
+import { generateDueOccurrences } from '../shared/recurrence';
+import { toggleHabitCheckIn } from '../shared/habits';
+import {
+  getEffectiveShortcuts,
+  isEditableTarget,
+  normalizeKeyboardEvent,
+} from '../shared/shortcuts';
+import { generateDueReminders } from '../shared/notifications';
 import { dur } from '../shared/time';
 import { send } from '../shared/client';
 import { repo } from '../shared/repository';
 import { authService } from '../services/supabase';
 import { applyTheme, getInitialTheme, type ThemeMode } from '../utils/theme';
-import type { TaskItem } from '../types';
+import type {
+  ChallengeItem,
+  ClaimedChallengeReward,
+  CoachFeedback,
+  FocusRitual,
+  HabitCheckIn,
+  HabitItem,
+  InboxItem,
+  JournalEntry,
+  RecoveryEvent,
+  RecurringSchedule,
+  RitualCompletion,
+  TaskItem,
+  TaskTemplate,
+  TimeBlock,
+  WeeklyReview,
+  AppNotification,
+  ProjectItem,
+} from '../types';
 
 type RouteId =
   | 'overview'
   | 'session'
   | 'tasks'
+  | 'inbox'
+  | 'calendar'
+  | 'rituals'
+  | 'habits'
+  | 'journal'
+  | 'projects'
+  | 'distractions'
+  | 'coach'
+  | 'help'
   | 'analytics'
   | 'history'
   | 'achievements'
@@ -83,20 +153,39 @@ const PRIMARY_NAV: NavItem[] = [
   { id: 'overview', label: 'Dashboard', icon: Activity },
   { id: 'session', label: 'Focus', icon: Clock },
   { id: 'tasks', label: 'Tasks', icon: CheckSquare },
+  { id: 'inbox', label: 'Inbox', icon: Inbox },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
-  { id: 'history', label: 'History', icon: History },
 ];
 
 const SECONDARY_NAV: NavItem[] = [
+  { id: 'planning', label: 'Daily Planning', icon: Calendar },
+  { id: 'calendar', label: 'Time Blocking', icon: Calendar },
+  { id: 'rituals', label: 'Focus Rituals', icon: Flame },
+  { id: 'habits', label: 'Habits', icon: CheckCircle2 },
+  { id: 'journal', label: 'Focus Journal', icon: BookOpen },
+  { id: 'projects', label: 'Projects', icon: FolderKanban },
+  { id: 'distractions', label: 'Distractions', icon: ShieldAlert },
+  { id: 'coach', label: 'AI Coach', icon: Bot },
+  { id: 'history', label: 'History', icon: History },
   { id: 'achievements', label: 'Achievements', icon: Award },
   { id: 'audio', label: 'Soundscapes', icon: Headphones },
   { id: 'rules', label: 'Website Blocker', icon: Shield },
-  { id: 'planning', label: 'Daily Planning', icon: Calendar },
   { id: 'profiles', label: 'Focus Profiles', icon: Layers },
   { id: 'timeline', label: 'Day Timeline', icon: TrendingUp },
   { id: 'weekly', label: 'Weekly Report', icon: Sparkles },
+  { id: 'help', label: 'Help & Support', icon: HelpCircle },
   { id: 'settings', label: 'Settings', icon: Sliders },
 ];
+
+const ALL_NAV: NavItem[] = [...PRIMARY_NAV, ...SECONDARY_NAV];
+const VALID_ROUTE_IDS = new Set<RouteId>(ALL_NAV.map((n) => n.id));
+
+function getRouteFromHash(): RouteId {
+  if (typeof window === 'undefined') return 'overview';
+  const match = window.location.hash.match(/^#app\/([a-z-]+)$/i);
+  const candidate = match?.[1] as RouteId | undefined;
+  return candidate && VALID_ROUTE_IDS.has(candidate) ? candidate : 'overview';
+}
 
 interface DashboardProps {
   onReturnToLanding?: () => void;
@@ -104,11 +193,73 @@ interface DashboardProps {
 
 export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
   const state = useFocus();
-  const [route, setRoute] = useState<RouteId>('overview');
+  const [route, setRoute] = useState<RouteId>(() => getRouteFromHash());
+
+  const activeRouteLabel = ALL_NAV.find((n) => n.id === route)?.label ?? 'Dashboard';
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.title = `FocusFlow — ${activeRouteLabel}`;
+    }
+    if (typeof window !== 'undefined') {
+      const targetHash = `#app/${route}`;
+      if (window.location.hash !== targetHash) {
+        window.history.pushState(null, '', targetHash);
+      }
+    }
+  }, [route, activeRouteLabel]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncFromHash = () => {
+      const next = getRouteFromHash();
+      setRoute((prev) => (prev === next ? prev : next));
+    };
+    window.addEventListener('hashchange', syncFromHash);
+    window.addEventListener('popstate', syncFromHash);
+    return () => {
+      window.removeEventListener('hashchange', syncFromHash);
+      window.removeEventListener('popstate', syncFromHash);
+    };
+  }, []);
   const [dashboardTasks, setDashboardTasks] = useState<TaskItem[]>([]);
   const [theme, setTheme] = useState<ThemeMode>(() => getInitialTheme());
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [milestoneBanner, setMilestoneBanner] = useState<MilestoneEvent | null>(null);
+  const [quickCaptureOpen, setQuickCaptureOpen] = useState(false);
+  const [inboxItems, setInboxItems] = useState<InboxItem[]>([]);
+  const [recurringSchedules, setRecurringSchedules] = useState<RecurringSchedule[]>([]);
+  const [customTemplates, setCustomTemplates] = useState<TaskTemplate[]>([]);
+  const [recoveryEvents, setRecoveryEvents] = useState<RecoveryEvent[]>([]);
+  const [timeBlocks, setTimeBlocks] = useState<TimeBlock[]>([]);
+  const [weeklyReviews, setWeeklyReviews] = useState<WeeklyReview[]>([]);
+  const [customRituals, setCustomRituals] = useState<FocusRitual[]>([]);
+  const [ritualHistory, setRitualHistory] = useState<RitualCompletion[]>([]);
+  const [customChallenges, setCustomChallenges] = useState<ChallengeItem[]>([]);
+  const [claimedRewards, setClaimedRewards] = useState<ClaimedChallengeReward[]>([]);
+  const [coachFeedback, setCoachFeedback] = useState<CoachFeedback[]>([]);
+  const [habits, setHabits] = useState<HabitItem[]>([]);
+  const [habitCheckIns, setHabitCheckIns] = useState<HabitCheckIn[]>([]);
+  const [journalEntries, setJournalEntries] = useState<JournalEntry[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [shortcutOverrides, setShortcutOverrides] = useState<Record<string, string>>({});
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [projects, setProjects] = useState<ProjectItem[]>([]);
+  const [favoriteQuoteIds, setFavoriteQuoteIds] = useState<string[]>([]);
+  const [isOffline, setIsOffline] = useState(() =>
+    typeof navigator !== 'undefined' ? !navigator.onLine : false,
+  );
+  const [swWaiting, setSwWaiting] = useState<ServiceWorker | null>(null);
+  const [installPromptEvent, setInstallPromptEvent] = useState<Event | null>(null);
+  const [defaultRitualId, setDefaultRitualId] = useState<string | undefined>(() => {
+    try {
+      return localStorage.getItem('focusflow_default_ritual') || undefined;
+    } catch {
+      return undefined;
+    }
+  });
 
   useEffect(() => {
     applyTheme(theme);
@@ -125,13 +276,242 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
 
   useEffect(() => {
     let alive = true;
-    void repo.getTasks().then((t) => {
-      if (alive) setDashboardTasks(t);
-    });
+    const loadWorkspaceExtras = async () => {
+      const [
+        t,
+        inbox,
+        schedules,
+        templates,
+        recov,
+        blocks,
+        reviews,
+        rituals,
+        rHist,
+        cChal,
+        cClaim,
+        cFb,
+        hab,
+        hCheck,
+        jEnt,
+        notifs,
+        scOver,
+        projs,
+        favQ,
+      ] = await Promise.all([
+        repo.getTasks(),
+        repo.getInboxItems(),
+        repo.getRecurringSchedules(),
+        repo.getTaskTemplates(),
+        repo.getRecoveryEvents(),
+        repo.getTimeBlocks(),
+        repo.getWeeklyReviews(),
+        repo.getFocusRituals(),
+        repo.getRitualHistory(),
+        repo.getCustomChallenges(),
+        repo.getClaimedChallengeRewards(),
+        repo.getCoachFeedback(),
+        repo.getHabits(),
+        repo.getHabitCheckIns(),
+        repo.getJournalEntries(),
+        repo.getAppNotifications(),
+        repo.getShortcutOverrides(),
+        repo.getProjects(),
+        repo.getFavoriteQuoteIds(),
+      ]);
+      if (!alive) return;
+
+      const todayStr = getLocalDateStr();
+      const { newTasks, updatedSchedules } = generateDueOccurrences(schedules, t, todayStr);
+      if (newTasks.length > 0) {
+        const merged = [...newTasks, ...t];
+        setDashboardTasks(merged);
+        setRecurringSchedules(updatedSchedules);
+        void repo.saveTasks(merged);
+        void repo.saveRecurringSchedules(updatedSchedules);
+      } else {
+        setDashboardTasks(t);
+        setRecurringSchedules(schedules);
+      }
+      setInboxItems(inbox);
+      setCustomTemplates(templates);
+      setRecoveryEvents(recov);
+      setTimeBlocks(blocks);
+      setWeeklyReviews(reviews);
+      setCustomRituals(rituals);
+      setRitualHistory(rHist);
+      setCustomChallenges(cChal);
+      setClaimedRewards(cClaim);
+      setCoachFeedback(cFb);
+      setHabits(hab);
+      setHabitCheckIns(hCheck);
+      setJournalEntries(jEnt);
+      setShortcutOverrides(scOver);
+      setProjects(projs);
+      setFavoriteQuoteIds(favQ);
+
+      const prefs = state?.settings.notificationPreferences;
+      if (prefs) {
+        const updatedNotifs = generateDueReminders(notifs, t, hab, prefs);
+        setNotifications(updatedNotifs);
+        if (updatedNotifs.length !== notifs.length) {
+          void repo.saveAppNotifications(updatedNotifs);
+        }
+      } else {
+        setNotifications(notifs);
+      }
+    };
+    void loadWorkspaceExtras();
     return () => {
       alive = false;
     };
   }, [state?.session]);
+
+  // Centralized Keyboard Shortcut Manager (respects text inputs, modals & browser shortcuts)
+  useEffect(() => {
+    const effective = getEffectiveShortcuts(shortcutOverrides);
+    const onKeyDown = (e: KeyboardEvent) => {
+      const combo = normalizeKeyboardEvent(e);
+      if (!combo) return;
+
+      // Always allow Ctrl+Shift+Space for Quick Capture
+      const quickCapCombo =
+        effective.find((s) => s.id === 'quick-capture')?.combo || 'ctrl+shift+space';
+      if (combo === quickCapCombo) {
+        e.preventDefault();
+        setQuickCaptureOpen((v) => !v);
+        return;
+      }
+
+      // Always allow Ctrl+K for Global Search
+      if (combo === 'ctrl+k') {
+        e.preventDefault();
+        setSearchOpen((v) => !v);
+        return;
+      }
+
+      if (isEditableTarget(e.target) || quickCaptureOpen || shortcutsOpen || searchOpen) return;
+
+      const match = effective.find((s) => s.combo === combo);
+      if (!match) return;
+
+      e.preventDefault();
+      switch (match.id) {
+        case 'shortcuts-help':
+          setShortcutsOpen(true);
+          break;
+        case 'nav-dashboard':
+          setRoute('overview');
+          break;
+        case 'nav-planner':
+          setRoute('planning');
+          break;
+        case 'nav-analytics':
+          setRoute('analytics');
+          break;
+        case 'nav-habits':
+          setRoute('habits');
+          break;
+        case 'nav-journal':
+          setRoute('journal');
+          break;
+        case 'nav-settings':
+          setRoute('settings');
+          break;
+        case 'add-task':
+          setRoute('tasks');
+          break;
+        case 'open-search':
+          setSearchOpen(true);
+          break;
+        case 'toggle-zen':
+          setRoute('session');
+          break;
+        case 'toggle-focus':
+          if (state?.session) {
+            void send({ type: state.session.status === 'active' ? 'PAUSE' : 'RESUME' });
+          } else {
+            handleQuickStart(
+              state?.settings.defaultFocusDuration || 25,
+              'Deep Work',
+              'Deep Focus Session',
+            );
+          }
+          break;
+        case 'complete-session':
+          if (state?.session) void send({ type: 'COMPLETE' });
+          break;
+        case 'recovery-mode':
+          setRoute('session');
+          break;
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [shortcutOverrides, quickCaptureOpen, shortcutsOpen, state?.session, state?.settings]);
+
+  // PWA offline, install prompt, and safe service worker update flow
+  useEffect(() => {
+    const onOnline = () => setIsOffline(false);
+    const onOffline = () => setIsOffline(true);
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPromptEvent(e);
+    };
+
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+
+    if ('serviceWorker' in navigator && import.meta.env.PROD) {
+      navigator.serviceWorker
+        .register('/sw.js')
+        .then((reg) => {
+          if (reg.waiting) setSwWaiting(reg.waiting);
+          reg.addEventListener('updatefound', () => {
+            const installing = reg.installing;
+            if (!installing) return;
+            installing.addEventListener('statechange', () => {
+              if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+                setSwWaiting(installing);
+              }
+            });
+          });
+        })
+        .catch(() => {
+          /* ignore SW registration errors in extension/dev */
+        });
+    }
+
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!state) return;
+    let alive = true;
+    const candidates = evaluateMilestones({
+      session: state.session,
+      history: state.history,
+      tasks: dashboardTasks,
+      dailyGoalMinutes: state.settings.dailyGoalMinutes || 120,
+    });
+    if (candidates.length === 0) return;
+
+    void repo.getShownMilestones().then(async (shown) => {
+      if (!alive) return;
+      const unseen = candidates.find((c) => !shown.includes(c.key));
+      if (unseen) {
+        await repo.markMilestoneShown(unseen.key);
+        if (alive) setMilestoneBanner(unseen);
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [state?.history.length, dashboardTasks, state?.settings.dailyGoalMinutes]);
 
   if (!state) return <SplashLoader />;
   const { session, history, settings } = state;
@@ -149,6 +529,13 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
   const goalMinutes = settings.dailyGoalMinutes || 120;
   const todayMinutes = Math.round(todaySummary.focusedMs / 60_000);
   const goalProgressPct = Math.min(100, Math.round((todayMinutes / goalMinutes) * 100));
+  const dailyEncouragement = getDailyEncouragement({
+    now,
+    session,
+    history,
+    tasks: dashboardTasks,
+    dailyGoalMinutes: goalMinutes,
+  });
 
   const tasksCompletedCount = dashboardTasks.filter((t) => t.completed).length;
   const pendingTasks = dashboardTasks.filter((t) => !t.completed);
@@ -235,7 +622,7 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
   };
 
   return (
-    <div className="relative min-h-screen bg-canvas font-sans text-ink-100 pb-20 lg:pb-0">
+    <div className="relative min-h-screen overflow-x-hidden bg-canvas font-sans text-ink-100 pb-20 lg:pb-0">
       {/* Subtle Ambient Corner Wash */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
         <div className="absolute -top-48 -left-48 h-[520px] w-[520px] rounded-full bg-brand-emerald/8 blur-[150px]" />
@@ -452,6 +839,44 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                aria-label="Global Search (Ctrl+K)"
+                title="Global Search (Ctrl+K)"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--foreground-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--foreground)]"
+              >
+                <Search size={14} /> <span className="hidden sm:inline">Search</span>
+              </button>
+              <NotificationCenter
+                notifications={notifications}
+                preferences={settings.notificationPreferences}
+                onUpdateNotifications={(next) => {
+                  setNotifications(next);
+                  void repo.saveAppNotifications(next);
+                }}
+                onUpdatePreferences={(nextPrefs) => {
+                  void repo.saveSettings({ ...settings, notificationPreferences: nextPrefs });
+                }}
+                onNavigate={(r) => handleNavigate(r as RouteId)}
+              />
+              <button
+                type="button"
+                onClick={() => setShortcutsOpen(true)}
+                aria-label="Keyboard Shortcuts (?)"
+                title="Keyboard Shortcuts (?)"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--foreground)]"
+              >
+                <Keyboard size={15} />
+              </button>
+              <Button
+                variant="subtle"
+                onClick={() => setQuickCaptureOpen(true)}
+                title="Quick Capture (Ctrl+Shift+Space)"
+                className="text-xs px-3.5 py-2"
+              >
+                <Zap size={14} className="text-[var(--primary)]" /> Quick Capture
+              </Button>
               <Button
                 variant="subtle"
                 onClick={() => handleNavigate('tasks')}
@@ -480,9 +905,83 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
             </div>
           </header>
 
+          {/* PWA Offline / Update / Install Status */}
+          {(isOffline || swWaiting || installPromptEvent) && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-xs">
+              <div className="flex items-center gap-2">
+                {isOffline && (
+                  <span className="inline-flex items-center gap-1.5 text-amber-400">
+                    <WifiOff size={13} /> Offline Mode — Timer, Tasks, Habits &amp; Journal continue locally.
+                  </span>
+                )}
+                {swWaiting && (
+                  <span className="text-[var(--primary)] font-medium">
+                    A new version of FocusFlow is ready.
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                {installPromptEvent && (
+                  <Button
+                    variant="subtle"
+                    onClick={async () => {
+                      const promptEv = installPromptEvent as unknown as { prompt: () => Promise<void> };
+                      await promptEv.prompt();
+                      setInstallPromptEvent(null);
+                    }}
+                    className="px-3 py-1 text-[11px]"
+                  >
+                    <Download size={12} /> Install App
+                  </Button>
+                )}
+                {swWaiting && (
+                  <Button
+                    variant="primary"
+                    onClick={() => {
+                      swWaiting.postMessage({ type: 'SKIP_WAITING' });
+                      window.location.reload();
+                    }}
+                    className="px-3 py-1 text-[11px]"
+                  >
+                    Update Now
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* ROUTE: OVERVIEW */}
           {route === 'overview' && (
             <div className="space-y-6 animate-page-enter">
+              {milestoneBanner && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="flex items-center justify-between gap-4 rounded-2xl border border-[var(--border-hover)] bg-[var(--accent-soft)] px-4 py-3 text-xs animate-fade-in motion-reduce:animate-none"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <Sparkles size={15} className="shrink-0 text-[var(--primary)]" />
+                    <div className="min-w-0">
+                      <span className="font-semibold text-[var(--foreground)]">
+                        {milestoneBanner.title}
+                      </span>
+                      <span className="text-[var(--foreground-secondary)]">
+                        {' '}
+                        &mdash; {milestoneBanner.message}
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Dismiss milestone message"
+                    onClick={() => setMilestoneBanner(null)}
+                    className="shrink-0 rounded-lg p-1 text-[var(--foreground-secondary)] hover:bg-[var(--hover-surface)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              )}
+
               {/* 1. Hero Focus Section */}
               <DashboardHeroTimer
                 session={session}
@@ -596,12 +1095,36 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                 </Card>
               </section>
 
+              {/* 2b. Daily Motivation, Quote of the Day & Progress Context */}
+              <DashboardMotivationCard encouragement={dailyEncouragement} />
+
+              {/* 2c. Compact Habit Completion Widget */}
+              <HabitDashboardWidget
+                habits={habits}
+                checkIns={habitCheckIns}
+                onToggleHabit={(habitId) => {
+                  const { nextCheckIns } = toggleHabitCheckIn(habitCheckIns, habitId);
+                  setHabitCheckIns(nextCheckIns);
+                  void repo.saveHabitCheckIns(nextCheckIns);
+                }}
+                onOpenHabits={() => setRoute('habits')}
+              />
+
               {/* 3. Today's Tasks + Focus Environment Split */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className="lg:col-span-2">
                   <DashboardTodayTasks
                     tasks={dashboardTasks}
                     onUpdateTasks={(updated) => {
+                      const prevDone = dashboardTasks.filter((t) => t.completed).length;
+                      const nextDone = updated.filter((t) => t.completed).length;
+                      if (nextDone > prevDone) {
+                        setMilestoneBanner({
+                          key: `task-step-${nextDone}`,
+                          title: 'Task Completed',
+                          message: getTaskCompletionMessage(nextDone),
+                        });
+                      }
                       setDashboardTasks(updated);
                       void repo.saveTasks(updated);
                     }}
@@ -773,6 +1296,11 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
           )}
 
           {/* ROUTE: FOCUS */}
+          <RouteErrorBoundary
+            routeName={activeRouteLabel}
+            onReturnToDashboard={() => setRoute('overview')}
+          >
+          <Suspense fallback={<div className="py-12 text-center text-xs text-[var(--muted)]">Loading view...</div>}>
           {route === 'session' && (
             <div className="animate-page-enter space-y-6">
               {session ? <ActiveSession session={session} /> : <SessionSetup settings={settings} />}
@@ -782,7 +1310,15 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
           {/* ROUTE: PLANNING */}
           {route === 'planning' && (
             <div className="animate-page-enter space-y-6">
-              <FocusPlanning settings={settings} />
+              <FocusPlanning
+                settings={settings}
+                tasks={dashboardTasks}
+                onUpdateTasks={(updated) => {
+                  setDashboardTasks(updated);
+                  void repo.saveTasks(updated);
+                }}
+                onStartTaskFocus={handleStartTaskFocus}
+              />
             </div>
           )}
 
@@ -802,6 +1338,42 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                   setDashboardTasks(updated);
                   void repo.saveTasks(updated);
                 }}
+                recurringSchedules={recurringSchedules}
+                onUpdateSchedules={(updated) => {
+                  setRecurringSchedules(updated);
+                  void repo.saveRecurringSchedules(updated);
+                }}
+                customTemplates={customTemplates}
+                onUpdateTemplates={(updated) => {
+                  setCustomTemplates(updated);
+                  void repo.saveTaskTemplates(updated);
+                }}
+              />
+            </div>
+          )}
+
+          {/* ROUTE: INBOX */}
+          {route === 'inbox' && (
+            <div className="animate-page-enter space-y-6">
+              <QuickCaptureInbox
+                items={inboxItems}
+                onUpdateItems={(updated) => {
+                  setInboxItems(updated);
+                  void repo.saveInboxItems(updated);
+                }}
+                onConvertToTask={(newTask, inboxItemId) => {
+                  const nextTasks = [newTask, ...dashboardTasks];
+                  const nextInbox = inboxItems.map((item) =>
+                    item.id === inboxItemId
+                      ? { ...item, archived: true, convertedTaskId: newTask.id }
+                      : item,
+                  );
+                  setDashboardTasks(nextTasks);
+                  setInboxItems(nextInbox);
+                  void repo.saveTasks(nextTasks);
+                  void repo.saveInboxItems(nextInbox);
+                }}
+                onOpenQuickCapture={() => setQuickCaptureOpen(true)}
               />
             </div>
           )}
@@ -816,7 +1388,11 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
           {/* ROUTE: ANALYTICS */}
           {route === 'analytics' && (
             <div className="animate-page-enter space-y-6">
-              <FocusConsistencyMap history={history} onSelectDate={() => setRoute('timeline')} />
+              <FocusConsistencyMap
+                history={history}
+                tasks={dashboardTasks}
+                onSelectDate={() => undefined}
+              />
               <Analytics history={history} settings={settings} />
             </div>
           )}
@@ -828,10 +1404,104 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
             </div>
           )}
 
+          {/* ROUTE: CALENDAR (TIME BLOCKING) */}
+          {route === 'calendar' && (
+            <div className="animate-page-enter space-y-6">
+              <TimeBlockingCalendar
+                blocks={timeBlocks}
+                tasks={dashboardTasks}
+                history={history}
+                settings={settings}
+                onUpdateBlocks={(updated) => {
+                  setTimeBlocks(updated);
+                  void repo.saveTimeBlocks(updated);
+                }}
+                onStartBlockFocus={(block) => {
+                  const linkedTask = block.taskId
+                    ? dashboardTasks.find((t) => t.id === block.taskId)
+                    : undefined;
+                  void send({
+                    type: 'START',
+                    goal: block.title,
+                    tag: block.tag,
+                    minutes: block.durationMinutes,
+                    sensitivity: settings.defaultSensitivity || 'moderate',
+                    tasks: linkedTask ? [linkedTask] : undefined,
+                  });
+                  setRoute('session');
+                }}
+              />
+            </div>
+          )}
+
+          {/* ROUTE: FOCUS RITUALS */}
+          {route === 'rituals' && (
+            <div className="animate-page-enter space-y-6">
+              <FocusRituals
+                customRituals={customRituals}
+                ritualHistory={ritualHistory}
+                tasks={dashboardTasks}
+                defaultRitualId={defaultRitualId}
+                onUpdateRituals={(updated) => {
+                  setCustomRituals(updated);
+                  void repo.saveFocusRituals(updated);
+                }}
+                onSetDefaultRitual={(id) => {
+                  setDefaultRitualId(id);
+                  try {
+                    localStorage.setItem('focusflow_default_ritual', id);
+                  } catch {
+                    /* noop */
+                  }
+                }}
+                onRecordCompletion={(entry) => {
+                  const next = [entry, ...ritualHistory];
+                  setRitualHistory(next);
+                  void repo.addRitualCompletion(entry);
+                }}
+                onSessionStarted={() => setRoute('session')}
+              />
+            </div>
+          )}
+
           {/* ROUTE: WEEKLY REPORT */}
           {route === 'weekly' && (
             <div className="animate-page-enter space-y-6">
-              <WeeklyReport history={history} settings={settings} />
+              <WeeklyReport
+                history={history}
+                settings={settings}
+                tasks={dashboardTasks}
+                recoveryEvents={recoveryEvents}
+                savedReviews={weeklyReviews}
+                onSaveReview={(rev) => {
+                  const next = [rev, ...weeklyReviews.filter((r) => r.weekStartDate !== rev.weekStartDate)];
+                  setWeeklyReviews(next);
+                  void repo.saveWeeklyReview(rev);
+                }}
+                onUpdateDailyGoal={(dailyMinutes) => {
+                  void repo.saveSettings({ ...settings, dailyGoalMinutes: dailyMinutes });
+                }}
+                onCreateNextWeekTasks={(titles) => {
+                  const nowTs = Date.now();
+                  const nextMonday = getLocalDateStr(new Date(nowTs + 7 * 86_400_000));
+                  const created: TaskItem[] = titles.map((title, idx) => ({
+                    id: `task-wk-${nowTs}-${idx}`,
+                    title,
+                    completed: false,
+                    status: 'todo',
+                    priority: 'high',
+                    dueDate: nextMonday,
+                    estimatedMinutes: 30,
+                    actualMinutes: 0,
+                    subtasks: [],
+                    tag: 'Deep Work',
+                    createdAt: nowTs,
+                  }));
+                  const merged = [...created, ...dashboardTasks];
+                  setDashboardTasks(merged);
+                  void repo.saveTasks(merged);
+                }}
+              />
             </div>
           )}
 
@@ -849,21 +1519,243 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
             </div>
           )}
 
+          {/* ROUTE: HABIT TRACKER */}
+          {route === 'habits' && (
+            <div className="animate-page-enter space-y-6">
+              <HabitTracker
+                habits={habits}
+                checkIns={habitCheckIns}
+                tasks={dashboardTasks}
+                onUpdateHabits={(next) => {
+                  setHabits(next);
+                  void repo.saveHabits(next);
+                }}
+                onUpdateCheckIns={(next) => {
+                  setHabitCheckIns(next);
+                  void repo.saveHabitCheckIns(next);
+                }}
+                onStartHabitFocus={(habit) => {
+                  void send({
+                    type: 'START',
+                    goal: habit.title,
+                    tag: habit.linkedTag || 'Deep Work',
+                    minutes: 20,
+                    sensitivity: settings.defaultSensitivity || 'moderate',
+                  });
+                  setRoute('session');
+                }}
+              />
+            </div>
+          )}
+
+          {/* ROUTE: FOCUS JOURNAL */}
+          {route === 'journal' && (
+            <div className="animate-page-enter space-y-6">
+              <FocusJournal
+                entries={journalEntries}
+                history={history}
+                tasks={dashboardTasks}
+                habits={habits}
+                onSaveEntries={(next) => {
+                  setJournalEntries(next);
+                  void repo.saveJournalEntries(next);
+                }}
+              />
+            </div>
+          )}
+
+          {/* ROUTE: DISTRACTION ANALYTICS */}
+          {route === 'distractions' && (
+            <div className="animate-page-enter space-y-6">
+              <DistractionAnalytics
+                events={recoveryEvents}
+                history={history}
+                tasks={dashboardTasks}
+                onAddEvent={(ev) => {
+                  const next = [ev, ...recoveryEvents];
+                  setRecoveryEvents(next);
+                  void repo.addRecoveryEvent(ev);
+                }}
+                onUpdateEvent={(ev) => {
+                  setRecoveryEvents((prev) => prev.map((e) => (e.id === ev.id ? ev : e)));
+                  void repo.updateRecoveryEvent(ev);
+                }}
+                onDeleteEvent={(id) => {
+                  setRecoveryEvents((prev) => prev.filter((e) => e.id !== id));
+                  void repo.deleteRecoveryEvent(id);
+                }}
+              />
+            </div>
+          )}
+
+          {/* ROUTE: PRODUCTIVITY COACH */}
+          {route === 'coach' && (
+            <div className="animate-page-enter space-y-6">
+              <ProductivityCoach
+                history={history}
+                tasks={dashboardTasks}
+                settings={settings}
+                recoveryEvents={recoveryEvents}
+                ritualHistory={ritualHistory}
+                feedbackList={coachFeedback}
+                onSaveFeedback={(fb) => {
+                  setCoachFeedback((prev) => [
+                    fb,
+                    ...prev.filter((f) => f.recommendationId !== fb.recommendationId),
+                  ]);
+                  void repo.saveCoachFeedback(fb);
+                }}
+              />
+            </div>
+          )}
+
           {/* ROUTE: ACHIEVEMENTS */}
           {route === 'achievements' && (
             <div className="animate-page-enter space-y-6">
-              <GamificationWidget history={history} settings={settings} />
+              <GamificationWidget
+                history={history}
+                settings={settings}
+                tasks={dashboardTasks}
+                recoveryEvents={recoveryEvents}
+                customChallenges={customChallenges}
+                claimedRewards={claimedRewards}
+                onSaveCustomChallenges={(next) => {
+                  setCustomChallenges(next);
+                  void repo.saveCustomChallenges(next);
+                }}
+                onClaimReward={async (reward) => {
+                  const ok = await repo.claimChallengeReward(reward);
+                  if (ok) {
+                    setClaimedRewards((prev) => [reward, ...prev]);
+                    await repo.recordXPTransaction({
+                      id: `xp-${reward.claimKey}`,
+                      timestamp: reward.claimedAt,
+                      amount: reward.xpAwarded,
+                      reason: `Challenge: ${reward.title}`,
+                    });
+                  }
+                  return ok;
+                }}
+                onToggleGamification={(enabled) => {
+                  void repo.saveSettings({ ...settings, gamificationEnabled: enabled });
+                }}
+              />
+            </div>
+          )}
+
+          {/* ROUTE: PROJECTS & WORKSPACES */}
+          {route === 'projects' && (
+            <div className="animate-page-enter space-y-6">
+              <ProjectsManager
+                projects={projects}
+                tasks={dashboardTasks}
+                history={history}
+                onSaveProjects={(next) => {
+                  setProjects(next);
+                  void repo.saveProjects(next);
+                }}
+                onUpdateTasks={(next) => {
+                  setDashboardTasks(next);
+                  void repo.saveTasks(next);
+                }}
+                onStartProjectFocus={(proj) => {
+                  void send({
+                    type: 'START',
+                    goal: `Project: ${proj.name}`,
+                    tag: 'Deep Work',
+                    minutes: settings.defaultFocusDuration || 25,
+                    sensitivity: settings.defaultSensitivity || 'moderate',
+                  });
+                  setRoute('session');
+                }}
+              />
+            </div>
+          )}
+
+          {/* ROUTE: HELP CENTER & FEEDBACK */}
+          {route === 'help' && (
+            <div className="animate-page-enter space-y-6">
+              <HelpCenterPortal onOpenShortcuts={() => setShortcutsOpen(true)} />
             </div>
           )}
 
           {/* ROUTE: SETTINGS */}
           {route === 'settings' && (
             <div className="animate-page-enter space-y-6">
-              <SettingsView settings={settings} />
+              <SettingsView settings={settings} history={history} />
             </div>
           )}
+          </Suspense>
+          </RouteErrorBoundary>
         </main>
       </div>
+
+      {/* Global Quick Capture Modal */}
+      <QuickCaptureModal
+        open={quickCaptureOpen}
+        onClose={() => setQuickCaptureOpen(false)}
+        onCapture={(item) => {
+          const next = [item, ...inboxItems];
+          setInboxItems(next);
+          void repo.saveInboxItems(next);
+        }}
+      />
+
+      {/* Keyboard Shortcuts Reference Modal */}
+      <ShortcutsModal
+        open={shortcutsOpen}
+        overrides={shortcutOverrides}
+        onClose={() => setShortcutsOpen(false)}
+        onSaveOverrides={(next) => {
+          setShortcutOverrides(next);
+          void repo.saveShortcutOverrides(next);
+        }}
+      />
+
+      {/* Global Command-Palette Search */}
+      <GlobalSearchModal
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        onNavigate={(r) => handleNavigate(r as RouteId)}
+        onExecuteCommand={(cmdId) => {
+          if (cmdId.startsWith('nav-')) {
+            handleNavigate(cmdId.replace('nav-', '') as RouteId);
+          } else if (cmdId === 'action-start-focus') {
+            handleQuickStart(settings.defaultFocusDuration || 25, 'Deep Work', 'Deep Focus Session');
+          } else if (cmdId === 'action-toggle-focus') {
+            if (session) void send({ type: session.status === 'active' ? 'PAUSE' : 'RESUME' });
+            else handleQuickStart(settings.defaultFocusDuration || 25, 'Deep Work', 'Deep Focus Session');
+          } else if (cmdId === 'action-complete-session') {
+            if (session) void send({ type: 'COMPLETE' });
+          } else if (cmdId === 'action-quick-capture') {
+            setQuickCaptureOpen(true);
+          } else if (cmdId === 'action-add-task') {
+            handleNavigate('tasks');
+          } else if (cmdId === 'action-toggle-theme') {
+            toggleTheme();
+          } else if (cmdId === 'action-zen-mode' || cmdId === 'action-recovery-mode') {
+            handleNavigate('session');
+          } else if (cmdId === 'action-shortcuts') {
+            setShortcutsOpen(true);
+          } else if (cmdId === 'action-restart-onboarding') {
+            try {
+              localStorage.removeItem('focusflow_onboarding_completed');
+              window.location.reload();
+            } catch {
+              /* noop */
+            }
+          }
+        }}
+        tasks={dashboardTasks}
+        projects={projects}
+        history={history}
+        inboxItems={inboxItems}
+        journalEntries={journalEntries}
+        habits={habits}
+        customTemplates={customTemplates}
+        favoriteQuoteIds={favoriteQuoteIds}
+        settings={settings}
+      />
 
       {/* Mobile Bottom Navigation Bar */}
       <nav

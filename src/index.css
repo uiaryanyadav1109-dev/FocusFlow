@@ -327,7 +327,6 @@ html.light ::-webkit-scrollbar-thumb:hover {
 /* ==========================================================================
    Unique FocusFlow Custom Cursor (Desktop Fine Pointer Only)
    ========================================================================== */
-html.ff-custom-cursor-active,
 html.ff-custom-cursor-active a,
 html.ff-custom-cursor-active button,
 html.ff-custom-cursor-active [role='button'] {
