@@ -142,21 +142,21 @@ export function LandingPage({ onEnterApp }: LandingPageProps) {
             <Button
               variant="gradient"
               onClick={onEnterApp}
-              className="w-full sm:w-auto px-7 py-3.5 text-sm font-semibold shadow-glow-indigo"
+              className="w-full sm:w-auto h-12 px-6 text-sm font-semibold shadow-glow-indigo"
             >
               Start Using FocusFlow <ArrowRight size={16} />
             </Button>
             <Button
               variant="subtle"
               onClick={() => void handleInstallAppClick()}
-              className="w-full sm:w-auto px-5 py-3.5 text-sm font-medium"
+              className="w-full sm:w-auto h-12 px-5 text-sm font-medium"
             >
               <Download size={15} /> {isStandaloneInstalled ? 'App Installed' : 'Install App'}
             </Button>
             <Button
               variant="subtle"
               onClick={() => setInstallModalTab('extension')}
-              className="w-full sm:w-auto px-5 py-3.5 text-sm font-medium"
+              className="w-full sm:w-auto h-12 px-5 text-sm font-medium"
             >
               <Puzzle size={15} /> Browser Extension
             </Button>
@@ -164,7 +164,7 @@ export function LandingPage({ onEnterApp }: LandingPageProps) {
               href={GITHUB_REPO_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 py-3.5 text-sm font-medium text-[var(--foreground)] hover:border-[var(--border-hover)] hover:bg-[var(--hover-surface)] transition-all duration-150 active:scale-[0.98]"
+              className="inline-flex w-full sm:w-auto h-12 items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 text-sm font-medium text-[var(--foreground)] hover:border-[var(--border-hover)] hover:bg-[var(--hover-surface)] transition-all duration-150 active:scale-[0.98] whitespace-nowrap"
             >
               <Github size={15} /> View Source
             </a>

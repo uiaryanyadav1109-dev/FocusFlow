@@ -61,7 +61,9 @@ export function Button({
     >
       {loading && <Loader2 size={14} className="animate-spin shrink-0" aria-hidden="true" />}
       {!loading && success && <Check size={14} className="shrink-0" aria-hidden="true" />}
-      <span>{loading && loadingText ? loadingText : children}</span>
+      <span className="inline-flex items-center justify-center gap-2 whitespace-nowrap">
+        {loading && loadingText ? loadingText : children}
+      </span>
     </button>
   );
 }
