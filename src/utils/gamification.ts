@@ -1,5 +1,5 @@
 import type { SessionRecord, XPTransaction, UnlockedAchievement } from '../types';
-import { startOfDay } from './analytics';
+import { sanitizeSessionRecords, startOfDay } from './analytics';
 
 export interface StreakInfo {
   currentStreak: number;
@@ -44,7 +44,7 @@ export function computeLedgerXP(transactions: XPTransaction[]): number {
 
 export function generateSessionXPTransactions(records: SessionRecord[]): XPTransaction[] {
   const txs: XPTransaction[] = [];
-  for (const r of records) {
+  for (const r of sanitizeSessionRecords(records)) {
     if (r.focusedMs <= 0) continue;
     const minutes = Math.floor(r.focusedMs / 60_000);
     const baseAmount = minutes * 10;
@@ -98,15 +98,21 @@ export function calculateStreak(records: SessionRecord[], now = Date.now()): Str
   }
 
   const today = startOfDay(now);
-  const oneDayMs = 86_400_000;
+  const prevCalendarDay = (ts: number) => {
+    const d = new Date(ts);
+    d.setDate(d.getDate() - 1);
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  };
+
   const todayHasSession = daySet.has(today);
 
   let currentStreak = 0;
-  let checkDay = todayHasSession ? today : today - oneDayMs;
+  let checkDay = todayHasSession ? today : prevCalendarDay(today);
 
   while (daySet.has(checkDay)) {
     currentStreak++;
-    checkDay -= oneDayMs;
+    checkDay = prevCalendarDay(checkDay);
   }
 
   let longestStreak = 0;
@@ -116,7 +122,7 @@ export function calculateStreak(records: SessionRecord[], now = Date.now()): Str
   for (const d of sortedDays) {
     if (prevDay === -1) {
       running = 1;
-    } else if (Math.round((d - prevDay) / oneDayMs) === 1) {
+    } else if (Math.round((d - prevDay) / 86_400_000) === 1) {
       running++;
     } else {
       running = 1;
@@ -134,7 +140,7 @@ export function calculateStreak(records: SessionRecord[], now = Date.now()): Str
 
 export function calculateLevel(records: SessionRecord[]): LevelInfo {
   let totalXp = 0;
-  for (const r of records) {
+  for (const r of sanitizeSessionRecords(records)) {
     const min = Math.round(r.focusedMs / 60_000);
     totalXp += min; // 1 XP per minute focused
     totalXp += (r.nudgesHeeded || 0) * 10; // 10 XP per heeded intervention

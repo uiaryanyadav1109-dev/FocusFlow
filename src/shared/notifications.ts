@@ -76,8 +76,9 @@ export function generateDueReminders(
   habits: HabitItem[],
   prefs: NotificationPreferences,
   now: number = Date.now(),
+  isFocusActive: boolean = false,
 ): AppNotification[] {
-  if (!prefs.enabled || isWithinQuietHours(prefs, new Date(now).getHours())) {
+  if (!prefs.enabled || isFocusActive || isWithinQuietHours(prefs, new Date(now).getHours())) {
     return existing;
   }
 

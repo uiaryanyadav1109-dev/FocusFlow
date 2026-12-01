@@ -423,7 +423,14 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
 
       const prefs = state?.settings.notificationPreferences;
       if (prefs) {
-        const updatedNotifs = generateDueReminders(notifs, t, hab, prefs);
+        const updatedNotifs = generateDueReminders(
+          notifs,
+          t,
+          hab,
+          prefs,
+          Date.now(),
+          state?.session?.status === 'active',
+        );
         setNotifications(updatedNotifs);
         if (updatedNotifs.length !== notifs.length) {
           void repo.saveAppNotifications(updatedNotifs);

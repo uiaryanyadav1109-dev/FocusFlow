@@ -38,8 +38,33 @@ export interface Summary {
   avgDurationMs: number;
 }
 
+const MAX_SINGLE_SESSION_MS = 24 * HOUR;
+
+/**
+ * Deduplicates session records by ID and clamps negative or corrupted durations.
+ */
+export function sanitizeSessionRecords(records: SessionRecord[]): SessionRecord[] {
+  const seen = new Set<string>();
+  const clean: SessionRecord[] = [];
+  for (const r of records) {
+    if (!r || typeof r.id !== 'string' || seen.has(r.id)) continue;
+    seen.add(r.id);
+    clean.push({
+      ...r,
+      focusedMs: Math.max(0, Math.min(Number(r.focusedMs) || 0, MAX_SINGLE_SESSION_MS)),
+      plannedMs: Math.max(0, Math.min(Number(r.plannedMs) || 0, MAX_SINGLE_SESSION_MS)),
+      savedMs: Math.max(0, Number(r.savedMs) || 0),
+      nudgesShown: Math.max(0, Number(r.nudgesShown) || 0),
+      nudgesHeeded: Math.max(0, Number(r.nudgesHeeded) || 0),
+    });
+  }
+  return clean;
+}
+
 export function summarize(records: SessionRecord[], from: number, to = Infinity): Summary {
-  const rs = records.filter((r) => r.startedAt >= from && r.startedAt < to);
+  const rs = sanitizeSessionRecords(records).filter(
+    (r) => r.startedAt >= from && r.startedAt < to,
+  );
   const sum = (f: (r: SessionRecord) => number) => rs.reduce((a, r) => a + f(r), 0);
   const completed = rs.filter((r) => r.completed).length;
   const focusedMs = sum((r) => r.focusedMs);
@@ -65,21 +90,23 @@ export interface DayFocusPoint {
 }
 
 /**
- * Generates continuous 7-day focus series ending today.
+ * Generates continuous 7-day focus series ending today (DST-safe calendar boundaries).
  */
 export function last7DaysSeries(records: SessionRecord[], now = Date.now()): DayFocusPoint[] {
-  const today = startOfDay(now);
+  const cleanRecords = sanitizeSessionRecords(records);
+  const anchor = new Date(now);
   const points: DayFocusPoint[] = [];
 
   for (let i = 6; i >= 0; i--) {
-    const dayStart = today - i * DAY;
-    const dayEnd = dayStart + DAY;
-    const dayRecords = records.filter((r) => r.startedAt >= dayStart && r.startedAt < dayEnd);
+    const startDate = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() - i);
+    const endDate = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() - i + 1);
+    const dayStart = startDate.getTime();
+    const dayEnd = endDate.getTime();
+    const dayRecords = cleanRecords.filter((r) => r.startedAt >= dayStart && r.startedAt < dayEnd);
     const focusedMs = dayRecords.reduce((a, r) => a + r.focusedMs, 0);
 
-    const d = new Date(dayStart);
-    const dayLabel = d.toLocaleDateString('en-US', { weekday: 'short' });
-    const dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const dayLabel = startDate.toLocaleDateString('en-US', { weekday: 'short' });
+    const dateStr = startDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
     points.push({
       date: dateStr,
