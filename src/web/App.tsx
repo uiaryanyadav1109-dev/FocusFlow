@@ -21,14 +21,9 @@ export function App() {
   useEffect(() => {
     applyTheme(getInitialTheme());
   }, []);
-  const [view, setView] = useState<'landing' | 'app'>(() => {
-    if (typeof window !== 'undefined') {
-      if (isAppUrl()) return 'app';
-      const saved = localStorage.getItem('focusflow_last_view');
-      if (saved === 'app') return 'app';
-    }
-    return 'landing';
-  });
+  const [view, setView] = useState<'landing' | 'app'>(() =>
+    isAppUrl() ? 'app' : 'landing',
+  );
 
   useEffect(() => {
     if (view === 'app') {
