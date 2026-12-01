@@ -28,6 +28,7 @@ export function AmbientPlayer({ compact = false }: { compact?: boolean }) {
   }, []);
 
   const isPlaying = audioEngine.isPlaying();
+  const isMuted = audioEngine.isMasterMuted();
   const masterVolume = audioEngine.getMasterVolume();
   const activeTracks = audioEngine.getActiveTracks();
   const trackStates = audioEngine.getTrackStates();
@@ -99,15 +100,24 @@ export function AmbientPlayer({ compact = false }: { compact?: boolean }) {
 
         {/* Master Volume */}
         <div className="flex items-center gap-2 pt-1">
-          <Volume2 size={12} className="text-ink-400 shrink-0" />
+          <button
+            type="button"
+            onClick={() => audioEngine.toggleMasterMute()}
+            aria-label={isMuted ? 'Unmute ambient audio' : 'Mute ambient audio'}
+            aria-pressed={isMuted}
+            className="text-ink-400 hover:text-ink-200 transition-colors"
+          >
+            {isMuted || masterVolume === 0 ? <VolumeX size={13} /> : <Volume2 size={13} />}
+          </button>
           <input
             type="range"
             min="0"
             max="1"
             step="0.05"
-            value={masterVolume}
+            aria-label="Ambient master volume"
+            value={isMuted ? 0 : masterVolume}
             onChange={(e) => audioEngine.setMasterVolume(parseFloat(e.target.value))}
-            className="h-1 w-full cursor-pointer accent-focus bg-ink-800 rounded"
+            className="h-1.5 w-full cursor-pointer accent-focus bg-ink-800 rounded"
           />
         </div>
       </div>
@@ -128,7 +138,11 @@ export function AmbientPlayer({ compact = false }: { compact?: boolean }) {
                   isPlaying ? 'bg-focus/20 text-focus' : 'bg-ink-800 text-ink-400',
                 )}
               >
-                {isPlaying ? `${activeTracks.length} Active Track${activeTracks.length === 1 ? '' : 's'}` : 'Stopped'}
+                {isMuted
+                  ? 'Muted'
+                  : isPlaying
+                    ? `${activeTracks.length} Active Track${activeTracks.length === 1 ? '' : 's'}`
+                    : 'Stopped'}
               </span>
             </div>
             <p className="text-xs text-ink-400 mt-1">
@@ -142,20 +156,23 @@ export function AmbientPlayer({ compact = false }: { compact?: boolean }) {
               <button
                 type="button"
                 onClick={() => audioEngine.toggleMasterMute()}
-                className="text-ink-400 hover:text-ink-200"
-                title="Mute Master"
+                aria-label={isMuted ? 'Unmute master audio' : 'Mute master audio'}
+                aria-pressed={isMuted}
+                className="rounded-lg p-1 text-ink-400 hover:text-ink-200 transition-colors"
+                title={isMuted ? 'Unmute Master' : 'Mute Master'}
               >
-                {masterVolume === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}
+                {isMuted || masterVolume === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}
               </button>
               <input
                 type="range"
                 min="0"
                 max="1"
                 step="0.02"
-                value={masterVolume}
+                aria-label="Master Volume"
+                value={isMuted ? 0 : masterVolume}
                 onChange={(e) => audioEngine.setMasterVolume(parseFloat(e.target.value))}
                 className="h-1.5 w-full cursor-pointer accent-focus bg-ink-800 rounded"
-                title={`Master Volume: ${Math.round(masterVolume * 100)}%`}
+                title={`Master Volume: ${isMuted ? 0 : Math.round(masterVolume * 100)}%`}
               />
             </div>
 

@@ -46,7 +46,7 @@ import { WeeklyActivityChart } from '../components/WeeklyActivityChart';
 import { FocusEnvironmentCard } from '../components/FocusEnvironmentCard';
 import { DashboardTodayTasks } from '../components/DashboardTodayTasks';
 import { DashboardMotivationCard } from '../components/DashboardMotivationCard';
-import { HabitDashboardWidget } from '../components/HabitTracker';
+import { HabitDashboardWidget } from '../components/HabitDashboardWidget';
 import { QuickCaptureModal } from '../components/QuickCaptureModal';
 import { ShortcutsModal } from '../components/ShortcutsModal';
 import { NotificationCenter } from '../components/NotificationCenter';

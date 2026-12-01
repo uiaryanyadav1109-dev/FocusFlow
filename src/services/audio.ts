@@ -99,6 +99,36 @@ class MultiTrackAudioEngine {
 
   constructor() {
     this.restoreCustomMixes();
+    this.restoreMasterPrefs();
+  }
+
+  private restoreMasterPrefs() {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      const raw = localStorage.getItem('focusflow_audio_prefs');
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as { masterVolume?: number; isMuted?: boolean };
+      if (typeof parsed.masterVolume === 'number' && Number.isFinite(parsed.masterVolume)) {
+        this.masterVolume = Math.max(0, Math.min(1, parsed.masterVolume));
+      }
+      if (typeof parsed.isMuted === 'boolean') {
+        this.isMuted = parsed.isMuted;
+      }
+    } catch {
+      /* ignore corrupted audio prefs */
+    }
+  }
+
+  private persistMasterPrefs() {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      localStorage.setItem(
+        'focusflow_audio_prefs',
+        JSON.stringify({ masterVolume: this.masterVolume, isMuted: this.isMuted }),
+      );
+    } catch {
+      /* ignore quota errors */
+    }
   }
 
   private initContext(): AudioContext | null {
@@ -123,7 +153,10 @@ class MultiTrackAudioEngine {
 
       // Master Gain
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.setValueAtTime(this.masterVolume, this.ctx.currentTime);
+      this.masterGain.gain.setValueAtTime(
+        this.isMuted ? 0 : this.masterVolume,
+        this.ctx.currentTime,
+      );
 
       // Routing: Master -> Compressor -> Analyser -> Destination
       this.masterGain.connect(this.compressor);
@@ -132,7 +165,9 @@ class MultiTrackAudioEngine {
     }
 
     if (this.ctx.state === 'suspended') {
-      void this.ctx.resume();
+      void this.ctx.resume().catch(() => {
+        /* browser autoplay restriction: user interaction will resume */
+      });
     }
 
     return this.ctx;
@@ -159,16 +194,24 @@ class MultiTrackAudioEngine {
     return this.masterVolume;
   }
 
+  isMasterMuted(): boolean {
+    return this.isMuted;
+  }
+
   getActivePresetId(): string | null {
     return this.activePresetId;
   }
 
   setMasterVolume(vol: number) {
     this.masterVolume = Math.max(0, Math.min(1, vol));
+    if (this.masterVolume > 0 && this.isMuted) {
+      this.isMuted = false;
+    }
     if (this.masterGain && this.ctx) {
       const targetGain = this.isMuted ? 0 : this.masterVolume;
       this.masterGain.gain.setTargetAtTime(targetGain, this.ctx.currentTime, 0.05);
     }
+    this.persistMasterPrefs();
     this.notify();
   }
 
@@ -178,6 +221,7 @@ class MultiTrackAudioEngine {
       const targetGain = this.isMuted ? 0 : this.masterVolume;
       this.masterGain.gain.setTargetAtTime(targetGain, this.ctx.currentTime, 0.05);
     }
+    this.persistMasterPrefs();
     this.notify();
   }
 
