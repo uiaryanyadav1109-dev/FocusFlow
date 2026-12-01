@@ -56,13 +56,13 @@ export function DashboardLiveGreeting({
         <span>{dateText || '\u00A0'}</span>
         {now && (
           <>
-            <span aria-hidden="true" className="text-[var(--muted)]">
+            <span aria-hidden="true" className="text-brand-emerald/60">
               &middot;
             </span>
             <time
               dateTime={now.toISOString()}
               aria-label={`Current local time ${timeText}`}
-              className="font-mono tabular-nums text-[var(--foreground-secondary)]"
+              className="font-mono tabular-nums text-brand-emerald"
             >
               {timeText}
             </time>
