@@ -18,6 +18,7 @@ import { sanitizeSessionRecords, summarize } from '../src/utils/analytics';
 import { calculateLevel, generateSessionXPTransactions } from '../src/utils/gamification';
 import { generateDueReminders, isWithinQuietHours } from '../src/shared/notifications';
 import { filterAvailableCommands, searchCommands } from '../src/shared/commandRegistry';
+import { formatLocalClock, getDynamicGreeting } from '../src/components/DashboardLiveGreeting';
 import type { SessionRecord } from '../src/types';
 
 function testStorageHealthAndRecovery() {
@@ -168,6 +169,21 @@ function testAnalyticsGamificationAndNotifications() {
   const activeCommands = filterAvailableCommands(searchCommands('focus', true), true);
   assert.ok(!activeCommands.some((c) => c.id === 'action-start-focus'));
   assert.ok(activeCommands.some((c) => c.id === 'action-toggle-focus'));
+
+  assert.equal(getDynamicGreeting(5), 'Good morning');
+  assert.equal(getDynamicGreeting(11), 'Good morning');
+  assert.equal(getDynamicGreeting(12), 'Good afternoon');
+  assert.equal(getDynamicGreeting(16), 'Good afternoon');
+  assert.equal(getDynamicGreeting(17), 'Good evening');
+  assert.equal(getDynamicGreeting(20), 'Good evening');
+  assert.equal(getDynamicGreeting(21), 'Good night');
+  assert.equal(getDynamicGreeting(4), 'Good night');
+
+  const sampleDate = new Date('2026-12-01T19:42:05');
+  const clock12 = formatLocalClock(sampleDate, false);
+  const clock24 = formatLocalClock(sampleDate, true);
+  assert.ok(clock12.includes('42') && clock12.includes('05'));
+  assert.ok(clock24.includes('19') && clock24.includes('42'));
 }
 
 async function run() {

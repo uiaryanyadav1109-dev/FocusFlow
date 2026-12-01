@@ -46,6 +46,7 @@ import { WeeklyActivityChart } from '../components/WeeklyActivityChart';
 import { FocusEnvironmentCard } from '../components/FocusEnvironmentCard';
 import { DashboardTodayTasks } from '../components/DashboardTodayTasks';
 import { DashboardScheduleReflectionCard } from '../components/DashboardScheduleReflectionCard';
+import { DashboardLiveGreeting } from '../components/DashboardLiveGreeting';
 import { DashboardMotivationCard } from '../components/DashboardMotivationCard';
 import { HabitDashboardWidget } from '../components/HabitDashboardWidget';
 import { QuickCaptureModal } from '../components/QuickCaptureModal';
@@ -624,17 +625,6 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
   const displayName =
     user?.user_metadata?.full_name || user?.email?.split('@')[0] || '';
 
-  const hour = new Date().getHours();
-  const greeting =
-    hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-
-  const dateFormatted = new Date().toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  });
-
   const handleQuickStart = (minutes: number, tag: 'Deep Work', goal: string) => {
     void send({
       type: 'START',
@@ -919,21 +909,16 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
         <main className="flex-1 min-w-0 space-y-6">
           {/* Personalized Dashboard Header */}
           <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-3xl glass-panel p-6">
-            <div>
-              <div className="flex items-center gap-2 text-xs font-medium text-brand-emerald">
-                <Sparkles size={13} /> {dateFormatted}
-              </div>
-              <h1 className="font-serif text-2xl sm:text-3xl text-ink-100 tracking-tight mt-1">
-                {greeting}{displayName ? `, ${displayName}` : ''}
-              </h1>
-              <p className="text-xs sm:text-sm text-ink-400 mt-1">
-                {session
+            <DashboardLiveGreeting
+              displayName={displayName}
+              summaryText={
+                session
                   ? `Active focus block in progress: "${session.goal}".`
                   : todaySummary.sessions > 0
                   ? `You've logged ${dur(todaySummary.focusedMs)} across ${todaySummary.sessions} session${todaySummary.sessions === 1 ? '' : 's'} today.`
-                  : 'Clear the noise, choose one meaningful objective, and begin.'}
-              </p>
-            </div>
+                  : 'Clear the noise, choose one meaningful objective, and begin.'
+              }
+            />
 
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               <button
