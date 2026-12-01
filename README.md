@@ -14,7 +14,7 @@ A local-first productivity workspace, PWA, and Chrome Extension (Manifest V3) fo
 [![Vite](https://img.shields.io/badge/Vite-5.4-646cff.svg)](https://vitejs.dev/)
 [![Chrome Extension](https://img.shields.io/badge/Chrome%20Extension-Manifest%20V3-f59e0b.svg)](./public/manifest.json)
 
-[Live Website](https://focusflow-ten-virid.vercel.app/) · [Features](#key-features) · [Getting Started](#getting-started) · [Chrome Extension](#chrome-extension-setup) · [Architecture](#architecture) · [Contributing](#contributing)
+[Live Website](focusflow-focusly.vercel.app/) · [Features](#key-features) · [Getting Started](#getting-started) · [Chrome Extension](#chrome-extension-setup) · [Architecture](#architecture) · [Contributing](#contributing)
 
 </div>
 
@@ -58,7 +58,7 @@ FocusFlow unifies essential concentration tools into one **offline-capable, loca
 
 ## Product Preview
 
-FocusFlow ships both a responsive **Web App / PWA** and a compact **Chrome Extension Popup** (`380px`). You can explore the live interface directly at **[focusflow-ten-virid.vercel.app](https://focusflow-ten-virid.vercel.app/)**.
+FocusFlow ships both a responsive **Web App / PWA** and a compact **Chrome Extension Popup** (`380px`). You can explore the live interface directly at **[focusflow-ten-virid.vercel.app](focusflow-focusly.vercel.app/)**.
 
 *(Static screenshots are not bundled in the repository yet; see [Troubleshooting](#troubleshooting) or load the app locally to preview desktop, mobile, and extension views.)*
 
@@ -74,7 +74,7 @@ FocusFlow ships both a responsive **Web App / PWA** and a compact **Chrome Exten
 | **Local Storage & PWA** | IndexedDB (`BroadcastChannel`), `localStorage`, Service Worker (`public/sw.js`), Web App Manifest |
 | **Browser Extension** | Chrome Extensions Manifest V3 (`storage`, `alarms`, `notifications`) |
 | **Optional Cloud Backend** | Supabase Auth & PostgREST with Row-Level Security (`supabase/migrations/`) |
-| **Hosting** | Vercel (`https://focusflow-ten-virid.vercel.app/`) |
+| **Hosting** | Vercel (`https://focusflow-focusly.vercel.app/`) |
 
 ---
 
