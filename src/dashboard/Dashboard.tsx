@@ -966,6 +966,20 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
               >
                 <Keyboard size={15} />
               </button>
+              {installPromptEvent && (
+                <Button
+                  variant="subtle"
+                  onClick={async () => {
+                    const promptEv = installPromptEvent as unknown as { prompt: () => Promise<void> };
+                    await promptEv.prompt();
+                    setInstallPromptEvent(null);
+                  }}
+                  title="Install FocusFlow App"
+                  className="text-xs px-3 py-2"
+                >
+                  <Download size={14} /> <span className="hidden sm:inline">Install App</span>
+                </Button>
+              )}
               <Button
                 variant="subtle"
                 onClick={() => setQuickCaptureOpen(true)}
@@ -1002,8 +1016,8 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
             </div>
           </header>
 
-          {/* PWA Offline / Update / Install Status */}
-          {(isOffline || swWaiting || installPromptEvent) && (
+          {/* PWA Offline / Update Status */}
+          {(isOffline || swWaiting) && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-xs">
               <div className="flex items-center gap-2">
                 {isOffline && (
@@ -1018,19 +1032,6 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                 )}
               </div>
               <div className="flex items-center gap-2">
-                {installPromptEvent && (
-                  <Button
-                    variant="subtle"
-                    onClick={async () => {
-                      const promptEv = installPromptEvent as unknown as { prompt: () => Promise<void> };
-                      await promptEv.prompt();
-                      setInstallPromptEvent(null);
-                    }}
-                    className="px-3 py-1 text-[11px]"
-                  >
-                    <Download size={12} /> Install App
-                  </Button>
-                )}
                 {swWaiting && (
                   <Button
                     variant="primary"
