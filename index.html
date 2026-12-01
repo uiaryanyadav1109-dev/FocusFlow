@@ -12,18 +12,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon32.png" />
     <link rel="icon" type="image/png" sizes="48x48" href="/icons/icon48.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
-    <script>
-      (function () {
-        try {
-          var t = localStorage.getItem('focusflow_theme');
-          if (t !== 'light' && t !== 'dark') {
-            t = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-          }
-          document.documentElement.setAttribute('data-theme', t);
-          if (t === 'light') document.documentElement.classList.add('light');
-        } catch (e) {}
-      })();
-    </script>
+    <script src="./theme-init.js"></script>
   </head>
   <body class="antialiased font-sans">
     <div id="root"></div>
