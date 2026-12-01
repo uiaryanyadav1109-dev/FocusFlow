@@ -11,6 +11,11 @@ import {
   BarChart3,
   Flame,
   CheckCircle2,
+  Github,
+  Globe,
+  Laptop,
+  Puzzle,
+  ExternalLink,
 } from 'lucide-react';
 import { audioEngine, MIX_PRESETS } from '../../services/audio';
 import { Button, Card, Chip } from '../../components/ui';
@@ -19,7 +24,14 @@ import { InteractiveWalkthrough } from '../../components/InteractiveWalkthrough'
 import { ContactModal } from '../../components/ContactModal';
 import { PublicFooter } from '../../components/PublicFooter';
 import { PublicNavbar } from '../../components/PublicNavbar';
+import {
+  InstallAccessModal,
+  type BeforeInstallPromptEvent,
+} from '../../components/InstallAccessModal';
 import { applyTheme, getInitialTheme, type ThemeMode } from '../../utils/theme';
+
+const GITHUB_REPO_URL = 'https://github.com/uiaryanyadav1109-dev/FocusFlow';
+const GITHUB_ISSUES_URL = 'https://github.com/uiaryanyadav1109-dev/FocusFlow/issues';
 
 interface LandingPageProps {
   onEnterApp: () => void;
@@ -30,11 +42,55 @@ export function LandingPage({ onEnterApp }: LandingPageProps) {
   const [selectedDemoSound, setSelectedDemoSound] = useState<'rain' | 'binaural' | 'brown'>('rain');
   const [modalTab, setModalTab] = useState<'faq' | 'help' | 'privacy' | 'terms' | null>(null);
   const [showContact, setShowContact] = useState(false);
+  const [installModalTab, setInstallModalTab] = useState<'pwa' | 'extension' | null>(null);
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [isStandaloneInstalled, setIsStandaloneInstalled] = useState(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(display-mode: standalone)').matches
+      : false,
+  );
   const [theme, setTheme] = useState<ThemeMode>(() => getInitialTheme());
 
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
+    };
+    const onInstalled = () => {
+      setDeferredPrompt(null);
+      setIsStandaloneInstalled(true);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  const handleTriggerNativeInstall = async (): Promise<'accepted' | 'dismissed' | 'unavailable'> => {
+    if (!deferredPrompt) return 'unavailable';
+    await deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') {
+      setDeferredPrompt(null);
+      setIsStandaloneInstalled(true);
+    }
+    return outcome;
+  };
+
+  const handleInstallAppClick = async () => {
+    if (deferredPrompt) {
+      const outcome = await handleTriggerNativeInstall();
+      if (outcome === 'accepted') return;
+    }
+    setInstallModalTab('pwa');
+  };
 
   const handleToggleDemoSound = (sound: 'rain' | 'binaural' | 'brown') => {
     setSelectedDemoSound(sound);
@@ -82,23 +138,35 @@ export function LandingPage({ onEnterApp }: LandingPageProps) {
             procedural ambient audio, and evidence-based productivity insights into a single unified workspace.
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-4">
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-4">
             <Button
               variant="gradient"
               onClick={onEnterApp}
               className="w-full sm:w-auto px-7 py-3.5 text-sm font-semibold shadow-glow-indigo"
             >
-              Start Focusing in Web Workspace <ArrowRight size={16} />
+              Start Using FocusFlow <ArrowRight size={16} />
+            </Button>
+            <Button
+              variant="subtle"
+              onClick={() => void handleInstallAppClick()}
+              className="w-full sm:w-auto px-5 py-3.5 text-sm font-medium"
+            >
+              <Download size={15} /> {isStandaloneInstalled ? 'App Installed' : 'Install App'}
+            </Button>
+            <Button
+              variant="subtle"
+              onClick={() => setInstallModalTab('extension')}
+              className="w-full sm:w-auto px-5 py-3.5 text-sm font-medium"
+            >
+              <Puzzle size={15} /> Browser Extension
             </Button>
             <a
-              href="dashboard.html"
-              onClick={(e) => {
-                e.preventDefault();
-                onEnterApp();
-              }}
-              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-6 py-3.5 text-sm font-medium text-white hover:bg-white/10 transition-colors backdrop-blur-md"
+              href={GITHUB_REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 py-3.5 text-sm font-medium text-[var(--foreground)] hover:border-[var(--border-hover)] hover:bg-[var(--hover-surface)] transition-all duration-150 active:scale-[0.98]"
             >
-              <Download size={15} /> Get Chrome Extension
+              <Github size={15} /> View Source
             </a>
           </div>
         </div>
@@ -269,6 +337,116 @@ export function LandingPage({ onEnterApp }: LandingPageProps) {
         </Card>
       </section>
 
+      {/* 4b. Your FocusFlow. Your Way. Access Section */}
+      <section id="get-focusflow" className="relative z-10 mx-auto max-w-6xl px-6 py-16 scroll-mt-20">
+        <div className="text-center max-w-2xl mx-auto space-y-2 mb-10">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">
+            Access &amp; Downloads
+          </span>
+          <h2 className="font-serif text-3xl sm:text-4xl text-[var(--foreground)]">
+            Your FocusFlow. Your Way.
+          </h2>
+          <p className="text-xs sm:text-sm text-[var(--muted-foreground)]">
+            Use FocusFlow in your browser, install it on your device, or explore the source code.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 text-left">
+          <Card className="p-6 flex flex-col justify-between space-y-4">
+            <div className="space-y-2.5">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--primary)]">
+                <Globe size={20} />
+              </div>
+              <h3 className="font-serif text-lg text-[var(--foreground)]">Web App</h3>
+              <p className="text-xs text-[var(--muted-foreground)] leading-relaxed">
+                No installation required. Runs directly in your browser with local-first persistence.
+              </p>
+            </div>
+            <Button variant="primary" onClick={onEnterApp} className="w-full text-xs py-2">
+              Open FocusFlow <ArrowRight size={13} />
+            </Button>
+          </Card>
+
+          <Card className="p-6 flex flex-col justify-between space-y-4">
+            <div className="space-y-2.5">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-indigo/15 text-brand-indigo">
+                <Laptop size={20} />
+              </div>
+              <h3 className="font-serif text-lg text-[var(--foreground)]">Desktop &amp; Mobile App</h3>
+              <p className="text-xs text-[var(--muted-foreground)] leading-relaxed">
+                Install FocusFlow as a PWA-powered experience for quick offline access from your device.
+              </p>
+            </div>
+            <Button
+              variant="subtle"
+              onClick={() => void handleInstallAppClick()}
+              className="w-full text-xs py-2"
+            >
+              <Download size={13} /> {isStandaloneInstalled ? 'Installed on Device' : 'Install FocusFlow'}
+            </Button>
+          </Card>
+
+          <Card className="p-6 flex flex-col justify-between space-y-4">
+            <div className="space-y-2.5">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-cyan/15 text-brand-cyan">
+                <Puzzle size={20} />
+              </div>
+              <h3 className="font-serif text-lg text-[var(--foreground)]">Browser Extension</h3>
+              <p className="text-xs text-[var(--muted-foreground)] leading-relaxed">
+                Add FocusFlow to Chrome for quick timer access and Manifest V3 website distraction blocking.
+              </p>
+            </div>
+            <Button
+              variant="subtle"
+              onClick={() => setInstallModalTab('extension')}
+              className="w-full text-xs py-2"
+            >
+              <Puzzle size={13} /> Get Browser Extension
+            </Button>
+          </Card>
+
+          <Card className="p-6 flex flex-col justify-between space-y-4">
+            <div className="space-y-2.5">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--background-secondary)] text-[var(--foreground)] border border-[var(--border)]">
+                <Github size={20} />
+              </div>
+              <h3 className="font-serif text-lg text-[var(--foreground)]">Open Source</h3>
+              <p className="text-xs text-[var(--muted-foreground)] leading-relaxed">
+                Explore the source code, report issues, and contribute to FocusFlow on GitHub.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <a
+                href={GITHUB_REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-2 text-xs font-medium text-[var(--foreground)] hover:border-[var(--border-hover)] transition-colors"
+              >
+                <Github size={13} /> View Source Code <ExternalLink size={11} />
+              </a>
+              <div className="flex items-center justify-between text-[11px] text-[var(--muted-foreground)] px-1">
+                <a
+                  href={GITHUB_ISSUES_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-[var(--primary)] hover:underline"
+                >
+                  Report a bug
+                </a>
+                <a
+                  href={GITHUB_REPO_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-[var(--primary)] hover:underline"
+                >
+                  Contribute
+                </a>
+              </div>
+            </div>
+          </Card>
+        </div>
+      </section>
+
       {/* 5. Call To Action Footer Banner */}
       <section className="relative z-10 mx-auto max-w-6xl px-6 py-16 text-center">
         <div className="rounded-3xl border border-brand-indigo/30 bg-gradient-to-br from-brand-indigo/15 via-ink-900 to-brand-emerald/10 p-10 sm:p-14 shadow-2xl space-y-6">
@@ -298,6 +476,15 @@ export function LandingPage({ onEnterApp }: LandingPageProps) {
       {/* Modals */}
       {modalTab && <PublicPagesModal initialTab={modalTab} onClose={() => setModalTab(null)} />}
       {showContact && <ContactModal onClose={() => setShowContact(false)} />}
+      <InstallAccessModal
+        open={installModalTab !== null}
+        initialTab={installModalTab ?? 'pwa'}
+        deferredPrompt={deferredPrompt}
+        isStandaloneInstalled={isStandaloneInstalled}
+        onTriggerNativeInstall={handleTriggerNativeInstall}
+        onEnterApp={onEnterApp}
+        onClose={() => setInstallModalTab(null)}
+      />
     </div>
   );
 }

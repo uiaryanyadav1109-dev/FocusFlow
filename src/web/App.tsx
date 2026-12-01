@@ -6,6 +6,15 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import { FocusCursor } from '../components/FocusCursor';
 import { applyTheme, getInitialTheme } from '../utils/theme';
 
+function isAppUrl(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.location.hash === '#app' ||
+    window.location.hash.startsWith('#app/') ||
+    window.location.pathname.startsWith('/app')
+  );
+}
+
 export function App() {
   const [showOnboarding, setShowOnboarding] = useState(false);
 
@@ -13,11 +22,8 @@ export function App() {
     applyTheme(getInitialTheme());
   }, []);
   const [view, setView] = useState<'landing' | 'app'>(() => {
-    // If URL hash is #app or user was previously in app, default to app
     if (typeof window !== 'undefined') {
-      if (window.location.hash === '#app' || window.location.pathname.startsWith('/app')) {
-        return 'app';
-      }
+      if (isAppUrl()) return 'app';
       const saved = localStorage.getItem('focusflow_last_view');
       if (saved === 'app') return 'app';
     }
@@ -33,9 +39,9 @@ export function App() {
     }
   }, [view]);
 
-  const handleEnterApp = () => {
+  const handleEnterApp = (targetRoute?: string) => {
     setView('app');
-    window.location.hash = '#app';
+    window.location.hash = targetRoute ? `#app/${targetRoute}` : '#app/overview';
     try {
       localStorage.setItem('focusflow_last_view', 'app');
     } catch {
@@ -53,17 +59,21 @@ export function App() {
     }
   };
 
-  // Listen to hash changes (e.g. back button)
+  // Listen to hash/popstate changes (e.g. browser back/forward)
   useEffect(() => {
-    const handleHashChange = () => {
-      if (window.location.hash === '#app') {
+    const syncViewFromUrl = () => {
+      if (isAppUrl()) {
         setView('app');
       } else {
         setView('landing');
       }
     };
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
+    window.addEventListener('hashchange', syncViewFromUrl);
+    window.addEventListener('popstate', syncViewFromUrl);
+    return () => {
+      window.removeEventListener('hashchange', syncViewFromUrl);
+      window.removeEventListener('popstate', syncViewFromUrl);
+    };
   }, []);
 
   if (view === 'landing') {
