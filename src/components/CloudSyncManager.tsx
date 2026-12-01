@@ -107,6 +107,12 @@ export function CloudSyncManager() {
     setSubmitting(false);
     if (res.error) {
       setMessage({ text: res.error, isError: true });
+    } else if (res.requiresEmailConfirmation) {
+      setMode('login');
+      setPassword('');
+      setMessage({
+        text: 'Account created! Please check your email to confirm your address, then sign in.',
+      });
     } else {
       setMode('status');
       setPassword('');
@@ -116,10 +122,10 @@ export function CloudSyncManager() {
 
   const handleGoogleAuth = async () => {
     setMessage(null);
-    const res = await authService.signInWithGoogleExtension();
+    const res = await authService.signInWithGoogle();
     if (res.error) {
       setMessage({ text: res.error, isError: true });
-    } else {
+    } else if (res.session) {
       setMode('status');
       await handleSyncNow();
     }
@@ -209,10 +215,24 @@ export function CloudSyncManager() {
         ) : (
           mode === 'status' && (
             <div className="flex items-center gap-2">
-              <Button variant="primary" onClick={() => setMode('login')} className="text-xs px-3.5 py-1.5">
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setMessage(null);
+                  setMode('login');
+                }}
+                className="text-xs px-3.5 py-1.5"
+              >
                 <User size={13} /> Sign In
               </Button>
-              <Button variant="subtle" onClick={() => setMode('signup')} className="text-xs px-3.5 py-1.5">
+              <Button
+                variant="subtle"
+                onClick={() => {
+                  setMessage(null);
+                  setMode('signup');
+                }}
+                className="text-xs px-3.5 py-1.5"
+              >
                 Create Account
               </Button>
             </div>
@@ -254,22 +274,27 @@ export function CloudSyncManager() {
                 <input
                   type="email"
                   required
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Email address"
+                  aria-label="Email address"
                   className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-2 text-xs text-ink-100"
                 />
                 <div className="relative">
                   <input
                     type={showPassword ? 'text' : 'password'}
                     required
+                    autoComplete="current-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Password"
+                    aria-label="Password"
                     className="w-full rounded-lg border border-ink-700 bg-ink-800 px-3 py-2 text-xs text-ink-100 pr-8"
                   />
                   <button
                     type="button"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-2.5 top-2.5 text-ink-400 hover:text-ink-200"
                   >
@@ -280,17 +305,34 @@ export function CloudSyncManager() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
-                  onClick={() => setMode('forgot')}
+                  onClick={() => {
+                    setMessage(null);
+                    setMode('forgot');
+                  }}
                   className="text-[11px] text-ink-400 hover:text-focus"
                 >
                   Forgot password?
                 </button>
                 <div className="flex items-center gap-2">
-                  <Button type="button" variant="ghost" onClick={() => setMode('status')} className="text-xs">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => {
+                      setMessage(null);
+                      setMode('status');
+                    }}
+                    className="text-xs"
+                  >
                     Cancel
                   </Button>
-                  <Button type="submit" variant="primary" disabled={submitting} className="text-xs px-4">
-                    {submitting ? 'Authenticating...' : 'Sign In'}
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    loading={submitting}
+                    loadingText="Authenticating..."
+                    className="text-xs px-4"
+                  >
+                    Sign In
                   </Button>
                 </div>
               </div>
@@ -310,26 +352,44 @@ export function CloudSyncManager() {
                 <input
                   type="email"
                   required
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Email address"
+                  aria-label="Email address"
                   className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-2 text-xs text-ink-100"
                 />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   required
+                  autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Password (min 6 chars)"
+                  aria-label="Password"
                   className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-2 text-xs text-ink-100"
                 />
               </div>
               <div className="flex items-center justify-end gap-2">
-                <Button type="button" variant="ghost" onClick={() => setMode('status')} className="text-xs">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => {
+                    setMessage(null);
+                    setMode('status');
+                  }}
+                  className="text-xs"
+                >
                   Cancel
                 </Button>
-                <Button type="submit" variant="primary" disabled={submitting} className="text-xs px-4">
-                  {submitting ? 'Creating Account...' : 'Create Account'}
+                <Button
+                  type="submit"
+                  variant="primary"
+                  loading={submitting}
+                  loadingText="Creating Account..."
+                  className="text-xs px-4"
+                >
+                  Create Account
                 </Button>
               </div>
             </form>

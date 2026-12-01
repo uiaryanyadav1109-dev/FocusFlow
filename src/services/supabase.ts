@@ -27,10 +27,11 @@ export interface AuthResponse {
   user: SupabaseUser | null;
   session: SupabaseSession | null;
   error?: string;
+  requiresEmailConfirmation?: boolean;
 }
 
 const metaEnv = (import.meta as unknown as { env?: Record<string, string> }).env || {};
-const supabaseUrl = metaEnv.VITE_SUPABASE_URL || '';
+const supabaseUrl = (metaEnv.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
 const supabaseAnonKey =
   metaEnv.VITE_SUPABASE_ANON_KEY ||
   metaEnv.VITE_SUPABASE_PUBLISHABLE_KEY ||
@@ -40,6 +41,7 @@ export const isSupabaseConfigured = Boolean(
   supabaseUrl &&
     supabaseAnonKey &&
     !supabaseUrl.includes('your-project-id') &&
+    !supabaseUrl.includes('your-project.supabase.co') &&
     !supabaseAnonKey.includes('your-supabase-anon-key-here'),
 );
 
@@ -51,13 +53,56 @@ class SupabaseAuthService {
 
   constructor() {
     this.restoreSession();
+    void this.consumeOAuthCallbackFromHash();
+  }
+
+  private async consumeOAuthCallbackFromHash() {
+    if (typeof window === 'undefined' || !isSupabaseConfigured) return;
+    const hash = window.location.hash;
+    if (!hash || !hash.includes('access_token=')) return;
+    const params = new URLSearchParams(hash.replace(/^#/, ''));
+    const accessToken = params.get('access_token');
+    const refreshToken = params.get('refresh_token') || '';
+    const expiresIn = Number(params.get('expires_in') || 3600);
+    if (!accessToken) return;
+
+    // Clean OAuth tokens from the URL immediately
+    window.history.replaceState(null, '', `${window.location.pathname}#app/settings`);
+
+    try {
+      const res = await fetch(`${supabaseUrl}/auth/v1/user`, {
+        headers: {
+          apikey: supabaseAnonKey,
+          Authorization: `Bearer ${accessToken}`,
+        },
+      });
+      if (!res.ok) return;
+      const user = (await res.json()) as SupabaseUser;
+      const session: SupabaseSession = {
+        access_token: accessToken,
+        refresh_token: refreshToken,
+        expires_in: expiresIn,
+        expires_at: Math.floor(Date.now() / 1000) + expiresIn,
+        user,
+      };
+      this.saveSession(session);
+    } catch {
+      /* ignore failed OAuth hash hydration */
+    }
   }
 
   private restoreSession() {
+    if (typeof localStorage === 'undefined') return;
     try {
       const raw = localStorage.getItem(SESSION_STORAGE_KEY);
       if (raw) {
-        this.currentSession = JSON.parse(raw);
+        const parsed = JSON.parse(raw) as SupabaseSession;
+        if (parsed && parsed.access_token && parsed.user) {
+          this.currentSession = parsed;
+        } else {
+          localStorage.removeItem(SESSION_STORAGE_KEY);
+          this.currentSession = null;
+        }
       }
     } catch {
       this.currentSession = null;
@@ -65,17 +110,59 @@ class SupabaseAuthService {
   }
 
   private saveSession(session: SupabaseSession | null) {
-    this.currentSession = session;
-    try {
-      if (session) {
-        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
-      } else {
-        localStorage.removeItem(SESSION_STORAGE_KEY);
+    const normalized =
+      session && session.access_token
+        ? {
+            ...session,
+            expires_at:
+              session.expires_at ?? Math.floor(Date.now() / 1000) + (session.expires_in || 3600),
+          }
+        : null;
+    this.currentSession = normalized;
+    if (typeof localStorage !== 'undefined') {
+      try {
+        if (normalized) {
+          localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(normalized));
+        } else {
+          localStorage.removeItem(SESSION_STORAGE_KEY);
+        }
+      } catch {
+        /* noop */
       }
-    } catch {
-      /* noop */
     }
     this.notify();
+  }
+
+  async refreshSession(): Promise<SupabaseSession | null> {
+    if (!this.currentSession?.refresh_token || !isSupabaseConfigured) {
+      return this.currentSession;
+    }
+    try {
+      const res = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=refresh_token`, {
+        method: 'POST',
+        headers: {
+          apikey: supabaseAnonKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ refresh_token: this.currentSession.refresh_token }),
+      });
+      if (!res.ok) {
+        this.saveSession(null);
+        return null;
+      }
+      const data = await res.json();
+      const nextSession: SupabaseSession = {
+        access_token: data.access_token,
+        refresh_token: data.refresh_token || this.currentSession.refresh_token,
+        expires_in: data.expires_in || 3600,
+        expires_at: Math.floor(Date.now() / 1000) + (data.expires_in || 3600),
+        user: data.user || this.currentSession.user,
+      };
+      this.saveSession(nextSession);
+      return nextSession;
+    } catch {
+      return this.currentSession;
+    }
   }
 
   getSession(): SupabaseSession | null {
@@ -138,16 +225,29 @@ class SupabaseAuthService {
       });
       const data = await res.json();
       if (!res.ok) {
-        return { user: null, session: null, error: data.msg || data.error_description || 'Signup failed' };
+        return {
+          user: null,
+          session: null,
+          error: data.msg || data.error_description || data.message || 'Signup failed',
+        };
       }
-      const session = data.session || {
-        access_token: data.access_token,
-        refresh_token: data.refresh_token,
-        expires_in: data.expires_in,
-        user: data.user,
+      const rawSession = data.session || (data.access_token ? data : null);
+      if (!rawSession || !rawSession.access_token) {
+        return {
+          user: data.user ?? null,
+          session: null,
+          requiresEmailConfirmation: true,
+        };
+      }
+      const session: SupabaseSession = {
+        access_token: rawSession.access_token,
+        refresh_token: rawSession.refresh_token || '',
+        expires_in: rawSession.expires_in || 3600,
+        expires_at: Math.floor(Date.now() / 1000) + (rawSession.expires_in || 3600),
+        user: rawSession.user || data.user,
       };
       this.saveSession(session);
-      return { user: data.user, session };
+      return { user: session.user, session };
     } catch (e) {
       return { user: null, session: null, error: e instanceof Error ? e.message : 'Network error' };
     }
@@ -304,7 +404,26 @@ class SupabaseAuthService {
     }
   }
 
-  // 5. Chrome Extension Identity Flow (Google OAuth)
+  // 5. Google Sign-In (Chrome Extension Identity OR Web Supabase OAuth)
+  async signInWithGoogle(): Promise<AuthResponse> {
+    if (typeof chrome !== 'undefined' && typeof chrome.identity?.getAuthToken === 'function') {
+      return this.signInWithGoogleExtension();
+    }
+    if (!isSupabaseConfigured || typeof window === 'undefined') {
+      return {
+        user: null,
+        session: null,
+        error: 'Google sign-in requires a configured Supabase backend.',
+      };
+    }
+    const redirectTo = `${window.location.origin}${window.location.pathname}#app/settings`;
+    window.location.assign(
+      `${supabaseUrl}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo)}`,
+    );
+    return { user: null, session: null };
+  }
+
+  // 5b. Chrome Extension Identity Flow (Google OAuth)
   async signInWithGoogleExtension(): Promise<AuthResponse> {
     if (typeof chrome === 'undefined' || !chrome.identity?.getAuthToken) {
       return { user: null, session: null, error: 'Chrome Identity API is only available in extension mode.' };
