@@ -47,12 +47,31 @@ export function fuzzyScore(text: string, query: string): number {
   return qi === q.length ? score : 0;
 }
 
-export function searchCommands(query: string): PaletteCommand[] {
-  if (!query.trim()) return COMMAND_REGISTRY.slice(0, 8);
-  return COMMAND_REGISTRY.map((cmd) => ({
-    cmd,
-    score: fuzzyScore(`${cmd.label} ${cmd.description}`, query),
-  }))
+export function filterAvailableCommands(
+  commands: PaletteCommand[],
+  hasActiveSession?: boolean,
+): PaletteCommand[] {
+  if (hasActiveSession === undefined) return commands;
+  return commands.filter((cmd) => {
+    if (hasActiveSession && cmd.id === 'action-start-focus') return false;
+    if (
+      !hasActiveSession &&
+      (cmd.id === 'action-toggle-focus' || cmd.id === 'action-complete-session')
+    ) {
+      return false;
+    }
+    return true;
+  });
+}
+
+export function searchCommands(query: string, hasActiveSession?: boolean): PaletteCommand[] {
+  const available = filterAvailableCommands(COMMAND_REGISTRY, hasActiveSession);
+  if (!query.trim()) return available.slice(0, 8);
+  return available
+    .map((cmd) => ({
+      cmd,
+      score: fuzzyScore(`${cmd.label} ${cmd.description}`, query),
+    }))
     .filter((item) => item.score > 0)
     .sort((a, b) => b.score - a.score)
     .map((item) => item.cmd);

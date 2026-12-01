@@ -22,6 +22,22 @@ export function ZenMode({ session, onClose }: { session: Session; onClose: () =>
   const breakLeft = Math.max(0, session.breakEndsAt - now);
   const progress = onBreak ? 1 - breakLeft / (5 * 60_000) : 1 - rem / session.plannedMs;
 
+  useEffect(() => {
+    return audioEngine.subscribe(() => {
+      setAudioActive(audioEngine.getStatus().isPlaying);
+    });
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
   // Box Breathing cycle (4s Inhale, 4s Hold, 4s Exhale, 4s Rest)
   useEffect(() => {
     if (!breathGuide) return;
@@ -34,16 +50,30 @@ export function ZenMode({ session, onClose }: { session: Session; onClose: () =>
     return () => window.clearInterval(interval);
   }, [breathGuide]);
 
+  const livePhaseAnnouncement = onBreak
+    ? `Zen Mode: Break time for ${session.goal}`
+    : session.status === 'paused'
+      ? `Zen Mode: Paused ${session.goal}`
+      : `Zen Mode: Focusing on ${session.goal}`;
+
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-ink-950/95 p-8 text-ink-100 backdrop-blur-2xl">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Zen Focus Space"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-between overflow-y-auto bg-ink-950/95 p-4 sm:p-8 text-ink-100 backdrop-blur-2xl animate-backdrop-enter"
+    >
+      <div className="sr-only" role="status" aria-live="polite">
+        {livePhaseAnnouncement}
+      </div>
       {/* Top Header */}
-      <div className="flex w-full max-w-4xl items-center justify-between">
+      <div className="flex w-full max-w-4xl flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="flex h-3 w-3 rounded-full bg-focus animate-ping" />
+          <span className="flex h-3 w-3 rounded-full bg-focus animate-pulse motion-reduce:animate-none" aria-hidden="true" />
           <span className="text-xs uppercase tracking-widest text-ink-400">Zen Focus Space</span>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <button
             type="button"
             onClick={() => {
@@ -105,7 +135,7 @@ export function ZenMode({ session, onClose }: { session: Session; onClose: () =>
       <div className="relative flex flex-col items-center justify-center space-y-7 text-center">
         {/* Subtle breathing ambient halo */}
         {breathGuide && (
-          <div className="absolute -inset-10 rounded-full bg-brand-cyan/15 blur-3xl animate-breathe pointer-events-none" />
+          <div className="absolute -inset-10 rounded-full bg-brand-cyan/15 blur-3xl animate-breathe motion-reduce:animate-none pointer-events-none" />
         )}
 
         <div className="max-w-lg space-y-2 relative z-10">

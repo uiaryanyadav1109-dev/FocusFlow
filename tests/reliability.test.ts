@@ -17,6 +17,7 @@ import {
 import { sanitizeSessionRecords, summarize } from '../src/utils/analytics';
 import { calculateLevel, generateSessionXPTransactions } from '../src/utils/gamification';
 import { generateDueReminders, isWithinQuietHours } from '../src/shared/notifications';
+import { filterAvailableCommands, searchCommands } from '../src/shared/commandRegistry';
 import type { SessionRecord } from '../src/types';
 
 function testStorageHealthAndRecovery() {
@@ -159,6 +160,14 @@ function testAnalyticsGamificationAndNotifications() {
     true,
   );
   assert.equal(activeSuppressed.length, 0);
+
+  const idleCommands = searchCommands('', false);
+  assert.ok(idleCommands.some((c) => c.id === 'action-start-focus'));
+  assert.ok(!idleCommands.some((c) => c.id === 'action-toggle-focus'));
+
+  const activeCommands = filterAvailableCommands(searchCommands('focus', true), true);
+  assert.ok(!activeCommands.some((c) => c.id === 'action-start-focus'));
+  assert.ok(activeCommands.some((c) => c.id === 'action-toggle-focus'));
 }
 
 async function run() {
