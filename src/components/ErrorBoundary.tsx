@@ -110,6 +110,12 @@ export class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, Route
 
   public override render() {
     if (this.state.hasError) {
+      const msg = this.state.error?.message || '';
+      const isChunkError =
+        msg.includes('dynamically imported module') ||
+        msg.includes('ChunkLoadError') ||
+        msg.includes('Loading chunk');
+
       return (
         <Card className="p-6 max-w-lg mx-auto my-8 text-center space-y-4 border-rose-500/30 bg-[var(--surface)]">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-500/15 text-rose-400">
@@ -120,16 +126,24 @@ export class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, Route
               Unable to load {this.props.routeName ?? 'this section'}
             </h3>
             <p className="text-xs text-[var(--muted-foreground)]">
-              {this.state.error?.message || 'An unexpected rendering error occurred.'}
+              {isChunkError
+                ? 'A newer version of FocusFlow was deployed. Reload the page to fetch the latest modules.'
+                : msg || 'An unexpected rendering error occurred.'}
             </p>
           </div>
           <div className="flex flex-wrap justify-center gap-2">
             <Button
               variant="primary"
               className="text-xs py-1.5 px-3"
-              onClick={() => this.setState({ hasError: false, error: null })}
+              onClick={() => {
+                if (isChunkError && typeof window !== 'undefined') {
+                  window.location.reload();
+                  return;
+                }
+                this.setState({ hasError: false, error: null });
+              }}
             >
-              Retry Section
+              {isChunkError ? 'Reload Latest Version' : 'Retry Section'}
             </Button>
             {this.props.onReturnToDashboard && (
               <Button
