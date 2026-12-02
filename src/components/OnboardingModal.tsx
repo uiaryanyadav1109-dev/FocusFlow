@@ -264,7 +264,10 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
       aria-modal="true"
       aria-label="FocusFlow Personalized Onboarding"
     >
-      <div className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface-elevated)] p-6 sm:p-8 shadow-[var(--shadow-panel)] space-y-6 animate-modal-enter">
+      <div
+        data-page="onboarding"
+        className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface-elevated)] p-6 sm:p-8 shadow-[var(--shadow-panel)] space-y-6 animate-modal-enter"
+      >
         {/* Header + Progress Bar */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
@@ -291,7 +294,7 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
                 <div
                   className={cx(
                     'h-1.5 rounded-full transition-all duration-300',
-                    idx <= step ? 'bg-[var(--primary)]' : 'bg-[var(--border)]',
+                    idx <= step ? 'bg-[var(--sage)]' : 'bg-[var(--border)]',
                   )}
                 />
               </div>
@@ -302,7 +305,7 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
         {/* Step 1: Welcome */}
         {step === 0 && (
           <div className="space-y-5 py-2 animate-fade-in">
-            <div className="inline-flex items-center gap-2 rounded-full bg-[var(--accent-soft)] px-3.5 py-1 text-xs font-semibold text-[var(--primary)]">
+            <div className="inline-flex items-center gap-2 rounded-full bg-[var(--sage-soft)] border border-[var(--sage-border)] px-3.5 py-1 text-xs font-semibold text-[var(--sage)]">
               <Sparkles size={13} /> Workspace Setup
             </div>
             <h2 className="font-serif text-3xl sm:text-4xl text-[var(--foreground)] leading-tight">
@@ -314,12 +317,12 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-xs">
               <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-4 space-y-1">
-                <Target size={16} className="text-[var(--primary)]" />
+                <Target size={16} className="text-[var(--sage)]" />
                 <div className="font-semibold text-[var(--foreground)]">Goal-Aligned</div>
                 <div className="text-[var(--muted-foreground)]">Tailored focus suggestions &amp; presets.</div>
               </div>
               <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-4 space-y-1">
-                <LayoutGrid size={16} className="text-brand-cyan" />
+                <LayoutGrid size={16} className="text-[var(--sand)]" />
                 <div className="font-semibold text-[var(--foreground)]">Your Layout</div>
                 <div className="text-[var(--muted-foreground)]">Choose theme, time format, and widgets.</div>
               </div>

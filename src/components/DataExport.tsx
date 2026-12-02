@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
+  Check,
   Download,
   FileSpreadsheet,
   History,
@@ -293,13 +294,14 @@ export function DataExport({ history, settings }: { history: SessionRecord[]; se
                     prev.includes(c.key) ? prev.filter((k) => k !== c.key) : [...prev, c.key],
                   )
                 }
-                className={`rounded-full border px-3 py-1 text-xs transition-colors ${
+                className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs transition-colors ${
                   active
-                    ? 'border-[var(--primary)] bg-[var(--accent-soft)] text-[var(--primary)]'
+                    ? 'border-[var(--page-accent-border)] bg-[var(--page-accent-soft)] text-[var(--page-accent)]'
                     : 'border-[var(--border)] text-[var(--muted)]'
                 }`}
               >
-                {active ? '✓ ' : ''}{c.label}
+                {active && <Check size={12} />}
+                <span>{c.label}</span>
               </button>
             );
           })}

@@ -19,6 +19,10 @@ import {
   Copy,
   Edit3,
   ListTree,
+  GripVertical,
+  ArrowUp,
+  ArrowDown,
+  AlertCircle,
 } from 'lucide-react';
 import type {
   TaskItem,
@@ -39,7 +43,7 @@ import {
   createTaskFromTemplate,
   generateDueOccurrences,
 } from '../shared/recurrence';
-import { Card, Button, Chip, cx } from './ui';
+import { Badge, Card, Button, Chip, ConfirmDialog, cx } from './ui';
 import { TaskBreakdownModal } from './TaskBreakdownModal';
 
 interface TaskManagerProps {
@@ -63,10 +67,18 @@ export function TaskManager({
 }: TaskManagerProps) {
   const todayStr = getLocalDateStr();
 
-  const [viewTab, setViewTab] = useState<'today' | 'upcoming' | 'completed' | 'all' | 'recurring'>('today');
+  const [viewTab, setViewTab] = useState<
+    'today' | 'upcoming' | 'important' | 'overdue' | 'completed' | 'all' | 'recurring'
+  >('today');
   const [search, setSearch] = useState('');
   const [priorityFilter, setPriorityFilter] = useState<'all' | TaskPriority>('all');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | Tag>('all');
+  const [completionFilter, setCompletionFilter] = useState<'all' | 'active' | 'completed'>('all');
+  const [sortBy, setSortBy] = useState<'manual' | 'dueDate' | 'priority' | 'created'>('manual');
   const [expandedTaskId, setExpandedTaskId] = useState<string | null>(null);
+  const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
+  const [confirmDeleteTaskId, setConfirmDeleteTaskId] = useState<string | null>(null);
+  const [titleError, setTitleError] = useState('');
 
   // Quick task creation form state
   const [title, setTitle] = useState('');
@@ -350,25 +362,94 @@ export function TaskManager({
     onUpdateSchedules(recurringSchedules.filter((s) => s.id !== id));
   };
 
+  const handleMoveTask = (id: string, direction: -1 | 1) => {
+    const idx = tasks.findIndex((t) => t.id === id);
+    if (idx < 0) return;
+    const targetIdx = idx + direction;
+    if (targetIdx < 0 || targetIdx >= tasks.length) return;
+    const next = [...tasks];
+    const [moved] = next.splice(idx, 1);
+    next.splice(targetIdx, 0, moved);
+    onUpdateTasks(next);
+  };
+
+  const handleDropTask = (targetId: string) => {
+    if (!draggedTaskId || draggedTaskId === targetId) return;
+    const fromIdx = tasks.findIndex((t) => t.id === draggedTaskId);
+    const toIdx = tasks.findIndex((t) => t.id === targetId);
+    if (fromIdx < 0 || toIdx < 0) return;
+    const next = [...tasks];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    onUpdateTasks(next);
+    setDraggedTaskId(null);
+  };
+
+  const handleMoveSubtask = (taskId: string, subId: string, direction: -1 | 1) => {
+    onUpdateTasks(
+      tasks.map((t) => {
+        if (t.id !== taskId || !t.subtasks) return t;
+        const idx = t.subtasks.findIndex((s) => s.id === subId);
+        const targetIdx = idx + direction;
+        if (idx < 0 || targetIdx < 0 || targetIdx >= t.subtasks.length) return t;
+        const nextSubs = [...t.subtasks];
+        const [moved] = nextSubs.splice(idx, 1);
+        nextSubs.splice(targetIdx, 0, moved);
+        return { ...t, subtasks: nextSubs };
+      }),
+    );
+  };
+
+  const taskStats = useMemo(() => {
+    const total = tasks.length;
+    const completed = tasks.filter((t) => t.completed).length;
+    const pending = total - completed;
+    const overdue = tasks.filter((t) => !t.completed && Boolean(t.dueDate && t.dueDate < todayStr)).length;
+    const completionPct = total > 0 ? Math.round((completed / total) * 100) : 0;
+    return { total, completed, pending, overdue, completionPct };
+  }, [tasks, todayStr]);
+
   const filteredTasks = useMemo(() => {
-    return tasks.filter((t) => {
+    const prioWeight: Record<TaskPriority, number> = { high: 3, medium: 2, low: 1 };
+    const filtered = tasks.filter((t) => {
+      const q = search.trim().toLowerCase();
       const matchSearch =
-        t.title.toLowerCase().includes(search.toLowerCase()) ||
-        (t.description && t.description.toLowerCase().includes(search.toLowerCase()));
+        !q ||
+        t.title.toLowerCase().includes(q) ||
+        (t.description && t.description.toLowerCase().includes(q));
       if (!matchSearch) return false;
 
       if (priorityFilter !== 'all' && t.priority !== priorityFilter) return false;
+      if (categoryFilter !== 'all' && (t.tag || 'Deep Work') !== categoryFilter) return false;
+      if (completionFilter === 'active' && t.completed) return false;
+      if (completionFilter === 'completed' && !t.completed) return false;
 
       if (viewTab === 'completed') return t.completed;
+      if (viewTab === 'important') return !t.completed && t.priority === 'high';
+      if (viewTab === 'overdue') return !t.completed && Boolean(t.dueDate && t.dueDate < todayStr);
       if (viewTab === 'today') {
         return !t.completed && (t.dueDate === todayStr || !t.dueDate);
       }
       if (viewTab === 'upcoming') {
-        return !t.completed && t.dueDate && t.dueDate > todayStr;
+        return !t.completed && Boolean(t.dueDate && t.dueDate > todayStr);
       }
       return true;
     });
-  }, [tasks, search, priorityFilter, viewTab, todayStr]);
+
+    if (sortBy === 'manual') return filtered;
+
+    return [...filtered].sort((a, b) => {
+      if (sortBy === 'priority') {
+        return prioWeight[b.priority ?? 'medium'] - prioWeight[a.priority ?? 'medium'];
+      }
+      if (sortBy === 'dueDate') {
+        const da = a.dueDate || '9999-12-31';
+        const db = b.dueDate || '9999-12-31';
+        return da.localeCompare(db);
+      }
+      return (b.createdAt ?? 0) - (a.createdAt ?? 0);
+    });
+  }, [tasks, search, priorityFilter, categoryFilter, completionFilter, sortBy, viewTab, todayStr]);
 
   return (
     <div className="space-y-6">
@@ -376,7 +457,7 @@ export function TaskManager({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="font-serif text-2xl text-ink-100 flex items-center gap-2">
-            <CheckSquare className="text-focus" size={24} /> Tasks &amp; Micro-Objectives
+            <CheckSquare className="text-[var(--sage)]" size={24} /> Tasks &amp; Micro-Objectives
           </h2>
           <p className="text-xs text-ink-400 mt-1">
             Manage one-off tasks, recurring habits, and reusable templates with direct Focus launch.
@@ -387,30 +468,63 @@ export function TaskManager({
             Today ({tasks.filter((t) => !t.completed && (t.dueDate === todayStr || !t.dueDate)).length})
           </Chip>
           <Chip active={viewTab === 'upcoming'} onClick={() => setViewTab('upcoming')}>
-            Upcoming ({tasks.filter((t) => !t.completed && t.dueDate && t.dueDate > todayStr).length})
+            Upcoming ({tasks.filter((t) => !t.completed && Boolean(t.dueDate && t.dueDate > todayStr)).length})
+          </Chip>
+          <Chip active={viewTab === 'important'} onClick={() => setViewTab('important')}>
+            Important ({tasks.filter((t) => !t.completed && t.priority === 'high').length})
+          </Chip>
+          <Chip active={viewTab === 'overdue'} onClick={() => setViewTab('overdue')}>
+            Overdue ({taskStats.overdue})
           </Chip>
           <Chip active={viewTab === 'recurring'} onClick={() => setViewTab('recurring')}>
             Recurring ({recurringSchedules.length})
           </Chip>
           <Chip active={viewTab === 'completed'} onClick={() => setViewTab('completed')}>
-            Done ({tasks.filter((t) => t.completed).length})
+            Done ({taskStats.completed})
           </Chip>
           <Chip active={viewTab === 'all'} onClick={() => setViewTab('all')}>
-            All ({tasks.length})
+            All ({taskStats.total})
           </Chip>
         </div>
+      </div>
+
+      {/* Task Overview Statistics */}
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        {[
+          { label: 'Total Tasks', value: String(taskStats.total), tone: 'text-[var(--foreground)]' },
+          { label: 'Completed', value: String(taskStats.completed), tone: 'text-[var(--sage)]' },
+          { label: 'Pending', value: String(taskStats.pending), tone: 'text-[var(--platinum)]' },
+          {
+            label: 'Overdue',
+            value: String(taskStats.overdue),
+            tone: taskStats.overdue > 0 ? 'text-[var(--terracotta)]' : 'text-[var(--muted)]',
+          },
+          { label: 'Completion', value: `${taskStats.completionPct}%`, tone: 'text-[var(--sage)]' },
+        ].map((stat) => (
+          <div
+            key={stat.label}
+            className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 space-y-1"
+          >
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+              {stat.label}
+            </div>
+            <div className={cx('font-mono text-xl font-semibold tabular-nums', stat.tone)}>
+              {stat.value}
+            </div>
+          </div>
+        ))}
       </div>
 
       {/* Templates Quick Bar */}
       <Card className="p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--sage)]">
             <Layers size={14} /> Task Templates
           </div>
           <button
             type="button"
             onClick={() => setShowTemplates((v) => !v)}
-            className="text-xs font-medium text-[var(--primary)] hover:underline"
+            className="text-xs font-medium text-[var(--sage)] hover:underline"
           >
             {showTemplates ? 'Hide Manager' : 'Manage Templates'}
           </button>
@@ -593,21 +707,45 @@ export function TaskManager({
           <input
             type="text"
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && !showAdvanced && handleCreateTask()}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              if (titleError) setTitleError('');
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !showAdvanced) {
+                if (!title.trim()) {
+                  setTitleError('Please enter a task title.');
+                } else {
+                  handleCreateTask();
+                }
+              }
+            }}
             placeholder="Add a new task or recurring habit..."
-            className="flex-1 min-w-[200px] rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3.5 py-2 text-sm text-ink-100 placeholder-ink-400 focus:border-focus focus:outline-none"
+            aria-label="New task title"
+            aria-invalid={Boolean(titleError) || undefined}
+            className="flex-1 min-w-[200px] rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3.5 py-2 text-sm text-ink-100 placeholder-ink-400 focus:border-[var(--sage)] focus:outline-none"
           />
           <select
             value={priority}
             onChange={(e) => setPriority(e.target.value as TaskPriority)}
+            aria-label="New task priority"
             className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-2 text-xs text-ink-200 focus:outline-none"
           >
             <option value="high">High Priority</option>
             <option value="medium">Medium Priority</option>
             <option value="low">Low Priority</option>
           </select>
-          <Button variant="primary" onClick={handleCreateTask} disabled={!title.trim()} className="text-xs">
+          <Button
+            variant="gold"
+            onClick={() => {
+              if (!title.trim()) {
+                setTitleError('Please enter a task title.');
+                return;
+              }
+              handleCreateTask();
+            }}
+            className="text-xs"
+          >
             <Plus size={15} /> {isRecurring ? 'Add Recurring' : 'Add Task'}
           </Button>
           <Button
@@ -618,6 +756,11 @@ export function TaskManager({
             {showAdvanced ? 'Simple' : 'Details & Repeat'}
           </Button>
         </div>
+        {titleError && (
+          <p role="alert" className="text-xs text-[var(--terracotta)] flex items-center gap-1.5">
+            <AlertCircle size={13} /> {titleError}
+          </p>
+        )}
 
         {showAdvanced && (
           <div className="space-y-4 pt-2 border-t border-ink-800 text-xs">
@@ -810,31 +953,79 @@ export function TaskManager({
         </div>
       ) : (
         <>
-          {/* Search and Filters Bar */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-            <div className="relative w-full sm:w-72">
+          {/* Search, Filters and Sorting Bar */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
+            <div className="relative w-full lg:w-72">
               <Search size={14} className="absolute left-3 top-2.5 text-ink-400" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search tasks..."
-                className="w-full rounded-lg border border-[var(--border)] bg-[var(--background-secondary)]/80 pl-9 pr-3 py-2 text-xs text-ink-100 placeholder-ink-400 focus:border-focus focus:outline-none"
+                placeholder="Search title or description..."
+                aria-label="Search tasks"
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--background-secondary)]/80 pl-9 pr-3 py-2 text-xs text-ink-100 placeholder-ink-400 focus:border-[var(--sage)] focus:outline-none"
               />
             </div>
-            <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+            <div className="flex flex-wrap items-center gap-2">
               <Filter size={14} className="text-ink-400" />
-              <span className="text-ink-400">Priority:</span>
               <select
                 value={priorityFilter}
                 onChange={(e) => setPriorityFilter(e.target.value as 'all' | TaskPriority)}
+                aria-label="Filter by priority"
                 className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-2.5 py-1.5 text-xs text-ink-200 focus:outline-none"
               >
                 <option value="all">All Priorities</option>
-                <option value="high">High Only</option>
-                <option value="medium">Medium Only</option>
-                <option value="low">Low Only</option>
+                <option value="high">High Priority</option>
+                <option value="medium">Medium Priority</option>
+                <option value="low">Low Priority</option>
               </select>
+              <select
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value as 'all' | Tag)}
+                aria-label="Filter by category"
+                className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-2.5 py-1.5 text-xs text-ink-200 focus:outline-none"
+              >
+                <option value="all">All Categories</option>
+                {TAGS.map((t) => (
+                  <option key={t} value={t}>{t}</option>
+                ))}
+              </select>
+              <select
+                value={completionFilter}
+                onChange={(e) => setCompletionFilter(e.target.value as 'all' | 'active' | 'completed')}
+                aria-label="Filter by completion"
+                className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-2.5 py-1.5 text-xs text-ink-200 focus:outline-none"
+              >
+                <option value="all">All Statuses</option>
+                <option value="active">Active Only</option>
+                <option value="completed">Completed Only</option>
+              </select>
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as 'manual' | 'dueDate' | 'priority' | 'created')}
+                aria-label="Sort tasks"
+                className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-2.5 py-1.5 text-xs text-ink-200 focus:outline-none"
+              >
+                <option value="manual">Sort: Manual Order</option>
+                <option value="dueDate">Sort: Due Date</option>
+                <option value="priority">Sort: Priority</option>
+                <option value="created">Sort: Newest</option>
+              </select>
+              {(search || priorityFilter !== 'all' || categoryFilter !== 'all' || completionFilter !== 'all' || sortBy !== 'manual') && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setSearch('');
+                    setPriorityFilter('all');
+                    setCategoryFilter('all');
+                    setCompletionFilter('all');
+                    setSortBy('manual');
+                  }}
+                >
+                  Clear
+                </Button>
+              )}
             </div>
           </div>
 
@@ -855,30 +1046,51 @@ export function TaskManager({
                 const isExpanded = expandedTaskId === t.id;
                 const subtaskCount = t.subtasks?.length || 0;
                 const subtaskDone = t.subtasks?.filter((s) => s.completed).length || 0;
+                const isOverdue = Boolean(!t.completed && t.dueDate && t.dueDate < todayStr);
+                const canReorder = sortBy === 'manual';
 
                 return (
                   <Card
                     key={t.id}
                     className={cx(
                       'p-4 transition-all hover:border-ink-600 space-y-3',
-                      t.completed ? 'opacity-60 bg-ink-900/40' : 'bg-ink-900',
+                      t.completed ? 'opacity-65 bg-ink-900/40' : 'bg-ink-900',
+                      draggedTaskId === t.id && 'opacity-50 ring-1 ring-[var(--sage)]',
                     )}
                   >
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 flex-1 min-w-0">
+                    <div
+                      draggable={canReorder}
+                      onDragStart={() => canReorder && setDraggedTaskId(t.id)}
+                      onDragOver={(e) => {
+                        if (canReorder && draggedTaskId) e.preventDefault();
+                      }}
+                      onDrop={() => canReorder && handleDropTask(t.id)}
+                      onDragEnd={() => setDraggedTaskId(null)}
+                      className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3"
+                    >
+                      <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                        {canReorder && (
+                          <span
+                            title="Drag to reorder"
+                            className="hidden sm:inline-flex cursor-grab text-[var(--muted)] hover:text-[var(--foreground)] active:cursor-grabbing shrink-0"
+                          >
+                            <GripVertical size={15} />
+                          </span>
+                        )}
                         <button
                           type="button"
                           onClick={() => handleToggleTask(t.id)}
-                          className="text-ink-400 hover:text-focus transition-all duration-200 active:scale-90 shrink-0"
+                          aria-label={t.completed ? `Mark "${t.title}" incomplete` : `Complete "${t.title}"`}
+                          className="text-ink-400 hover:text-[var(--sage)] transition-all duration-200 active:scale-90 shrink-0"
                         >
                           {t.completed ? (
-                            <CheckCircle2 size={18} className="text-focus animate-scale-in" />
+                            <CheckCircle2 size={18} className="text-[var(--sage)] animate-scale-in" />
                           ) : (
-                            <Square size={18} className="hover:text-brand-emerald" />
+                            <Square size={18} className="hover:text-[var(--sage)]" />
                           )}
                         </button>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
                             <span
                               className={cx(
                                 'text-sm font-medium text-ink-100 truncate',
@@ -887,10 +1099,18 @@ export function TaskManager({
                             >
                               {t.title}
                             </span>
+                            {t.tag && (
+                              <Badge tone="lavender">{t.tag}</Badge>
+                            )}
+                            {subtaskCount > 0 && (
+                              <span className="text-[10px] font-mono text-[var(--sage)]">
+                                {subtaskDone}/{subtaskCount} steps
+                              </span>
+                            )}
                             {t.recurrenceSeriesId && (
                               <span
                                 title="Recurring task occurrence"
-                                className="inline-flex items-center gap-1 rounded bg-focus/15 px-1.5 py-0.5 text-[10px] text-focus"
+                                className="inline-flex items-center gap-1 rounded bg-[var(--sage-soft)] px-1.5 py-0.5 text-[10px] text-[var(--sage)]"
                               >
                                 <Repeat size={10} />
                               </span>
@@ -902,19 +1122,14 @@ export function TaskManager({
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span
-                          className={cx(
-                            'rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider',
-                            t.priority === 'high'
-                              ? 'bg-rose-500/20 text-rose-300'
-                              : t.priority === 'low'
-                              ? 'bg-ink-800 text-ink-400'
-                              : 'bg-amber-500/20 text-amber-300',
-                          )}
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <Badge
+                          tone={
+                            t.priority === 'high' ? 'terracotta' : t.priority === 'low' ? 'neutral' : 'gold'
+                          }
                         >
                           {t.priority}
-                        </span>
+                        </Badge>
 
                         {t.estimatedMinutes && (
                           <span className="hidden sm:flex items-center gap-1 rounded bg-ink-800 px-2 py-0.5 text-[11px] text-ink-300">
@@ -923,9 +1138,39 @@ export function TaskManager({
                         )}
 
                         {t.dueDate && (
-                          <span className="hidden sm:flex items-center gap-1 rounded bg-ink-800 px-2 py-0.5 text-[11px] text-ink-300">
-                            <Calendar size={11} /> {t.dueDate}
+                          <span
+                            className={cx(
+                              'hidden sm:flex items-center gap-1 rounded px-2 py-0.5 text-[11px]',
+                              isOverdue
+                                ? 'bg-[var(--terracotta-soft)] text-[var(--terracotta)] font-semibold'
+                                : 'bg-ink-800 text-ink-300',
+                            )}
+                          >
+                            <Calendar size={11} /> {isOverdue ? `Overdue · ${t.dueDate}` : t.dueDate}
                           </span>
+                        )}
+
+                        {canReorder && (
+                          <div className="hidden md:flex items-center">
+                            <button
+                              type="button"
+                              onClick={() => handleMoveTask(t.id, -1)}
+                              aria-label={`Move "${t.title}" up`}
+                              title="Move up"
+                              className="p-1 text-[var(--muted)] hover:text-[var(--foreground)]"
+                            >
+                              <ArrowUp size={12} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleMoveTask(t.id, 1)}
+                              aria-label={`Move "${t.title}" down`}
+                              title="Move down"
+                              className="p-1 text-[var(--muted)] hover:text-[var(--foreground)]"
+                            >
+                              <ArrowDown size={12} />
+                            </button>
+                          </div>
                         )}
 
                         {!t.completed && (
@@ -933,16 +1178,16 @@ export function TaskManager({
                             <button
                               type="button"
                               onClick={() => setBreakdownTask(t)}
-                              className="p-1.5 text-ink-400 hover:text-focus transition-colors"
+                              className="p-1.5 text-ink-400 hover:text-[var(--sage)] transition-colors"
                               title="Break down task into smaller steps"
                               aria-label={`Break down ${t.title}`}
                             >
                               <ListTree size={14} />
                             </button>
                             <Button
-                              variant="subtle"
+                              variant="accent"
+                              size="sm"
                               onClick={() => handleStartSession(t)}
-                              className="py-1 px-2.5 text-xs text-focus hover:border-focus/40"
                               title="Start focus timer with this task"
                             >
                               <Play size={12} fill="currentColor" /> Focus
@@ -955,6 +1200,7 @@ export function TaskManager({
                           onClick={() => handleOpenEditTask(t)}
                           className="p-1.5 text-ink-400 hover:text-ink-200 transition-colors"
                           title="Edit task"
+                          aria-label={`Edit ${t.title}`}
                         >
                           <Edit3 size={14} />
                         </button>
@@ -964,15 +1210,17 @@ export function TaskManager({
                           onClick={() => setExpandedTaskId(isExpanded ? null : t.id)}
                           className="p-1.5 text-ink-400 hover:text-ink-200 transition-colors"
                           title="Subtasks"
+                          aria-label={`Toggle subtasks for ${t.title}`}
                         >
                           {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                         </button>
 
                         <button
                           type="button"
-                          onClick={() => handleDeleteTask(t.id)}
+                          onClick={() => setConfirmDeleteTaskId(t.id)}
                           className="p-1.5 text-ink-400 hover:text-rose-400 transition-colors"
                           title="Delete task"
+                          aria-label={`Delete ${t.title}`}
                         >
                           <Trash2 size={14} />
                         </button>
@@ -999,19 +1247,38 @@ export function TaskManager({
                                     type="checkbox"
                                     checked={s.completed}
                                     onChange={() => handleToggleSubtask(t.id, s.id)}
-                                    className="rounded border-ink-700 text-focus focus:ring-0"
+                                    className="rounded border-ink-700 accent-[var(--sage)] focus:ring-0"
                                   />
                                   <span className={cx(s.completed ? 'line-through text-ink-400' : 'text-ink-200')}>
                                     {s.title}
                                   </span>
                                 </label>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteSubtask(t.id, s.id)}
-                                  className="text-ink-500 hover:text-rose-400 p-0.5"
-                                >
-                                  <Trash2 size={11} />
-                                </button>
+                                <div className="flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleMoveSubtask(t.id, s.id, -1)}
+                                    aria-label={`Move subtask "${s.title}" up`}
+                                    className="p-0.5 text-[var(--muted)] hover:text-[var(--foreground)]"
+                                  >
+                                    <ArrowUp size={11} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleMoveSubtask(t.id, s.id, 1)}
+                                    aria-label={`Move subtask "${s.title}" down`}
+                                    className="p-0.5 text-[var(--muted)] hover:text-[var(--foreground)]"
+                                  >
+                                    <ArrowDown size={11} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteSubtask(t.id, s.id)}
+                                    className="text-ink-500 hover:text-rose-400 p-0.5"
+                                    aria-label={`Delete subtask "${s.title}"`}
+                                  >
+                                    <Trash2 size={11} />
+                                  </button>
+                                </div>
                               </div>
                             ))
                           ) : (
@@ -1144,6 +1411,20 @@ export function TaskManager({
           );
           setExpandedTaskId(parentId);
         }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(confirmDeleteTaskId)}
+        onClose={() => setConfirmDeleteTaskId(null)}
+        onConfirm={() => {
+          if (confirmDeleteTaskId) handleDeleteTask(confirmDeleteTaskId);
+          setConfirmDeleteTaskId(null);
+        }}
+        title="Delete Task?"
+        description="This will permanently remove the task and its subtasks from your workspace."
+        confirmLabel="Delete Task"
+        cancelLabel="Cancel"
+        tone="danger"
       />
     </div>
   );

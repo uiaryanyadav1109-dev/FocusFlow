@@ -33,7 +33,7 @@ export function ContactModal({ onClose }: { onClose: () => void }) {
         </button>
 
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-indigo/15 text-brand-indigo">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-[var(--primary)]">
             <MessageSquare size={22} />
           </div>
           <div>
@@ -74,7 +74,7 @@ export function ContactModal({ onClose }: { onClose: () => void }) {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Jane Doe"
-                  className="w-full rounded-xl border border-white/10 bg-ink-900/90 px-3 py-2 text-white placeholder-ink-500 focus:border-brand-indigo focus:outline-none"
+                  className="w-full rounded-xl border border-white/10 bg-ink-900/90 px-3 py-2 text-white placeholder-ink-500 focus:border-[var(--border-hover)] focus:outline-none"
                 />
               </div>
 
@@ -86,7 +86,7 @@ export function ContactModal({ onClose }: { onClose: () => void }) {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="jane@example.com"
-                  className="w-full rounded-xl border border-white/10 bg-ink-900/90 px-3 py-2 text-white placeholder-ink-500 focus:border-brand-indigo focus:outline-none"
+                  className="w-full rounded-xl border border-white/10 bg-ink-900/90 px-3 py-2 text-white placeholder-ink-500 focus:border-[var(--border-hover)] focus:outline-none"
                 />
               </div>
             </div>
@@ -96,7 +96,7 @@ export function ContactModal({ onClose }: { onClose: () => void }) {
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value as any)}
-                className="w-full rounded-xl border border-white/10 bg-ink-900/90 px-3 py-2 text-white focus:border-brand-indigo focus:outline-none"
+                className="w-full rounded-xl border border-white/10 bg-ink-900/90 px-3 py-2 text-white focus:border-[var(--border-hover)] focus:outline-none"
               >
                 <option value="General">General Inquiry</option>
                 <option value="Support">Technical Support</option>
@@ -114,7 +114,7 @@ export function ContactModal({ onClose }: { onClose: () => void }) {
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Describe your question or feedback in detail..."
-                className="w-full rounded-xl border border-white/10 bg-ink-900/90 px-3 py-2 text-white placeholder-ink-500 focus:border-brand-indigo focus:outline-none resize-none"
+                className="w-full rounded-xl border border-white/10 bg-ink-900/90 px-3 py-2 text-white placeholder-ink-500 focus:border-[var(--border-hover)] focus:outline-none resize-none"
               />
             </div>
 

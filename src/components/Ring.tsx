@@ -4,7 +4,7 @@ export function Ring({
   progress,
   size = 230,
   stroke = 11,
-  color = 'var(--primary)',
+  color = 'var(--gold)',
   children,
 }: {
   progress: number;
@@ -35,8 +35,8 @@ export function Ring({
       >
         <defs>
           <linearGradient id="focusFlowRingGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="var(--primary)" />
-            <stop offset="100%" stopColor="var(--secondary-accent)" />
+            <stop offset="0%" stopColor="var(--gold)" />
+            <stop offset="100%" stopColor="var(--gold-hover)" />
           </linearGradient>
         </defs>
 

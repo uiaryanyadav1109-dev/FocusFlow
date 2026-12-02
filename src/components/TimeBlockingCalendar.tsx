@@ -46,9 +46,9 @@ interface TimeBlockingCalendarProps {
 
 const TAG_STYLE: Record<Tag, string> = {
   'Deep Work': 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
-  Study: 'border-indigo-500/40 bg-indigo-500/15 text-indigo-300',
-  Writing: 'border-violet-500/40 bg-violet-500/15 text-violet-300',
-  Research: 'border-cyan-500/40 bg-cyan-500/15 text-cyan-300',
+  Study: 'border-[var(--gold-border)] bg-[var(--gold-soft)] text-[var(--gold)]',
+  Writing: 'border-[var(--border-hover)] bg-[var(--accent-soft)] text-[var(--foreground)]',
+  Research: 'border-[var(--border)] bg-[var(--background-secondary)] text-[var(--foreground-secondary)]',
   Admin: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
 };
 

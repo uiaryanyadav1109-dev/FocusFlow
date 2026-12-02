@@ -141,8 +141,8 @@ export function Popup() {
                 className={cx(
                   'flex flex-col items-center justify-center gap-0.5 rounded-md py-1.5 font-medium transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
                   tab === item.id
-                    ? 'bg-ink-800 text-ink-100 font-semibold shadow-sm'
-                    : 'text-ink-400 hover:text-ink-200 hover:bg-white/5',
+                    ? 'bg-[var(--gold-soft)] text-[var(--gold)] border border-[var(--gold-border)] font-semibold shadow-sm'
+                    : 'text-ink-400 hover:text-ink-200 hover:bg-white/5 border border-transparent',
                 )}
               >
                 <Icon size={13} />
@@ -202,7 +202,7 @@ export function Popup() {
                       setTab('timer');
                     }}
                     title="Start focus on task"
-                    className="shrink-0 rounded-lg bg-focus/15 p-1.5 text-focus hover:bg-focus/25"
+                    className="shrink-0 rounded-lg bg-[var(--gold-soft)] p-1.5 text-[var(--gold)] hover:bg-[var(--gold)] hover:text-[var(--gold-foreground)] transition-colors"
                   >
                     <Play size={11} fill="currentColor" />
                   </button>

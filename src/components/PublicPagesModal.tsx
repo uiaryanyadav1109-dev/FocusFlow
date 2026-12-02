@@ -65,28 +65,28 @@ export function PublicPagesModal({ initialTab = 'faq', onClose }: PublicPagesMod
               <button
                 type="button"
                 onClick={() => setTab('faq')}
-                className={cx('px-3 py-1.5 rounded-lg transition-colors', tab === 'faq' ? 'bg-brand-indigo text-white font-medium' : 'text-ink-400 hover:text-white')}
+                className={cx('px-3 py-1.5 rounded-lg transition-colors', tab === 'faq' ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-medium' : 'text-ink-400 hover:text-white')}
               >
                 FAQ
               </button>
               <button
                 type="button"
                 onClick={() => setTab('help')}
-                className={cx('px-3 py-1.5 rounded-lg transition-colors', tab === 'help' ? 'bg-brand-indigo text-white font-medium' : 'text-ink-400 hover:text-white')}
+                className={cx('px-3 py-1.5 rounded-lg transition-colors', tab === 'help' ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-medium' : 'text-ink-400 hover:text-white')}
               >
                 Help Center
               </button>
               <button
                 type="button"
                 onClick={() => setTab('privacy')}
-                className={cx('px-3 py-1.5 rounded-lg transition-colors', tab === 'privacy' ? 'bg-brand-indigo text-white font-medium' : 'text-ink-400 hover:text-white')}
+                className={cx('px-3 py-1.5 rounded-lg transition-colors', tab === 'privacy' ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-medium' : 'text-ink-400 hover:text-white')}
               >
                 Privacy
               </button>
               <button
                 type="button"
                 onClick={() => setTab('terms')}
-                className={cx('px-3 py-1.5 rounded-lg transition-colors', tab === 'terms' ? 'bg-brand-indigo text-white font-medium' : 'text-ink-400 hover:text-white')}
+                className={cx('px-3 py-1.5 rounded-lg transition-colors', tab === 'terms' ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-medium' : 'text-ink-400 hover:text-white')}
               >
                 Terms
               </button>
@@ -130,7 +130,7 @@ export function PublicPagesModal({ initialTab = 'faq', onClose }: PublicPagesMod
                 <div className="rounded-xl border border-white/5 bg-ink-900/60 p-4 space-y-2">
                   <h3 className="font-semibold text-sm text-white">Support & Feedback</h3>
                   <p>Have an issue or technical suggestion? FocusFlow is actively developed as an open productivity project.</p>
-                  <p>Report issues via GitHub: <a href="https://github.com/uiaryanyadav1109-dev/FocusFlow" target="_blank" rel="noreferrer" className="text-brand-indigo hover:underline">github.com/uiaryanyadav1109-dev/FocusFlow</a></p>
+                  <p>Report issues via GitHub: <a href="https://github.com/uiaryanyadav1109-dev/FocusFlow" target="_blank" rel="noreferrer" className="text-[var(--primary)] hover:underline">github.com/uiaryanyadav1109-dev/FocusFlow</a></p>
                 </div>
               </div>
             )}
@@ -163,7 +163,7 @@ export function PublicPagesModal({ initialTab = 'faq', onClose }: PublicPagesMod
             {tab === 'terms' && (
               <div className="space-y-3 text-xs text-ink-300 leading-relaxed">
                 <h3 className="font-semibold text-sm text-white flex items-center gap-2">
-                  <FileText size={16} className="text-brand-indigo" /> Terms of Service
+                  <FileText size={16} className="text-[var(--primary)]" /> Terms of Service
                 </h3>
                 <p>FocusFlow is provided as a local-first productivity tool for individual concentration and workflow management.</p>
                 <p>You are free to use FocusFlow for personal or professional projects. All intellectual property generated during focus sessions remains 100% yours.</p>

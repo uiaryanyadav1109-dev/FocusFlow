@@ -64,7 +64,7 @@ export function HeroWorkspacePreview({ onEnterApp }: { onEnterApp: () => void })
         className="hidden md:flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-[11px] font-medium text-[var(--foreground)] shadow-[var(--shadow-card)] absolute -right-5 bottom-12 z-20 animate-float-gentle"
         style={{ animationDelay: '1.2s' }}
       >
-        <Headphones size={13} className="text-brand-teal" />
+        <Headphones size={13} className="text-[var(--gold)]" />
         <span>Web Audio &middot; Offline</span>
       </div>
 
@@ -72,11 +72,11 @@ export function HeroWorkspacePreview({ onEnterApp }: { onEnterApp: () => void })
         {/* Top Workspace Chrome */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
           <div className="flex items-center gap-2.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[var(--primary)] animate-pulse" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[var(--gold)] animate-pulse" aria-hidden="true" />
             <span className="text-xs font-semibold text-[var(--foreground)]">
               FocusFlow Workspace Preview
             </span>
-            <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--primary)]">
+            <span className="rounded-full bg-[var(--gold-soft)] border border-[var(--gold-border)] px-2 py-0.5 text-[10px] font-semibold text-[var(--gold)]">
               Live Timer
             </span>
           </div>
@@ -89,7 +89,7 @@ export function HeroWorkspacePreview({ onEnterApp }: { onEnterApp: () => void })
                 className={cx(
                   'rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors',
                   idx === presetIdx
-                    ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+                    ? 'bg-[var(--gold)] text-[var(--gold-foreground)] font-semibold'
                     : 'bg-[var(--background-secondary)] text-[var(--foreground-secondary)] hover:text-[var(--foreground)]',
                 )}
               >
@@ -284,7 +284,7 @@ export function LandingProductShowcase({ onEnterApp }: { onEnterApp: () => void 
         {tab === 'tasks' && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center animate-fade-in">
             <div className="space-y-4">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-brand-indigo/15 px-3 py-1 text-[11px] font-semibold text-brand-indigo">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-[11px] font-semibold text-[var(--primary)]">
                 <CheckSquare size={13} /> Interactive Task Checklist
               </div>
               <h3 className="font-serif text-2xl text-[var(--foreground)]">
@@ -363,7 +363,7 @@ export function LandingProductShowcase({ onEnterApp }: { onEnterApp: () => void 
         {tab === 'analytics' && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center animate-fade-in">
             <div className="space-y-4">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-brand-violet/15 px-3 py-1 text-[11px] font-semibold text-brand-violet">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-[11px] font-semibold text-[var(--primary)]">
                 <BarChart3 size={13} /> Real Local Session Metrics
               </div>
               <h3 className="font-serif text-2xl text-[var(--foreground)]">
@@ -409,7 +409,7 @@ export function LandingProductShowcase({ onEnterApp }: { onEnterApp: () => void 
         {tab === 'extension' && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center animate-fade-in">
             <div className="space-y-4">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-brand-cyan/15 px-3 py-1 text-[11px] font-semibold text-brand-cyan">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-3 py-1 text-[11px] font-semibold text-[var(--primary)]">
                 <Puzzle size={13} /> Manifest V3 Chrome Extension
               </div>
               <h3 className="font-serif text-2xl text-[var(--foreground)]">

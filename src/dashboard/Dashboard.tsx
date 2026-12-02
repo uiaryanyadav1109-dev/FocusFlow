@@ -37,6 +37,8 @@ import {
   FolderKanban,
   HelpCircle,
   GripVertical,
+  ChevronDown,
+  User,
 } from 'lucide-react';
 import { useFocus } from '../hooks';
 import { RouteErrorBoundary } from '../components/ErrorBoundary';
@@ -47,6 +49,7 @@ import { WeeklyActivityChart } from '../components/WeeklyActivityChart';
 import { FocusEnvironmentCard } from '../components/FocusEnvironmentCard';
 import { DashboardTodayTasks } from '../components/DashboardTodayTasks';
 import { DashboardScheduleReflectionCard } from '../components/DashboardScheduleReflectionCard';
+import { DashboardRecentActivity } from '../components/DashboardRecentActivity';
 import {
   DashboardLiveGreeting,
   resolveSafeDisplayName,
@@ -56,6 +59,7 @@ import { HabitDashboardWidget } from '../components/HabitDashboardWidget';
 import { DashboardCustomizePanel } from '../components/DashboardCustomizePanel';
 import { SaveStatusIndicator } from '../components/SaveStatusIndicator';
 import { initAutoSyncAndIsolation } from '../services/cloudSync';
+import { audioEngine } from '../services/audio';
 import { QuickCaptureModal } from '../components/QuickCaptureModal';
 import { ShortcutsModal } from '../components/ShortcutsModal';
 import { NotificationCenter } from '../components/NotificationCenter';
@@ -174,32 +178,40 @@ interface NavItem {
 }
 
 const PRIMARY_NAV: NavItem[] = [
-  { id: 'overview', label: 'Dashboard', icon: Activity },
-  { id: 'session', label: 'Focus', icon: Clock },
-  { id: 'tasks', label: 'Tasks', icon: CheckSquare },
+  { id: 'overview', label: 'Overview', icon: Activity },
+  { id: 'session', label: 'Focus Timer', icon: Clock },
+  { id: 'tasks', label: 'My Tasks', icon: CheckSquare },
   { id: 'inbox', label: 'Inbox', icon: Inbox },
-  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+  { id: 'history', label: 'Focus History', icon: History },
 ];
 
-const SECONDARY_NAV: NavItem[] = [
+const PRODUCTIVITY_NAV: NavItem[] = [
+  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+  { id: 'achievements', label: 'Achievements & Streaks', icon: Award },
+  { id: 'habits', label: 'Habits', icon: CheckCircle2 },
   { id: 'planning', label: 'Daily Planning', icon: Calendar },
   { id: 'calendar', label: 'Time Blocking', icon: Calendar },
-  { id: 'rituals', label: 'Focus Rituals', icon: Flame },
-  { id: 'habits', label: 'Habits', icon: CheckCircle2 },
   { id: 'journal', label: 'Focus Journal', icon: BookOpen },
   { id: 'projects', label: 'Projects', icon: FolderKanban },
-  { id: 'distractions', label: 'Distractions', icon: ShieldAlert },
   { id: 'coach', label: 'AI Coach', icon: Bot },
-  { id: 'history', label: 'History', icon: History },
-  { id: 'achievements', label: 'Achievements', icon: Award },
-  { id: 'audio', label: 'Soundscapes', icon: Headphones },
+];
+
+const TOOLS_NAV: NavItem[] = [
   { id: 'rules', label: 'Website Blocker', icon: Shield },
+  { id: 'audio', label: 'Ambient Sounds', icon: Headphones },
+  { id: 'rituals', label: 'Focus Rituals', icon: Flame },
   { id: 'profiles', label: 'Focus Profiles', icon: Layers },
   { id: 'timeline', label: 'Day Timeline', icon: TrendingUp },
+  { id: 'distractions', label: 'Distractions', icon: ShieldAlert },
   { id: 'weekly', label: 'Weekly Report', icon: Sparkles },
-  { id: 'help', label: 'Help & Support', icon: HelpCircle },
-  { id: 'settings', label: 'Settings', icon: Sliders },
 ];
+
+const PREFERENCES_NAV: NavItem[] = [
+  { id: 'settings', label: 'Settings', icon: Sliders },
+  { id: 'help', label: 'Help & Support', icon: HelpCircle },
+];
+
+const SECONDARY_NAV: NavItem[] = [...PRODUCTIVITY_NAV, ...TOOLS_NAV, ...PREFERENCES_NAV];
 
 const ALL_NAV: NavItem[] = [...PRIMARY_NAV, ...SECONDARY_NAV];
 const VALID_ROUTE_IDS = new Set<RouteId>(ALL_NAV.map((n) => n.id));
@@ -208,7 +220,14 @@ function getRouteFromHash(): RouteId {
   if (typeof window === 'undefined') return 'overview';
   const match = window.location.hash.match(/^#app\/([a-z-]+)$/i);
   const candidate = match?.[1] as RouteId | undefined;
-  return candidate && VALID_ROUTE_IDS.has(candidate) ? candidate : 'overview';
+  if (candidate && VALID_ROUTE_IDS.has(candidate)) return candidate;
+  try {
+    const startup = localStorage.getItem('focusflow_startup_route') as RouteId | null;
+    if (startup && VALID_ROUTE_IDS.has(startup)) return startup;
+  } catch {
+    // ignore storage access errors
+  }
+  return 'overview';
 }
 
 interface DashboardProps {
@@ -226,11 +245,49 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
   const [canvasDropIdx, setCanvasDropIdx] = useState<number | null>(null);
   const [storageHealth, setStorageHealth] = useState<StorageHealthStatus>(() => getStorageHealth());
   const [authUser, setAuthUser] = useState<SupabaseUser | null>(() => authService.getUser());
+  const [collapsedSections, setCollapsedSections] = useState<
+    Record<'productivity' | 'tools' | 'preferences', boolean>
+  >({
+    productivity: false,
+    tools: false,
+    preferences: false,
+  });
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+
+  const toggleSection = (key: 'productivity' | 'tools' | 'preferences') => {
+    setCollapsedSections((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setProfileMenuOpen(false);
+    };
+    window.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [profileMenuOpen]);
 
   const activeLayout = draftLayout ?? savedLayout;
   const isCustomizing = draftLayout !== null;
 
   const activeRouteLabel = ALL_NAV.find((n) => n.id === route)?.label ?? 'Dashboard';
+  const activeGroupLabel = PRIMARY_NAV.some((n) => n.id === route)
+    ? 'Workspace'
+    : PRODUCTIVITY_NAV.some((n) => n.id === route)
+      ? 'Productivity'
+      : TOOLS_NAV.some((n) => n.id === route)
+        ? 'Tools'
+        : 'Preferences';
 
   useEffect(() => {
     return authService.onAuthStateChange((s) => setAuthUser(s?.user ?? null));
@@ -312,6 +369,33 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
   );
   const [swWaiting, setSwWaiting] = useState<ServiceWorker | null>(null);
   const [installPromptEvent, setInstallPromptEvent] = useState<Event | null>(null);
+  const prevSessionStatusRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const currentStatus = state?.session?.status ?? null;
+    const prevStatus = prevSessionStatusRef.current;
+    prevSessionStatusRef.current = currentStatus;
+    if (prevStatus === currentStatus) return;
+
+    const prefs = audioEngine.getTimerPrefs();
+    if (!prevStatus && currentStatus === 'active') {
+      if (prefs.autoStartWithFocus && !audioEngine.isPlaying()) {
+        audioEngine.applyPresetById(prefs.preferredPresetId);
+      }
+    } else if (prevStatus === 'active' && currentStatus === 'break') {
+      if (!prefs.playDuringBreaks && audioEngine.isPlaying()) {
+        audioEngine.pauseAll();
+      }
+    } else if (prevStatus === 'break' && currentStatus === 'active') {
+      if (audioEngine.isPlaybackPaused()) {
+        audioEngine.resumeAll();
+      }
+    } else if (prevStatus && !currentStatus) {
+      if (prefs.stopWhenSessionEnds && audioEngine.getActiveTracks().length > 0) {
+        audioEngine.stopAll();
+      }
+    }
+  }, [state?.session?.status]);
   const [defaultRitualId, setDefaultRitualId] = useState<string | undefined>(() => {
     try {
       return localStorage.getItem('focusflow_default_ritual') || undefined;
@@ -661,28 +745,29 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
           'group relative flex w-full items-center rounded-xl text-sm font-medium transition-all duration-150 ease-out active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
           collapsed ? 'justify-center p-2.5' : 'justify-between px-3 py-1.5',
           isActive
-            ? 'bg-[var(--accent-soft)] text-[var(--primary)] font-semibold border border-[var(--border-hover)] shadow-sm'
+            ? 'bg-[var(--page-accent-soft)] text-[var(--page-accent)] font-semibold border border-[var(--page-accent-border)] shadow-sm'
             : 'text-[var(--foreground-secondary)] hover:text-[var(--foreground)] hover:bg-[var(--hover-surface)] border border-transparent',
         )}
       >
         {isActive && !collapsed && (
           <span
             aria-hidden="true"
-            className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-[var(--primary)]"
+            className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-[var(--page-accent)]"
           />
         )}
         <div className={cx('flex items-center min-w-0', collapsed ? 'justify-center' : 'gap-3')}>
           <Icon
-            size={17}
+            size={16}
+            strokeWidth={1.85}
             className={cx(
               'shrink-0 transition-colors',
-              isActive ? 'text-[var(--primary)]' : 'text-[var(--muted)] group-hover:text-[var(--foreground)]',
+              isActive ? 'text-[var(--page-accent)]' : 'text-[var(--muted)] group-hover:text-[var(--foreground)]',
             )}
           />
           {!collapsed && <span className="truncate">{item.label}</span>}
         </div>
         {!collapsed && isActive && (
-          <span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)] shrink-0" />
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--page-accent)] shrink-0" />
         )}
       </button>
     );
@@ -834,26 +919,112 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
               {!sidebarCollapsed && <span>{session ? 'Active Session' : 'Start Focus'}</span>}
             </Button>
 
-            {/* Primary Navigation */}
-            <nav className="space-y-0.5" aria-label="Primary Navigation">
+            {/* Workspace Navigation */}
+            <nav className="space-y-0.5" aria-label="Workspace Navigation">
               {!sidebarCollapsed && (
-                <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-ink-500">
+                <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">
                   Workspace
                 </div>
               )}
               {PRIMARY_NAV.map((item) => renderNavButton(item, sidebarCollapsed))}
             </nav>
 
-            <div className="border-t border-[var(--ff-border)]" />
+            <div className="border-t border-[var(--border)]" />
 
-            {/* Secondary Navigation */}
-            <nav className="space-y-0.5" aria-label="Secondary Navigation">
+            {/* Productivity Navigation */}
+            <nav className="space-y-0.5" aria-label="Productivity Navigation">
               {!sidebarCollapsed && (
-                <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-ink-500">
-                  Environment &amp; Tools
-                </div>
+                <button
+                  type="button"
+                  onClick={() => toggleSection('productivity')}
+                  aria-expanded={!collapsedSections.productivity}
+                  className="flex w-full items-center justify-between px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)] hover:text-[var(--foreground)] transition-colors"
+                >
+                  <span>Productivity</span>
+                  <ChevronDown
+                    size={12}
+                    className={cx(
+                      'transition-transform duration-200',
+                      collapsedSections.productivity && '-rotate-90',
+                    )}
+                  />
+                </button>
               )}
-              {SECONDARY_NAV.map((item) => renderNavButton(item, sidebarCollapsed))}
+              {(sidebarCollapsed || !collapsedSections.productivity) &&
+                PRODUCTIVITY_NAV.map((item) => renderNavButton(item, sidebarCollapsed))}
+            </nav>
+
+            <div className="border-t border-[var(--border)]" />
+
+            {/* Tools Navigation */}
+            <nav className="space-y-0.5" aria-label="Tools Navigation">
+              {!sidebarCollapsed && (
+                <button
+                  type="button"
+                  onClick={() => toggleSection('tools')}
+                  aria-expanded={!collapsedSections.tools}
+                  className="flex w-full items-center justify-between px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)] hover:text-[var(--foreground)] transition-colors"
+                >
+                  <span>Tools</span>
+                  <ChevronDown
+                    size={12}
+                    className={cx(
+                      'transition-transform duration-200',
+                      collapsedSections.tools && '-rotate-90',
+                    )}
+                  />
+                </button>
+              )}
+              {(sidebarCollapsed || !collapsedSections.tools) &&
+                TOOLS_NAV.map((item) => renderNavButton(item, sidebarCollapsed))}
+            </nav>
+
+            <div className="border-t border-[var(--border)]" />
+
+            {/* Preferences Navigation */}
+            <nav className="space-y-0.5" aria-label="Preferences Navigation">
+              {!sidebarCollapsed && (
+                <button
+                  type="button"
+                  onClick={() => toggleSection('preferences')}
+                  aria-expanded={!collapsedSections.preferences}
+                  className="flex w-full items-center justify-between px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)] hover:text-[var(--foreground)] transition-colors"
+                >
+                  <span>Preferences</span>
+                  <ChevronDown
+                    size={12}
+                    className={cx(
+                      'transition-transform duration-200',
+                      collapsedSections.preferences && '-rotate-90',
+                    )}
+                  />
+                </button>
+              )}
+              {(sidebarCollapsed || !collapsedSections.preferences) && (
+                <>
+                  <button
+                    type="button"
+                    title={sidebarCollapsed ? 'Customize Dashboard' : undefined}
+                    onClick={() => {
+                      handleNavigate('overview');
+                      setDraftLayout(cloneLayoutConfig(savedLayout));
+                    }}
+                    className={cx(
+                      'group relative flex w-full items-center rounded-xl text-sm font-medium transition-all duration-150 ease-out active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--page-accent)]',
+                      sidebarCollapsed ? 'justify-center p-2.5' : 'justify-between px-3 py-1.5',
+                      route === 'overview' && isCustomizing
+                        ? 'bg-[var(--page-accent-soft)] text-[var(--page-accent)] font-semibold border border-[var(--page-accent-border)] shadow-sm'
+                        : 'text-[var(--foreground-secondary)] hover:text-[var(--foreground)] hover:bg-[var(--hover-surface)] border border-transparent',
+                    )}
+                  >
+                    <div className={cx('flex items-center min-w-0', sidebarCollapsed ? 'justify-center' : 'gap-3')}>
+                      <Layers size={16} strokeWidth={1.85} className="shrink-0 text-[var(--muted)] group-hover:text-[var(--foreground)]" />
+                      {!sidebarCollapsed && <span className="truncate">Customize Dashboard</span>}
+                    </div>
+                  </button>
+                  {PREFERENCES_NAV.map((item) => renderNavButton(item, sidebarCollapsed))}
+                </>
+              )}
             </nav>
           </div>
 
@@ -874,7 +1045,7 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--background-secondary)]">
                   <div
-                    className="h-full rounded-full bg-[var(--primary)] transition-all duration-500"
+                    className="h-full rounded-full bg-[var(--gold)] transition-all duration-500"
                     style={{ width: `${level.progressPct}%` }}
                   />
                 </div>
@@ -914,14 +1085,27 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
         </aside>
 
         {/* Main Content Column */}
-        <main className="flex-1 min-w-0 space-y-6">
+        <main
+          data-page={
+            route === 'overview'
+              ? 'dashboard'
+              : route === 'session'
+                ? 'timer'
+                : route === 'rules'
+                  ? 'blocker'
+                  : route
+          }
+          className="flex-1 min-w-0 space-y-6"
+        >
           {/* Desktop Upper Navigation Bar */}
           <div className="sticky top-4 z-30 hidden lg:flex items-center justify-between gap-4 rounded-2xl glass-nav px-4 py-2.5 animate-navbar-enter motion-reduce:animate-none">
             <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs">
               <span className="font-semibold text-[var(--foreground)]">FocusFlow</span>
               <span className="text-[var(--muted)]" aria-hidden="true">/</span>
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-soft)] px-2.5 py-1 font-medium text-[var(--primary)]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)]" aria-hidden="true" />
+              <span className="text-[var(--muted)]">{activeGroupLabel}</span>
+              <span className="text-[var(--muted)]" aria-hidden="true">/</span>
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--page-accent-soft)] border border-[var(--page-accent-border)] px-2.5 py-1 font-medium text-[var(--page-accent)]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--page-accent)]" aria-hidden="true" />
                 {activeRouteLabel}
               </span>
             </nav>
@@ -969,18 +1153,88 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                 title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--foreground)] transition-colors"
               >
-                {theme === 'dark' ? <Sun size={14} className="text-amber-400" /> : <Moon size={14} className="text-[var(--foreground)]" />}
+                {theme === 'dark' ? <Sun size={14} className="text-[var(--gold)]" /> : <Moon size={14} className="text-[var(--foreground)]" />}
               </button>
-              <button
-                type="button"
-                onClick={() => handleNavigate('settings')}
-                aria-label="Settings & Profile"
-                title="Settings & Profile"
-                className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--foreground)] hover:border-[var(--border-hover)] transition-colors"
-              >
-                <Sliders size={13} className="text-[var(--primary)]" />
-                <span className="max-w-[110px] truncate">{displayName || 'Workspace'}</span>
-              </button>
+              <div ref={profileMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setProfileMenuOpen((v) => !v)}
+                  aria-expanded={profileMenuOpen}
+                  aria-haspopup="menu"
+                  aria-label="Profile and Quick Settings"
+                  title="Profile & Quick Settings"
+                  className="inline-flex h-8 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] pl-1.5 pr-2.5 text-xs font-medium text-[var(--foreground)] hover:border-[var(--border-hover)] transition-colors"
+                >
+                  <span className="flex h-5 w-5 items-center justify-center rounded-lg bg-[var(--page-accent-soft)] text-[10px] font-bold text-[var(--page-accent)] border border-[var(--page-accent-border)]">
+                    {(displayName || 'W').slice(0, 1).toUpperCase()}
+                  </span>
+                  <span className="max-w-[100px] truncate">{displayName || 'Workspace'}</span>
+                  <ChevronDown size={12} className={cx('text-[var(--muted)] transition-transform duration-150', profileMenuOpen && 'rotate-180')} />
+                </button>
+
+                {profileMenuOpen && (
+                  <div
+                    role="menu"
+                    aria-label="Profile Menu"
+                    className="absolute right-0 mt-2 w-56 rounded-2xl border border-[var(--border)] bg-[var(--surface-elevated)] p-1.5 shadow-[var(--shadow-panel)] animate-fade-in z-50"
+                  >
+                    <div className="px-3 py-2 border-b border-[var(--border)] mb-1">
+                      <div className="text-xs font-semibold text-[var(--foreground)] truncate">
+                        {displayName || 'Local Workspace'}
+                      </div>
+                      <div className="text-[11px] text-[var(--muted)]">
+                        Lvl {level.level} &middot; {level.title}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        handleNavigate('settings');
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-[var(--foreground-secondary)] hover:bg-[var(--hover-surface)] hover:text-[var(--foreground)] transition-colors"
+                    >
+                      <User size={14} className="text-[var(--rose-dust)]" /> Profile &amp; Account
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        handleNavigate('settings');
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-[var(--foreground-secondary)] hover:bg-[var(--hover-surface)] hover:text-[var(--foreground)] transition-colors"
+                    >
+                      <Sliders size={14} className="text-[var(--gold)]" /> Quick Settings
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        handleNavigate('overview');
+                        setDraftLayout(cloneLayoutConfig(savedLayout));
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-[var(--foreground-secondary)] hover:bg-[var(--hover-surface)] hover:text-[var(--foreground)] transition-colors"
+                    >
+                      <Layers size={14} className="text-[var(--sage)]" /> Customize Dashboard
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        toggleTheme();
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs text-[var(--foreground-secondary)] hover:bg-[var(--hover-surface)] hover:text-[var(--foreground)] transition-colors"
+                    >
+                      {theme === 'dark' ? <Sun size={14} className="text-[var(--gold)]" /> : <Moon size={14} />}
+                      <span>Switch to {theme === 'dark' ? 'Light' : 'Dark'} Theme</span>
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
@@ -1059,35 +1313,35 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                 </Button>
               )}
               <Button
-                variant="subtle"
+                variant="secondary"
+                size="sm"
                 onClick={() => setQuickCaptureOpen(true)}
                 title="Quick Capture (Ctrl+Shift+Space)"
-                className="text-xs px-3.5 py-2"
               >
-                <Zap size={14} className="text-[var(--primary)]" /> Quick Capture
+                <Zap size={14} className="text-[var(--gold)]" /> Quick Capture
               </Button>
               <Button
-                variant="subtle"
+                variant="secondary"
+                size="sm"
                 onClick={() => handleNavigate('tasks')}
-                className="text-xs px-3.5 py-2"
               >
                 <Plus size={14} /> New Task
               </Button>
               <Button
-                variant="subtle"
+                variant="tertiary"
+                size="sm"
                 onClick={() => handleNavigate('analytics')}
-                className="text-xs px-3.5 py-2"
               >
                 <BarChart3 size={14} /> Insights
               </Button>
               <Button
-                variant="primary"
+                variant="gold"
+                size="sm"
                 onClick={() =>
                   session
                     ? handleNavigate('session')
                     : handleQuickStart(settings.defaultFocusDuration || 25, 'Deep Work', 'Deep Focus Session')
                 }
-                className="text-xs px-4 py-2"
               >
                 <Play size={13} fill="currentColor" /> {session ? 'Open Timer' : 'Start Focus'}
               </Button>
@@ -1359,9 +1613,9 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                   {
                     label: 'Focus Today',
                     value: dur(todaySummary.focusedMs),
-                    sub: `Avg ${dur(todaySummary.avgDurationMs)}`,
+                    sub: todaySummary.sessions > 0 ? `Avg ${dur(todaySummary.avgDurationMs)}` : 'No sessions yet',
                     icon: Clock,
-                    iconClass: 'text-brand-emerald',
+                    iconClass: 'text-[var(--gold)]',
                     target: 'analytics' as RouteId,
                   },
                   {
@@ -1369,7 +1623,7 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                     value: String(todaySummary.completed),
                     sub: `${todaySummary.sessions} logged today`,
                     icon: CheckCircle2,
-                    iconClass: 'text-brand-teal',
+                    iconClass: 'text-[var(--gold)]',
                     target: 'history' as RouteId,
                   },
                   {
@@ -1377,7 +1631,16 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                     value: String(tasksCompletedCount),
                     sub: `of ${dashboardTasks.length} total`,
                     icon: CheckSquare,
-                    iconClass: 'text-brand-cyan',
+                    iconClass: 'text-[var(--sage)]',
+                    valueClass: tasksCompletedCount > 0 ? 'text-[var(--sage)]' : undefined,
+                    target: 'tasks' as RouteId,
+                  },
+                  {
+                    label: 'Remaining',
+                    value: String(pendingTasks.length),
+                    sub: pendingTasks.length === 0 ? 'All caught up' : 'Pending tasks',
+                    icon: Layers,
+                    iconClass: 'text-[var(--platinum)]',
                     target: 'tasks' as RouteId,
                   },
                   {
@@ -1385,16 +1648,8 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                     value: `${streak.currentStreak}d`,
                     sub: `Best: ${streak.longestStreak}d`,
                     icon: Flame,
-                    iconClass: 'text-amber-400',
-                    valueClass: 'text-amber-400',
-                    target: 'achievements' as RouteId,
-                  },
-                  {
-                    label: 'XP Earned',
-                    value: String(level.totalXp),
-                    sub: `Lvl ${level.level} · ${level.title}`,
-                    icon: Zap,
-                    iconClass: 'text-brand-emerald',
+                    iconClass: 'text-[var(--terracotta)]',
+                    valueClass: streak.currentStreak > 0 ? 'text-[var(--terracotta)]' : undefined,
                     target: 'achievements' as RouteId,
                   },
                 ].map((kpi) => {
@@ -1436,14 +1691,14 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                   >
                     <div className="flex items-center justify-between text-ink-400">
                       <Label className="mb-0">Daily Goal</Label>
-                      <Target size={15} className="text-brand-emerald transition-transform group-hover:scale-110" />
+                      <Target size={15} className="text-[var(--sage)] transition-transform group-hover:scale-110" />
                     </div>
-                    <div className="font-mono text-2xl font-light tabular-nums text-brand-emerald">
+                    <div className="font-mono text-2xl font-light tabular-nums text-[var(--sage)]">
                       {goalProgressPct}%
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/30">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--background-secondary)]">
                       <div
-                        className="h-full rounded-full bg-brand-emerald transition-all duration-500"
+                        className="h-full rounded-full bg-[var(--sage)] transition-all duration-500"
                         style={{ width: `${goalProgressPct}%` }}
                       />
                     </div>
@@ -1563,7 +1818,7 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                       </div>
                       <div className="h-2 w-full overflow-hidden rounded-full bg-black/30">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-brand-emerald to-brand-cyan transition-all duration-500"
+                          className="h-full rounded-full bg-[var(--primary)] transition-all duration-500"
                           style={{ width: `${level.progressPct}%` }}
                         />
                       </div>
@@ -1629,50 +1884,13 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                         )}
                       </Card>
 
-                      <Card className="p-6 space-y-4">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-emerald">
-                            <History size={14} /> Recent Sessions
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => setRoute('history')}
-                            className="text-xs font-medium text-brand-emerald hover:underline"
-                          >
-                            Full History &rarr;
-                          </button>
-                        </div>
-
-                        {history.length === 0 ? (
-                          <div className="rounded-2xl border border-dashed border-[var(--ff-border)] py-8 px-4 text-center text-xs text-ink-400">
-                            No sessions recorded yet. Start a focus sprint above to begin tracking your history.
-                          </div>
-                        ) : (
-                          <div className="space-y-2">
-                            {history.slice(0, 4).map((rec) => (
-                              <div
-                                key={rec.id}
-                                className="flex items-center justify-between gap-3 rounded-xl border border-[var(--ff-border)] bg-elevated/50 px-3.5 py-2.5 text-xs"
-                              >
-                                <div className="min-w-0">
-                                  <div className="truncate font-medium text-ink-100">{rec.goal}</div>
-                                  <div className="text-[11px] text-ink-400">
-                                    {rec.tag} &middot; {new Date(rec.startedAt).toLocaleDateString()}
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-2 shrink-0">
-                                  <span className="font-mono text-ink-200 tabular-nums">
-                                    {dur(rec.focusedMs)}
-                                  </span>
-                                  <Badge tone={rec.completed ? 'emerald' : 'neutral'}>
-                                    {rec.completed ? 'Done' : 'Partial'}
-                                  </Badge>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </Card>
+                      <DashboardRecentActivity
+                        history={history}
+                        tasks={dashboardTasks}
+                        badges={badges}
+                        streak={streak}
+                        onOpenHistory={() => setRoute('history')}
+                      />
                     </div>
                   );
                 }
@@ -1839,7 +2057,7 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                 tasks={dashboardTasks}
                 onSelectDate={() => undefined}
               />
-              <Analytics history={history} settings={settings} />
+              <Analytics history={history} settings={settings} tasks={dashboardTasks} />
             </div>
           )}
 

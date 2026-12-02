@@ -1,9 +1,9 @@
-import { useState } from 'react';
-import { BarChart3 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { BarChart3, TrendingUp } from 'lucide-react';
 import type { SessionRecord } from '../shared/types';
 import { last7DaysSeries } from '../shared/analytics';
 import { dur } from '../shared/time';
-import { Card, cx } from './ui';
+import { Badge, Card, cx } from './ui';
 
 interface WeeklyActivityChartProps {
   history: SessionRecord[];
@@ -17,35 +17,64 @@ export function WeeklyActivityChart({
   onOpenAnalytics,
 }: WeeklyActivityChartProps) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
-  const series = last7DaysSeries(history);
-  const maxMinutes = Math.max(
-    dailyGoalMinutes || 60,
-    ...series.map((d) => Math.round(d.focusedMs / 60_000)),
-  );
-  const totalWeekMs = series.reduce((acc, d) => acc + d.focusedMs, 0);
-  const totalWeekSessions = series.reduce((acc, d) => acc + d.sessions, 0);
-  const goalLinePct = Math.min(100, Math.round(((dailyGoalMinutes || 120) / maxMinutes) * 100));
+
+  const { series, maxMinutes, totalWeekMs, totalWeekSessions, goalLinePct, goalsHit, trendPct } =
+    useMemo(() => {
+      const s = last7DaysSeries(history);
+      const maxM = Math.max(
+        dailyGoalMinutes || 60,
+        ...s.map((d) => Math.round(d.focusedMs / 60_000)),
+      );
+      const totalMs = s.reduce((acc, d) => acc + d.focusedMs, 0);
+      const totalSess = s.reduce((acc, d) => acc + d.sessions, 0);
+      const linePct = Math.min(100, Math.round(((dailyGoalMinutes || 120) / maxM) * 100));
+      const hit = s.filter((d) => Math.round(d.focusedMs / 60_000) >= (dailyGoalMinutes || 120)).length;
+
+      const now = Date.now();
+      const sevenDaysAgo = now - 7 * 86_400_000;
+      const fourteenDaysAgo = now - 14 * 86_400_000;
+      const prevMs = history
+        .filter((r) => r.startedAt >= fourteenDaysAgo && r.startedAt < sevenDaysAgo)
+        .reduce((acc, r) => acc + r.focusedMs, 0);
+      const tPct = prevMs > 0 ? Math.round(((totalMs - prevMs) / prevMs) * 100) : null;
+
+      return {
+        series: s,
+        maxMinutes: maxM,
+        totalWeekMs: totalMs,
+        totalWeekSessions: totalSess,
+        goalLinePct: linePct,
+        goalsHit: hit,
+        trendPct: tPct,
+      };
+    }, [history, dailyGoalMinutes]);
 
   return (
     <Card className="p-6 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--lavender-muted)]">
             <BarChart3 size={14} /> Weekly Activity
           </div>
           <h3 className="font-serif text-xl text-[var(--foreground)] mt-0.5">Last 7 Days Focus</h3>
         </div>
-        <div className="flex items-center gap-4 text-xs text-[var(--foreground-secondary)]">
+        <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--foreground-secondary)]">
           <span>
             <strong className="font-mono text-[var(--foreground)]">{dur(totalWeekMs)}</strong> total
           </span>
           <span>
             <strong className="font-mono text-[var(--foreground)]">{totalWeekSessions}</strong> sessions
           </span>
+          <Badge tone="teal">{goalsHit}/7 goals</Badge>
+          {trendPct !== null && (
+            <Badge tone="lavender">
+              <TrendingUp size={10} /> {trendPct >= 0 ? `+${trendPct}%` : `${trendPct}%`}
+            </Badge>
+          )}
           <button
             type="button"
             onClick={onOpenAnalytics}
-            className="text-[var(--primary)] font-medium hover:underline"
+            className="text-[var(--lavender-muted)] font-medium hover:underline"
           >
             Full Insights &rarr;
           </button>
@@ -64,10 +93,10 @@ export function WeeklyActivityChart({
         <div className="relative pt-6 pb-2">
           {/* Daily Goal Reference Line */}
           <div
-            className="pointer-events-none absolute left-0 right-0 border-t border-dashed border-[var(--primary)] z-0 flex justify-end"
+            className="pointer-events-none absolute left-0 right-0 border-t border-dashed border-[var(--teal-muted)] z-0 flex justify-end"
             style={{ bottom: `calc(${goalLinePct * 0.72}% + 28px)` }}
           >
-            <span className="-mt-4 rounded-md bg-[var(--surface-elevated)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--primary)] border border-[var(--border)] shadow-sm">
+            <span className="-mt-4 rounded-md bg-[var(--surface-elevated)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--teal-muted)] border border-[var(--teal-muted-border)] shadow-sm">
               Goal {dailyGoalMinutes}m
             </span>
           </div>
@@ -103,8 +132,8 @@ export function WeeklyActivityChart({
                         mins === 0
                           ? 'bg-[var(--background-secondary)]'
                           : metGoal
-                          ? 'bg-[var(--primary)] shadow-sm'
-                          : 'bg-[var(--secondary-accent)] group-hover:bg-[var(--primary)]',
+                          ? 'bg-[var(--teal-muted)] shadow-sm'
+                          : 'bg-[var(--lavender-muted)] group-hover:bg-[var(--teal-muted)]',
                       )}
                       style={{ height: `${heightPct}%` }}
                       role="img"

@@ -114,7 +114,7 @@ export function AccountManager() {
           className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-xs ${
             statusMsg.isError
               ? 'border-rose-500/40 bg-rose-500/10 text-rose-300'
-              : 'border-[var(--border-hover)] bg-[var(--accent-soft)] text-[var(--primary)]'
+              : 'border-[var(--gold-border)] bg-[var(--gold-soft)] text-[var(--gold)]'
           }`}
         >
           {statusMsg.isError ? <AlertTriangle size={14} /> : <CheckCircle2 size={14} />}
@@ -123,6 +123,7 @@ export function AccountManager() {
       )}
 
       {/* Profile Management */}
+      <div data-page="profile">
       <Card className="p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -130,10 +131,10 @@ export function AccountManager() {
               <img
                 src={localProfile.avatarUrl}
                 alt="Profile avatar"
-                className="h-11 w-11 rounded-full object-cover border border-[var(--border)]"
+                className="h-11 w-11 rounded-full object-cover border border-[var(--rose-dust-border)]"
               />
             ) : (
-              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--primary)]">
+              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--rose-dust-soft)] text-[var(--rose-dust)] border border-[var(--rose-dust-border)]">
                 <User size={20} />
               </div>
             )}
@@ -184,11 +185,12 @@ export function AccountManager() {
         </div>
 
         <div className="flex justify-end">
-          <Button variant="primary" onClick={() => void handleSaveProfile()} className="text-xs px-4">
+          <Button variant="accent" onClick={() => void handleSaveProfile()} className="text-xs px-4">
             Save Profile
           </Button>
         </div>
       </Card>
+      </div>
 
       {/* Account Security */}
       {user && (

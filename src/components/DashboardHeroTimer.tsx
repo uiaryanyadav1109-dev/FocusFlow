@@ -107,7 +107,7 @@ export function DashboardHeroTimer({
     : 'focusing';
 
   const ringColor =
-    stateTone === 'break' || stateTone === 'paused' ? '#F59E0B' : 'var(--primary)';
+    stateTone === 'break' || stateTone === 'paused' ? '#F59E0B' : 'var(--gold)';
 
   const progress = session
     ? onBreak
@@ -129,7 +129,7 @@ export function DashboardHeroTimer({
       {/* Subtle state-reactive ambient background */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         {stateTone === 'focusing' && (
-          <div className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-[var(--accent-soft)] blur-[90px] animate-pulse-slow" />
+          <div className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-[var(--gold-soft)] blur-[90px] animate-pulse-slow" />
         )}
         {(stateTone === 'break' || stateTone === 'paused') && (
           <div className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-amber-500/10 blur-[90px]" />
@@ -169,7 +169,7 @@ export function DashboardHeroTimer({
                 <span
                   className={cx(
                     'mt-1.5 text-[11px] font-semibold uppercase tracking-widest',
-                    onBreak || stateTone === 'paused' ? 'text-amber-400' : 'text-[var(--primary)]',
+                    onBreak || stateTone === 'paused' ? 'text-amber-400' : 'text-[var(--gold)]',
                   )}
                 >
                   {onBreak ? 'On Break' : stateTone === 'paused' ? 'Paused' : 'Focusing'}
@@ -278,7 +278,7 @@ export function DashboardHeroTimer({
                       className={cx(
                         'rounded-xl border px-3 py-2.5 text-left transition-all',
                         active
-                          ? 'border-[var(--primary)] bg-[var(--accent-soft)] text-[var(--foreground)] shadow-sm'
+                          ? 'border-[var(--copper-border)] bg-[var(--copper-soft)] text-[var(--copper)] shadow-sm'
                           : 'border-[var(--border)] bg-[var(--background-secondary)] text-[var(--foreground-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--foreground)]',
                       )}
                     >
@@ -300,7 +300,7 @@ export function DashboardHeroTimer({
                       className={cx(
                         'rounded-full px-3 py-1 text-[11px] font-medium border transition-colors',
                         selectedTag === tag
-                          ? 'border-brand-emerald/40 bg-brand-emerald/15 text-brand-emerald'
+                          ? 'border-[var(--sage-border)] bg-[var(--sage-soft)] text-[var(--sage)]'
                           : 'border-[var(--ff-border)] bg-elevated text-ink-400 hover:text-ink-200',
                       )}
                     >
@@ -310,9 +310,10 @@ export function DashboardHeroTimer({
                 </div>
 
                 <Button
-                  variant="primary"
+                  variant="gold"
+                  size="lg"
                   onClick={handleStartIdleSession}
-                  className="shrink-0 px-6 py-3 text-sm"
+                  className="shrink-0 px-6"
                 >
                   <Play size={15} fill="currentColor" /> Start Focus
                 </Button>

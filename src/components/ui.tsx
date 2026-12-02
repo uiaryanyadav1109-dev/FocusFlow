@@ -8,14 +8,28 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react';
-import { Check, Loader2, X } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Check, CheckCircle2, Info, Loader2, X } from 'lucide-react';
 
 export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(' ');
 
-type Variant = 'primary' | 'subtle' | 'ghost' | 'amber' | 'gradient' | 'danger';
+type Variant =
+  | 'primary'
+  | 'secondary'
+  | 'tertiary'
+  | 'gold'
+  | 'accent'
+  | 'subtle'
+  | 'ghost'
+  | 'amber'
+  | 'gradient'
+  | 'danger'
+  | 'destructive';
+
+type ButtonSize = 'sm' | 'md' | 'lg' | 'icon';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
+  size?: ButtonSize;
   loading?: boolean;
   loadingText?: string;
   success?: boolean;
@@ -23,6 +37,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 export function Button({
   variant = 'subtle',
+  size = 'md',
   loading = false,
   loadingText,
   success = false,
@@ -34,8 +49,16 @@ export function Button({
   const styles: Record<Variant, string> = {
     primary:
       'bg-[var(--primary)] text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] font-semibold shadow-sm active:scale-[0.98]',
+    secondary:
+      'bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--hover-surface)] border border-[var(--border)] hover:border-[var(--border-hover)] shadow-sm active:scale-[0.98]',
+    tertiary:
+      'bg-[var(--background-secondary)] text-[var(--foreground-secondary)] hover:text-[var(--foreground)] hover:bg-[var(--hover-surface)] border border-transparent active:scale-[0.98]',
+    gold:
+      'bg-[var(--gold)] text-[var(--gold-foreground)] hover:bg-[var(--gold-hover)] font-semibold shadow-sm active:scale-[0.98]',
+    accent:
+      'bg-[var(--page-accent)] text-[var(--page-accent-foreground)] hover:bg-[var(--page-accent-hover)] font-semibold shadow-sm active:scale-[0.98]',
     gradient:
-      'bg-[image:var(--grad-primary)] text-[var(--primary-foreground)] font-semibold hover:brightness-105 shadow-sm active:scale-[0.98]',
+      'bg-[image:var(--grad-gold)] text-[var(--gold-foreground)] font-semibold hover:brightness-105 shadow-sm active:scale-[0.98]',
     subtle:
       'bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--hover-surface)] border border-[var(--border)] hover:border-[var(--border-hover)] shadow-sm active:scale-[0.98]',
     ghost:
@@ -44,6 +67,15 @@ export function Button({
       'bg-amber-500/15 text-amber-400 hover:bg-amber-500/25 border border-amber-500/30 active:scale-[0.98]',
     danger:
       'bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 border border-rose-500/30 active:scale-[0.98]',
+    destructive:
+      'bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 border border-rose-500/30 active:scale-[0.98]',
+  };
+
+  const sizes: Record<ButtonSize, string> = {
+    sm: 'h-8 px-3 text-xs rounded-lg',
+    md: 'h-9 px-4 text-sm rounded-xl',
+    lg: 'h-11 px-5 text-sm rounded-xl',
+    icon: 'h-9 w-9 p-0 rounded-xl',
   };
 
   const isDisabled = Boolean(disabled || loading);
@@ -54,7 +86,8 @@ export function Button({
       disabled={isDisabled}
       aria-busy={loading || undefined}
       className={cx(
-        'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-1 focus-visible:ring-offset-transparent disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100',
+        'inline-flex items-center justify-center gap-2 font-medium transition-all duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--page-accent)] focus-visible:ring-offset-1 focus-visible:ring-offset-transparent disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100',
+        sizes[size],
         styles[variant],
         className,
       )}
@@ -73,14 +106,23 @@ export function Chip({
   onClick,
   children,
   title,
+  tone = 'accent',
   className,
 }: {
   active: boolean;
   onClick: () => void;
   children: ReactNode;
   title?: string;
+  tone?: 'accent' | 'gold' | 'monochrome';
   className?: string;
 }) {
+  const activeClass =
+    tone === 'accent'
+      ? 'bg-[var(--page-accent-soft)] text-[var(--page-accent)] border border-[var(--page-accent-border)] shadow-sm'
+      : tone === 'gold'
+        ? 'bg-[var(--gold-soft)] text-[var(--gold)] border border-[var(--gold-border)] shadow-sm'
+        : 'bg-[var(--accent-soft)] text-[var(--primary)] border border-[var(--border-hover)] shadow-sm';
+
   return (
     <button
       type="button"
@@ -88,9 +130,9 @@ export function Chip({
       aria-pressed={active}
       onClick={onClick}
       className={cx(
-        'rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
+        'rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold)]',
         active
-          ? 'bg-[var(--accent-soft)] text-[var(--primary)] border border-[var(--border-hover)] shadow-sm'
+          ? activeClass
           : 'bg-[var(--surface)] text-[var(--foreground-secondary)] hover:text-[var(--foreground)] border border-[var(--border)] hover:border-[var(--border-hover)]',
         className,
       )}
@@ -153,15 +195,39 @@ export function Badge({
   className,
 }: {
   children: ReactNode;
-  tone?: 'emerald' | 'amber' | 'rose' | 'indigo' | 'cyan' | 'neutral';
+  tone?:
+    | 'gold'
+    | 'accent'
+    | 'sage'
+    | 'terracotta'
+    | 'roseDust'
+    | 'lavender'
+    | 'sand'
+    | 'teal'
+    | 'copper'
+    | 'emerald'
+    | 'amber'
+    | 'rose'
+    | 'indigo'
+    | 'cyan'
+    | 'neutral';
   className?: string;
 }) {
   const tones = {
+    gold: 'bg-[var(--gold-soft)] text-[var(--gold)] border-[var(--gold-border)]',
+    accent: 'bg-[var(--page-accent-soft)] text-[var(--page-accent)] border-[var(--page-accent-border)]',
+    sage: 'bg-[var(--sage-soft)] text-[var(--sage)] border-[var(--sage-border)]',
+    terracotta: 'bg-[var(--terracotta-soft)] text-[var(--terracotta)] border-[var(--terracotta-border)]',
+    roseDust: 'bg-[var(--rose-dust-soft)] text-[var(--rose-dust)] border-[var(--rose-dust-border)]',
+    lavender: 'bg-[var(--lavender-muted-soft)] text-[var(--lavender-muted)] border-[var(--lavender-muted-border)]',
+    sand: 'bg-[var(--sand-soft)] text-[var(--sand)] border-[var(--sand-border)]',
+    teal: 'bg-[var(--teal-muted-soft)] text-[var(--teal-muted)] border-[var(--teal-muted-border)]',
+    copper: 'bg-[var(--copper-soft)] text-[var(--copper)] border-[var(--copper-border)]',
     emerald: 'bg-brand-emerald/15 text-brand-emerald border-brand-emerald/25',
     amber: 'bg-amber-500/15 text-amber-400 border-amber-500/25',
     rose: 'bg-rose-500/15 text-rose-400 border-rose-500/25',
-    indigo: 'bg-brand-indigo/15 text-brand-indigo border-brand-indigo/25',
-    cyan: 'bg-brand-cyan/15 text-brand-cyan border-brand-cyan/25',
+    indigo: 'bg-[var(--gold-soft)] text-[var(--gold)] border-[var(--gold-border)]',
+    cyan: 'bg-[var(--accent-soft)] text-[var(--foreground-secondary)] border-[var(--border-hover)]',
     neutral: 'bg-elevated text-ink-400 border-[var(--ff-border)]',
   };
 
@@ -198,15 +264,15 @@ export function Toggle({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cx(
-        'relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 border border-[var(--ff-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] disabled:opacity-45 disabled:cursor-not-allowed',
-        checked ? 'bg-[var(--primary)]' : 'bg-[var(--background-secondary)]',
+        'relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 border border-[var(--ff-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold)] disabled:opacity-45 disabled:cursor-not-allowed',
+        checked ? 'bg-[var(--gold)] border-[var(--gold-border)]' : 'bg-[var(--background-secondary)]',
       )}
     >
       <span
         className={cx(
           'absolute top-0.5 h-4 w-4 rounded-full shadow-md transition-all duration-200 ease-out',
           checked
-            ? 'left-[22px] bg-[var(--primary-foreground)]'
+            ? 'left-[22px] bg-[var(--gold-foreground)]'
             : 'left-0.5 bg-[var(--foreground-secondary)]',
         )}
       />
@@ -217,21 +283,31 @@ export function Toggle({
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   error?: string;
   onClear?: () => void;
+  leftIcon?: ReactNode;
 }
 
-export function Input({ error, onClear, value, className, ...props }: InputProps) {
+export function Input({ error, onClear, leftIcon, value, className, ...props }: InputProps) {
   const showClear = Boolean(onClear && typeof value === 'string' && value.length > 0);
   return (
     <div className="relative w-full">
+      {leftIcon && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]"
+        >
+          {leftIcon}
+        </span>
+      )}
       <input
         {...props}
         value={value}
         aria-invalid={Boolean(error) || undefined}
         className={cx(
-          'w-full rounded-xl border bg-[var(--surface-elevated)] px-3 py-2 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)]',
+          'h-9 w-full rounded-xl border bg-[var(--surface-elevated)] px-3 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] transition-colors',
           error
             ? 'border-rose-500/60 focus-visible:ring-rose-500/40'
             : 'border-[var(--border)] hover:border-[var(--border-hover)]',
+          Boolean(leftIcon) && 'pl-9',
           showClear && 'pr-8',
           className,
         )}
@@ -294,7 +370,7 @@ export function Select({
         {...props}
         aria-invalid={Boolean(error) || undefined}
         className={cx(
-          'w-full rounded-xl border bg-[var(--surface-elevated)] px-3 py-2 text-sm text-[var(--foreground)]',
+          'h-9 w-full rounded-xl border bg-[var(--surface-elevated)] px-3 text-sm text-[var(--foreground)] transition-colors',
           error
             ? 'border-rose-500/60 focus-visible:ring-rose-500/40'
             : 'border-[var(--border)] hover:border-[var(--border-hover)]',
@@ -472,5 +548,243 @@ export function EmptyState({
         </div>
       )}
     </Card>
+  );
+}
+
+export function Checkbox({
+  checked,
+  onChange,
+  label,
+  description,
+  disabled = false,
+  className,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  label: string;
+  description?: string;
+  disabled?: boolean;
+  className?: string;
+}) {
+  return (
+    <label
+      className={cx(
+        'flex items-start gap-2.5 text-sm select-none',
+        disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer',
+        className,
+      )}
+    >
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+        className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--border-hover)] bg-[var(--surface-elevated)] accent-[var(--page-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--page-accent)]"
+      />
+      <span className="space-y-0.5 leading-snug">
+        <span className="block text-xs font-medium text-[var(--foreground)]">{label}</span>
+        {description && (
+          <span className="block text-[11px] text-[var(--muted-foreground)]">{description}</span>
+        )}
+      </span>
+    </label>
+  );
+}
+
+export function Radio({
+  checked,
+  onChange,
+  name,
+  value,
+  label,
+  description,
+  disabled = false,
+  className,
+}: {
+  checked: boolean;
+  onChange: () => void;
+  name: string;
+  value: string;
+  label: string;
+  description?: string;
+  disabled?: boolean;
+  className?: string;
+}) {
+  return (
+    <label
+      className={cx(
+        'flex items-start gap-2.5 text-sm select-none',
+        disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer',
+        className,
+      )}
+    >
+      <input
+        type="radio"
+        name={name}
+        value={value}
+        checked={checked}
+        disabled={disabled}
+        onChange={onChange}
+        className="mt-0.5 h-4 w-4 shrink-0 border-[var(--border-hover)] bg-[var(--surface-elevated)] accent-[var(--page-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--page-accent)]"
+      />
+      <span className="space-y-0.5 leading-snug">
+        <span className="block text-xs font-medium text-[var(--foreground)]">{label}</span>
+        {description && (
+          <span className="block text-[11px] text-[var(--muted-foreground)]">{description}</span>
+        )}
+      </span>
+    </label>
+  );
+}
+
+export function Slider({
+  value,
+  onChange,
+  min = 0,
+  max = 100,
+  step = 1,
+  label,
+  valueLabel,
+  disabled = false,
+  className,
+}: {
+  value: number;
+  onChange: (value: number) => void;
+  min?: number;
+  max?: number;
+  step?: number;
+  label: string;
+  valueLabel?: string;
+  disabled?: boolean;
+  className?: string;
+}) {
+  return (
+    <div className={cx('space-y-1.5', className)}>
+      <div className="flex items-center justify-between text-xs">
+        <span className="font-medium text-[var(--foreground-secondary)]">{label}</span>
+        {valueLabel && (
+          <span className="font-mono text-[11px] font-semibold text-[var(--page-accent)] tabular-nums">
+            {valueLabel}
+          </span>
+        )}
+      </div>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        disabled={disabled}
+        aria-label={label}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="h-1.5 w-full cursor-pointer rounded-full bg-[var(--background-secondary)] accent-[var(--page-accent)] disabled:cursor-not-allowed disabled:opacity-50"
+      />
+    </div>
+  );
+}
+
+export function ConfirmDialog({
+  open,
+  onClose,
+  onConfirm,
+  title,
+  description,
+  confirmLabel = 'Confirm',
+  cancelLabel = 'Cancel',
+  tone = 'accent',
+  loading = false,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  title: string;
+  description: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  tone?: 'danger' | 'accent';
+  loading?: boolean;
+}) {
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={title}
+      maxWidthClass="max-w-md"
+      footer={
+        <>
+          <Button variant="secondary" size="sm" onClick={onClose} disabled={loading}>
+            {cancelLabel}
+          </Button>
+          <Button
+            variant={tone === 'danger' ? 'destructive' : 'accent'}
+            size="sm"
+            loading={loading}
+            onClick={onConfirm}
+          >
+            {confirmLabel}
+          </Button>
+        </>
+      }
+    >
+      <p className="text-sm text-[var(--foreground-secondary)] leading-relaxed">{description}</p>
+    </Modal>
+  );
+}
+
+export function AlertBanner({
+  tone = 'info',
+  title,
+  message,
+  onDismiss,
+  className,
+}: {
+  tone?: 'success' | 'warning' | 'error' | 'info';
+  title?: string;
+  message: string;
+  onDismiss?: () => void;
+  className?: string;
+}) {
+  const styles = {
+    success: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-400',
+    warning: 'border-amber-500/35 bg-amber-500/10 text-amber-400',
+    error: 'border-rose-500/35 bg-rose-500/10 text-rose-400',
+    info: 'border-[var(--border-hover)] bg-[var(--accent-soft)] text-[var(--foreground-secondary)]',
+  };
+  const Icon =
+    tone === 'success'
+      ? CheckCircle2
+      : tone === 'warning'
+        ? AlertTriangle
+        : tone === 'error'
+          ? AlertCircle
+          : Info;
+
+  return (
+    <div
+      role={tone === 'error' ? 'alert' : 'status'}
+      className={cx(
+        'flex items-start justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs',
+        styles[tone],
+        className,
+      )}
+    >
+      <div className="flex items-start gap-2.5 min-w-0">
+        <Icon size={15} className="shrink-0 mt-0.5" aria-hidden="true" />
+        <div className="space-y-0.5">
+          {title && <div className="font-semibold">{title}</div>}
+          <div className="leading-relaxed">{message}</div>
+        </div>
+      </div>
+      {onDismiss && (
+        <button
+          type="button"
+          onClick={onDismiss}
+          aria-label="Dismiss notification"
+          className="shrink-0 rounded-md p-1 opacity-75 hover:opacity-100 hover:bg-black/10 transition-opacity"
+        >
+          <X size={13} />
+        </button>
+      )}
+    </div>
   );
 }

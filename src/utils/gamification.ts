@@ -17,12 +17,18 @@ export interface LevelInfo {
 }
 
 export type BadgeIconKey = 'sprout' | 'flame' | 'zap' | 'shield' | 'target' | 'award' | 'sun';
+export type AchievementCategory = 'focus' | 'consistency' | 'long-session' | 'special';
+export type AchievementTier = 'bronze' | 'silver' | 'gold' | 'special';
 
 export interface Badge {
   id: string;
   title: string;
   description: string;
   iconKey: BadgeIconKey;
+  category: AchievementCategory;
+  tier: AchievementTier;
+  requirement: string;
+  progressPct: number;
   unlocked: boolean;
   unlockedAt?: number;
   progressText: string;
@@ -196,6 +202,10 @@ export function checkAchievements(
       title: 'First Step',
       description: 'Complete your first focused work session.',
       iconKey: 'sprout' as BadgeIconKey,
+      category: 'focus' as AchievementCategory,
+      tier: 'bronze' as AchievementTier,
+      requirement: 'Complete 1 focus session',
+      progressPct: Math.min(100, Math.round((completedSessions / 1) * 100)),
       qualifies: completedSessions >= 1,
       progressText: `${Math.min(1, completedSessions)}/1 session`,
     },
@@ -204,6 +214,10 @@ export function checkAchievements(
       title: 'The First Hour',
       description: 'Log 60 minutes of uninterrupted focus.',
       iconKey: 'sun' as BadgeIconKey,
+      category: 'focus' as AchievementCategory,
+      tier: 'bronze' as AchievementTier,
+      requirement: 'Accumulate 60 total focus minutes',
+      progressPct: Math.min(100, Math.round((totalFocusedMinutes / 60) * 100)),
       qualifies: totalFocusedMinutes >= 60,
       progressText: `${Math.min(60, totalFocusedMinutes)}/60 min`,
     },
@@ -212,6 +226,10 @@ export function checkAchievements(
       title: 'Tenacity',
       description: 'Complete 10 focus sessions.',
       iconKey: 'target' as BadgeIconKey,
+      category: 'focus' as AchievementCategory,
+      tier: 'silver' as AchievementTier,
+      requirement: 'Complete 10 focus sessions',
+      progressPct: Math.min(100, Math.round((completedSessions / 10) * 100)),
       qualifies: completedSessions >= 10,
       progressText: `${Math.min(10, completedSessions)}/10 sessions`,
     },
@@ -220,6 +238,10 @@ export function checkAchievements(
       title: 'Consistent Rhythm',
       description: 'Maintain a 5-day daily focus streak.',
       iconKey: 'flame' as BadgeIconKey,
+      category: 'consistency' as AchievementCategory,
+      tier: 'silver' as AchievementTier,
+      requirement: 'Reach a 5-day active streak',
+      progressPct: Math.min(100, Math.round((streak.longestStreak / 5) * 100)),
       qualifies: streak.longestStreak >= 5,
       progressText: `${Math.min(5, streak.longestStreak)}/5 days`,
     },
@@ -228,6 +250,10 @@ export function checkAchievements(
       title: 'Deep Diver',
       description: 'Complete a single uninterrupted session of 50 minutes or more.',
       iconKey: 'zap' as BadgeIconKey,
+      category: 'long-session' as AchievementCategory,
+      tier: 'gold' as AchievementTier,
+      requirement: 'Complete a 50+ minute session',
+      progressPct: hasLongSession ? 100 : 0,
       qualifies: hasLongSession,
       progressText: hasLongSession ? 'Achieved' : '0/1 session (50m+)',
     },
@@ -236,6 +262,10 @@ export function checkAchievements(
       title: 'Distraction Shield',
       description: 'Resist 10 distracting impulse websites during active work.',
       iconKey: 'shield' as BadgeIconKey,
+      category: 'special' as AchievementCategory,
+      tier: 'special' as AchievementTier,
+      requirement: 'Heed 10 distraction check-ins',
+      progressPct: Math.min(100, Math.round((totalHeededNudges / 10) * 100)),
       qualifies: totalHeededNudges >= 10,
       progressText: `${Math.min(10, totalHeededNudges)}/10 heeded`,
     },
@@ -244,6 +274,10 @@ export function checkAchievements(
       title: 'Centurion',
       description: 'Complete 50 total focus sessions.',
       iconKey: 'award' as BadgeIconKey,
+      category: 'focus' as AchievementCategory,
+      tier: 'gold' as AchievementTier,
+      requirement: 'Complete 50 focus sessions',
+      progressPct: Math.min(100, Math.round((completedSessions / 50) * 100)),
       qualifies: completedSessions >= 50,
       progressText: `${Math.min(50, completedSessions)}/50 sessions`,
     },
@@ -251,12 +285,16 @@ export function checkAchievements(
 
   return defs.map((d) => {
     const isUnlocked = d.qualifies || unlockMap.has(d.id);
-    const unlockedAt = unlockMap.get(d.id) || (d.qualifies ? Date.now() : undefined);
+    const unlockedAt = unlockMap.get(d.id);
     return {
       id: d.id,
       title: d.title,
       description: d.description,
       iconKey: d.iconKey,
+      category: d.category,
+      tier: d.tier,
+      requirement: d.requirement,
+      progressPct: isUnlocked ? 100 : d.progressPct,
       unlocked: isUnlocked,
       unlockedAt,
       progressText: d.progressText,

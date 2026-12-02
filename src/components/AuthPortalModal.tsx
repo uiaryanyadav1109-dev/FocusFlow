@@ -46,7 +46,7 @@ export function evaluatePasswordStrength(pw: string): {
 
   if (score <= 1) return { score: 1, label: 'Weak', colorClass: 'bg-rose-500' };
   if (score === 2) return { score: 2, label: 'Fair', colorClass: 'bg-amber-400' };
-  if (score === 3) return { score: 3, label: 'Good', colorClass: 'bg-cyan-400' };
+  if (score === 3) return { score: 3, label: 'Good', colorClass: 'bg-[var(--gold)]' };
   return { score: 4, label: 'Strong', colorClass: 'bg-emerald-400' };
 }
 
@@ -206,6 +206,7 @@ export function AuthPortalModal({
       onClick={onClose}
     >
       <div
+        data-page="auth"
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface-elevated)] shadow-[var(--shadow-panel)] grid grid-cols-1 lg:grid-cols-12 animate-modal-enter"
       >
@@ -236,7 +237,7 @@ export function AuthPortalModal({
                 className={cx(
                   'rounded-lg px-3.5 py-1.5 font-semibold transition-colors',
                   mode === 'signup'
-                    ? 'bg-[var(--primary)] text-[var(--primary-foreground)] shadow-sm'
+                    ? 'bg-[var(--gold)] text-[var(--gold-foreground)] shadow-sm'
                     : 'text-[var(--foreground-secondary)] hover:text-[var(--foreground)]',
                 )}
               >
@@ -252,7 +253,7 @@ export function AuthPortalModal({
                 className={cx(
                   'rounded-lg px-3.5 py-1.5 font-semibold transition-colors',
                   mode === 'login'
-                    ? 'bg-[var(--primary)] text-[var(--primary-foreground)] shadow-sm'
+                    ? 'bg-[var(--gold)] text-[var(--gold-foreground)] shadow-sm'
                     : 'text-[var(--foreground-secondary)] hover:text-[var(--foreground)]',
                 )}
               >

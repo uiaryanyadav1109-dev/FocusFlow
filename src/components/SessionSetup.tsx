@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Play, Plus, Trash2, CheckSquare } from 'lucide-react';
+import { Play, Plus, Trash2, CheckSquare, Sliders, ChevronDown } from 'lucide-react';
 import { send } from '../shared/client';
+import { repo } from '../shared/repository';
 import { TAGS, type FocusMode, type Sensitivity, type Settings, type Tag, type TaskItem } from '../shared/types';
-import { Button, Chip, Label } from './ui';
+import { Button, Chip, Label, Select, Toggle, cx } from './ui';
 
 interface ModeOption {
   id: FocusMode;
@@ -12,10 +13,10 @@ interface ModeOption {
 }
 
 const MODES: ModeOption[] = [
-  { id: 'sprint', label: '15m Sprint', minutes: 15, tagline: 'Quick burst to break procrastination' },
-  { id: 'pomodoro', label: '25m Pomodoro', minutes: 25, tagline: 'Classic interval with 5m rest' },
-  { id: 'flow', label: '50m Deep Flow', minutes: 50, tagline: 'Immersive focus block for hard problems' },
-  { id: 'ultradian', label: '90m Ultradian', minutes: 90, tagline: 'Max cognitive endurance session' },
+  { id: 'sprint', label: '15m Quick Focus', minutes: 15, tagline: 'Fast burst to build momentum' },
+  { id: 'pomodoro', label: '25m Standard Pomodoro', minutes: 25, tagline: 'Classic interval with short break' },
+  { id: 'flow', label: '50m Deep Work', minutes: 50, tagline: 'Immersive focus block for complex work' },
+  { id: 'ultradian', label: '90m Extended Focus', minutes: 90, tagline: 'Maximum cognitive endurance' },
 ];
 
 export function SessionSetup({ settings, compact }: { settings: Settings; compact?: boolean }) {
@@ -27,8 +28,13 @@ export function SessionSetup({ settings, compact }: { settings: Settings; compac
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [taskInput, setTaskInput] = useState('');
   const [showTaskPlanner, setShowTaskPlanner] = useState(false);
+  const [showConfig, setShowConfig] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  const updateTimerSetting = (patch: Partial<Settings>) => {
+    void repo.saveSettings({ ...settings, ...patch });
+  };
 
   const activeMinutes =
     selectedMode === 'custom'
@@ -73,7 +79,7 @@ export function SessionSetup({ settings, compact }: { settings: Settings; compac
   }
 
   return (
-    <div className="space-y-6">
+    <div data-page="timer" className="space-y-6">
       {/* Objective Input */}
       <div>
         <Label>What is your primary objective?</Label>
@@ -101,7 +107,7 @@ export function SessionSetup({ settings, compact }: { settings: Settings; compac
               onClick={() => setSelectedMode(m.id)}
               className={`flex flex-col items-start rounded-xl border p-3 text-left transition-all ${
                 selectedMode === m.id
-                  ? 'border-focus/70 bg-focus/15 text-focus shadow-md shadow-focus/10'
+                  ? 'border-[var(--copper-border)] bg-[var(--copper-soft)] text-[var(--copper)] shadow-sm'
                   : 'border-[var(--border)] bg-[var(--background-secondary)]/80 text-ink-300 hover:border-ink-600 hover:text-ink-100'
               }`}
             >
@@ -124,10 +130,10 @@ export function SessionSetup({ settings, compact }: { settings: Settings; compac
                 step={5}
                 value={customMinutes}
                 onChange={(e) => setCustomMinutes(Number(e.target.value))}
-                className="flex-1 accent-focus cursor-pointer"
+                className="flex-1 accent-[var(--copper)] cursor-pointer"
                 aria-label="Custom duration in minutes"
               />
-              <span className="w-12 text-right text-sm font-medium tabular-nums text-focus">{customMinutes}m</span>
+              <span className="w-12 text-right text-sm font-medium tabular-nums text-[var(--sand)]">{customMinutes}m</span>
             </div>
           )}
         </div>
@@ -139,9 +145,9 @@ export function SessionSetup({ settings, compact }: { settings: Settings; compac
           <button
             type="button"
             onClick={() => setShowTaskPlanner(!showTaskPlanner)}
-            className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-200 hover:text-focus"
+            className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-200 hover:text-[var(--sand)]"
           >
-            <CheckSquare size={14} className="text-focus" />
+            <CheckSquare size={14} className="text-[var(--sand)]" />
             <span>Plan Micro-Milestones ({tasks.length})</span>
           </button>
           <span className="text-[11px] text-ink-400">Optional sub-steps</span>
@@ -220,14 +226,112 @@ export function SessionSetup({ settings, compact }: { settings: Settings; compac
         </div>
       </div>
 
+      {/* Timer & Break Configuration */}
+      {!compact && (
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3.5">
+          <button
+            type="button"
+            onClick={() => setShowConfig((v) => !v)}
+            aria-expanded={showConfig}
+            className="flex w-full items-center justify-between text-xs font-semibold uppercase tracking-wider text-[var(--foreground-secondary)] hover:text-[var(--foreground)] transition-colors"
+          >
+            <span className="flex items-center gap-2">
+              <Sliders size={14} className="text-[var(--copper)]" />
+              Timer &amp; Break Configuration
+            </span>
+            <span className="flex items-center gap-2 text-[11px] font-normal normal-case text-[var(--muted)]">
+              <span>
+                Break {settings.defaultBreakDuration || 5}m &middot; Long {settings.longBreakDuration || 15}m every{' '}
+                {settings.sessionsBeforeLongBreak || 4}
+              </span>
+              <ChevronDown
+                size={14}
+                className={cx('transition-transform duration-200', showConfig && 'rotate-180')}
+              />
+            </span>
+          </button>
+
+          {showConfig && (
+            <div className="mt-4 space-y-4 border-t border-[var(--border)] pt-4 text-xs animate-fade-in">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <label className="space-y-1">
+                  <span className="text-[var(--muted)]">Short Break</span>
+                  <Select
+                    value={String(settings.defaultBreakDuration || 5)}
+                    onChange={(e) => updateTimerSetting({ defaultBreakDuration: Number(e.target.value) })}
+                  >
+                    <option value="5">5 minutes</option>
+                    <option value="10">10 minutes</option>
+                    <option value="15">15 minutes</option>
+                  </Select>
+                </label>
+                <label className="space-y-1">
+                  <span className="text-[var(--muted)]">Long Break</span>
+                  <Select
+                    value={String(settings.longBreakDuration || 15)}
+                    onChange={(e) => updateTimerSetting({ longBreakDuration: Number(e.target.value) })}
+                  >
+                    <option value="15">15 minutes</option>
+                    <option value="20">20 minutes</option>
+                    <option value="30">30 minutes</option>
+                  </Select>
+                </label>
+                <label className="space-y-1">
+                  <span className="text-[var(--muted)]">Sessions Before Long Break</span>
+                  <Select
+                    value={String(settings.sessionsBeforeLongBreak || 4)}
+                    onChange={(e) => updateTimerSetting({ sessionsBeforeLongBreak: Number(e.target.value) })}
+                  >
+                    <option value="2">2 sessions</option>
+                    <option value="3">3 sessions</option>
+                    <option value="4">4 sessions</option>
+                    <option value="5">5 sessions</option>
+                  </Select>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-2">
+                  <span className="text-[var(--foreground-secondary)]">Auto-start breaks</span>
+                  <Toggle
+                    checked={Boolean(settings.autoStartBreak)}
+                    onChange={(v) => updateTimerSetting({ autoStartBreak: v })}
+                    label="Auto-start breaks"
+                  />
+                </div>
+                <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-2">
+                  <span className="text-[var(--foreground-secondary)]">Auto-start focus</span>
+                  <Toggle
+                    checked={Boolean(settings.autoStartNextSession)}
+                    onChange={(v) => updateTimerSetting({ autoStartNextSession: v })}
+                    label="Auto-start focus sessions"
+                  />
+                </div>
+                <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-2">
+                  <span className="text-[var(--foreground-secondary)]">Sound chimes</span>
+                  <Toggle
+                    checked={settings.soundEnabled !== false}
+                    onChange={(v) => updateTimerSetting({ soundEnabled: v })}
+                    label="Enable sound chimes"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Start Button */}
       <Button
-        variant="primary"
-        className="w-full py-3.5 text-[15px] shadow-lg shadow-focus/25 hover:shadow-focus/40"
+        variant="gold"
+        size="lg"
+        className="w-full py-3.5 text-[15px]"
         disabled={busy}
+        loading={busy}
+        loadingText="Starting..."
         onClick={() => void start()}
       >
-        <Play size={17} /> Start {activeMinutes}-Minute Focus Session
+        <Play size={17} fill="currentColor" /> Start {activeMinutes}-Minute Focus Session
       </Button>
     </div>
   );

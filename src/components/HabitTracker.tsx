@@ -175,13 +175,14 @@ export function HabitTracker({
                   disabled={added}
                   onClick={() => handleAddPredefined(p)}
                   className={cx(
-                    'rounded-full border px-3 py-1 text-xs transition-colors',
+                    'inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs transition-colors',
                     added
                       ? 'border-[var(--border)] bg-[var(--accent-soft)] text-[var(--primary)] opacity-75'
                       : 'border-[var(--border)] bg-[var(--background-secondary)] text-[var(--foreground-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--foreground)]',
                   )}
                 >
-                  {added ? `✓ ${p.title}` : `+ ${p.title}`}
+                  {added ? <Check size={12} /> : <Plus size={12} />}
+                  <span>{p.title}</span>
                 </button>
               );
             })}

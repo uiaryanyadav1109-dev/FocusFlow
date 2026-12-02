@@ -3,47 +3,119 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   FocusFlow Centralized Design Tokens (Matte Black · Graphite · Metallic Silver)
+   FocusFlow Centralized Design Tokens
+   Obsidian · Graphite · Charcoal · White · Platinum · Coordinated Accents
    ========================================================================== */
 :root,
 [data-theme='dark'] {
-  --background: #09090b;
-  --background-secondary: #111215;
-  --sidebar: #0c0d10;
-  --surface: #141519;
-  --surface-elevated: #1b1d22;
+  --background: #090909;
+  --background-secondary: #191919;
+  --sidebar: #090909;
+  --surface: #191919;
+  --surface-elevated: #292929;
 
-  --foreground: #f5f5f7;
-  --foreground-secondary: #a8adb8;
-  --muted: #7b818e;
-  --muted-foreground: #9399a6;
+  --foreground: #ffffff;
+  --foreground-secondary: #c7c7c7;
+  --muted: #a0a0a0;
+  --muted-foreground: #a6a6a6;
 
-  --border: rgba(255, 255, 255, 0.09);
-  --border-hover: rgba(255, 255, 255, 0.22);
+  --border: #292929;
+  --border-hover: #404040;
 
-  --primary: #f4f4f5;
-  --primary-hover: #ffffff;
-  --primary-foreground: #09090b;
+  --primary: #ffffff;
+  --primary-hover: #e5e5e5;
+  --primary-foreground: #090909;
   --accent-soft: rgba(255, 255, 255, 0.08);
-  --secondary-accent: #a1a1aa;
-  --lavender: #d4d4d8;
+  --secondary-accent: #c7c7c7;
+  --lavender: #9b91b8;
 
-  --grad-primary: linear-gradient(135deg, #ffffff 0%, #d4d4d8 100%);
+  /* Platinum */
+  --platinum: #c7c7c7;
+  --platinum-soft: rgba(199, 199, 199, 0.12);
+  --platinum-border: rgba(199, 199, 199, 0.28);
+
+  /* Champagne Gold */
+  --gold: #c5a46d;
+  --gold-hover: #d3b685;
+  --gold-foreground: #090909;
+  --gold-soft: rgba(197, 164, 109, 0.14);
+  --gold-border: rgba(197, 164, 109, 0.36);
+  --gold-glow: rgba(197, 164, 109, 0.22);
+
+  /* Sage Green */
+  --sage: #829b83;
+  --sage-hover: #95ad96;
+  --sage-foreground: #090909;
+  --sage-soft: rgba(130, 155, 131, 0.14);
+  --sage-border: rgba(130, 155, 131, 0.36);
+
+  /* Terracotta */
+  --terracotta: #c47d65;
+  --terracotta-hover: #d1907a;
+  --terracotta-foreground: #090909;
+  --terracotta-soft: rgba(196, 125, 101, 0.14);
+  --terracotta-border: rgba(196, 125, 101, 0.36);
+
+  /* Dusty Rose */
+  --rose-dust: #b98791;
+  --rose-dust-hover: #c89aa3;
+  --rose-dust-foreground: #090909;
+  --rose-dust-soft: rgba(185, 135, 145, 0.14);
+  --rose-dust-border: rgba(185, 135, 145, 0.36);
+
+  /* Muted Lavender */
+  --lavender-muted: #9b91b8;
+  --lavender-muted-hover: #ada4c7;
+  --lavender-muted-foreground: #090909;
+  --lavender-muted-soft: rgba(155, 145, 184, 0.14);
+  --lavender-muted-border: rgba(155, 145, 184, 0.36);
+
+  /* Warm Sand */
+  --sand: #d6be9b;
+  --sand-hover: #e1ceb1;
+  --sand-foreground: #090909;
+  --sand-soft: rgba(214, 190, 155, 0.14);
+  --sand-border: rgba(214, 190, 155, 0.36);
+
+  /* Muted Teal */
+  --teal-muted: #579b91;
+  --teal-muted-hover: #6cafa5;
+  --teal-muted-foreground: #090909;
+  --teal-muted-soft: rgba(87, 155, 145, 0.14);
+  --teal-muted-border: rgba(87, 155, 145, 0.36);
+
+  /* Copper */
+  --copper: #b77a50;
+  --copper-hover: #c78d65;
+  --copper-foreground: #090909;
+  --copper-soft: rgba(183, 122, 80, 0.14);
+  --copper-border: rgba(183, 122, 80, 0.36);
+
+  /* Default Page-Scoped Accents */
+  --page-accent: var(--gold);
+  --page-accent-hover: var(--gold-hover);
+  --page-accent-foreground: var(--gold-foreground);
+  --page-accent-soft: var(--gold-soft);
+  --page-accent-border: var(--gold-border);
+  --page-accent-secondary: var(--platinum);
+
+  --grad-primary: linear-gradient(135deg, #ffffff 0%, #c7c7c7 100%);
+  --grad-gold: linear-gradient(135deg, #d3b685 0%, #b18f56 100%);
   --grad-surface: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.005) 100%);
-  --grad-hero: linear-gradient(135deg, #16171c 0%, #0f1014 100%);
+  --grad-hero: linear-gradient(135deg, #191919 0%, #090909 100%);
 
   --success: #34d399;
   --warning: #fbbf24;
   --error: #fb7185;
   --info: #38bdf8;
 
-  --ring-track: rgba(255, 255, 255, 0.1);
-  --hover-surface: rgba(255, 255, 255, 0.05);
+  --ring-track: rgba(255, 255, 255, 0.12);
+  --hover-surface: rgba(255, 255, 255, 0.06);
   --subtle-fill: rgba(255, 255, 255, 0.04);
 
-  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  --shadow-panel: 0 10px 32px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.07);
-  --focus-ring: rgba(255, 255, 255, 0.35);
+  --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shadow-panel: 0 10px 30px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --focus-ring: rgba(197, 164, 109, 0.42);
 
   /* Backward-compatible aliases */
   --ff-bg-canvas: var(--background);
@@ -61,49 +133,234 @@
 
 [data-theme='light'],
 html.light {
-  --background: #f5f5f7;
-  --background-secondary: #ebecef;
+  --background: #f6f5f2;
+  --background-secondary: #eceae4;
   --sidebar: #ffffff;
   --surface: #ffffff;
   --surface-elevated: #ffffff;
 
-  --foreground: #0f1115;
-  --foreground-secondary: #4a4f5a;
-  --muted: #636975;
-  --muted-foreground: #555b66;
+  --foreground: #121212;
+  --foreground-secondary: #333333;
+  --muted: #5c5c5c;
+  --muted-foreground: #525252;
 
-  --border: rgba(15, 17, 21, 0.1);
-  --border-hover: rgba(15, 17, 21, 0.24);
+  --border: #dcdad4;
+  --border-hover: #aeaca4;
 
-  --primary: #111318;
+  --primary: #141414;
   --primary-hover: #000000;
   --primary-foreground: #ffffff;
-  --accent-soft: rgba(15, 17, 21, 0.06);
-  --secondary-accent: #525866;
-  --lavender: #3f4451;
+  --accent-soft: rgba(20, 20, 20, 0.06);
+  --secondary-accent: #525252;
+  --lavender: #615785;
 
-  --grad-primary: linear-gradient(135deg, #181a20 0%, #2b2e38 100%);
-  --grad-surface: linear-gradient(180deg, rgba(15, 17, 21, 0.025) 0%, rgba(15, 17, 21, 0.005) 100%);
-  --grad-hero: linear-gradient(135deg, #f4f5f7 0%, #e7e9ee 100%);
+  /* Platinum (Light Mode Accessible) */
+  --platinum: #4f4f4f;
+  --platinum-soft: rgba(79, 79, 79, 0.09);
+  --platinum-border: rgba(79, 79, 79, 0.25);
+
+  /* Champagne Gold (Light Mode Accessible) */
+  --gold: #8a672c;
+  --gold-hover: #705221;
+  --gold-foreground: #ffffff;
+  --gold-soft: rgba(138, 103, 44, 0.1);
+  --gold-border: rgba(138, 103, 44, 0.32);
+  --gold-glow: rgba(138, 103, 44, 0.16);
+
+  /* Sage Green (Light Mode Accessible) */
+  --sage: #4a664b;
+  --sage-hover: #3a523b;
+  --sage-foreground: #ffffff;
+  --sage-soft: rgba(74, 102, 75, 0.1);
+  --sage-border: rgba(74, 102, 75, 0.32);
+
+  /* Terracotta (Light Mode Accessible) */
+  --terracotta: #9b5139;
+  --terracotta-hover: #7f402c;
+  --terracotta-foreground: #ffffff;
+  --terracotta-soft: rgba(155, 81, 57, 0.1);
+  --terracotta-border: rgba(155, 81, 57, 0.32);
+
+  /* Dusty Rose (Light Mode Accessible) */
+  --rose-dust: #8b525e;
+  --rose-dust-hover: #71404a;
+  --rose-dust-foreground: #ffffff;
+  --rose-dust-soft: rgba(139, 82, 94, 0.1);
+  --rose-dust-border: rgba(139, 82, 94, 0.32);
+
+  /* Muted Lavender (Light Mode Accessible) */
+  --lavender-muted: #615785;
+  --lavender-muted-hover: #4d446b;
+  --lavender-muted-foreground: #ffffff;
+  --lavender-muted-soft: rgba(97, 87, 133, 0.1);
+  --lavender-muted-border: rgba(97, 87, 133, 0.32);
+
+  /* Warm Sand (Light Mode Accessible) */
+  --sand: #83673e;
+  --sand-hover: #69512f;
+  --sand-foreground: #ffffff;
+  --sand-soft: rgba(131, 103, 62, 0.1);
+  --sand-border: rgba(131, 103, 62, 0.32);
+
+  /* Muted Teal (Light Mode Accessible) */
+  --teal-muted: #2d6c63;
+  --teal-muted-hover: #22544d;
+  --teal-muted-foreground: #ffffff;
+  --teal-muted-soft: rgba(45, 108, 99, 0.1);
+  --teal-muted-border: rgba(45, 108, 99, 0.32);
+
+  /* Copper (Light Mode Accessible) */
+  --copper: #8c522a;
+  --copper-hover: #70401f;
+  --copper-foreground: #ffffff;
+  --copper-soft: rgba(140, 82, 42, 0.1);
+  --copper-border: rgba(140, 82, 42, 0.32);
+
+  --grad-primary: linear-gradient(135deg, #141414 0%, #333333 100%);
+  --grad-gold: linear-gradient(135deg, #9a7433 0%, #705221 100%);
+  --grad-surface: linear-gradient(180deg, rgba(20, 20, 20, 0.025) 0%, rgba(20, 20, 20, 0.005) 100%);
+  --grad-hero: linear-gradient(135deg, #f6f5f2 0%, #eceae4 100%);
 
   --success: #059669;
   --warning: #d97706;
   --error: #e11d48;
   --info: #0284c7;
 
-  --ring-track: rgba(15, 17, 21, 0.1);
-  --hover-surface: rgba(15, 17, 21, 0.04);
-  --subtle-fill: rgba(15, 17, 21, 0.035);
+  --ring-track: rgba(20, 20, 20, 0.1);
+  --hover-surface: rgba(20, 20, 20, 0.045);
+  --subtle-fill: rgba(20, 20, 20, 0.035);
 
-  --shadow-card: 0 1px 3px rgba(15, 17, 21, 0.05), 0 4px 12px rgba(15, 17, 21, 0.03);
-  --shadow-panel: 0 8px 28px rgba(15, 17, 21, 0.08), 0 1px 3px rgba(15, 17, 21, 0.04);
-  --focus-ring: rgba(15, 17, 21, 0.28);
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.03);
+  --shadow-panel: 0 8px 28px rgba(0, 0, 0, 0.09), 0 1px 3px rgba(0, 0, 0, 0.04);
+  --focus-ring: rgba(138, 103, 44, 0.32);
 
   --ff-bg-canvas: var(--background);
   --ff-bg-surface: var(--surface);
   --ff-bg-elevated: var(--surface-elevated);
   --ff-border: var(--border);
   --ff-border-hover: var(--border-hover);
+}
+
+/* Page-Scoped Semantic Accent Assignments */
+[data-page='landing'],
+[data-page='auth'] {
+  --page-accent: var(--gold);
+  --page-accent-hover: var(--gold-hover);
+  --page-accent-foreground: var(--gold-foreground);
+  --page-accent-soft: var(--gold-soft);
+  --page-accent-border: var(--gold-border);
+  --page-accent-secondary: var(--platinum);
+}
+
+[data-page='dashboard'],
+[data-page='overview'] {
+  --page-accent: var(--gold);
+  --page-accent-hover: var(--gold-hover);
+  --page-accent-foreground: var(--gold-foreground);
+  --page-accent-soft: var(--gold-soft);
+  --page-accent-border: var(--gold-border);
+  --page-accent-secondary: var(--sage);
+}
+
+[data-page='timer'],
+[data-page='session'] {
+  --page-accent: var(--copper);
+  --page-accent-hover: var(--copper-hover);
+  --page-accent-foreground: var(--copper-foreground);
+  --page-accent-soft: var(--copper-soft);
+  --page-accent-border: var(--copper-border);
+  --page-accent-secondary: var(--sand);
+}
+
+[data-page='tasks'] {
+  --page-accent: var(--sage);
+  --page-accent-hover: var(--sage-hover);
+  --page-accent-foreground: var(--sage-foreground);
+  --page-accent-soft: var(--sage-soft);
+  --page-accent-border: var(--sage-border);
+  --page-accent-secondary: var(--platinum);
+}
+
+[data-page='analytics'] {
+  --page-accent: var(--lavender-muted);
+  --page-accent-hover: var(--lavender-muted-hover);
+  --page-accent-foreground: var(--lavender-muted-foreground);
+  --page-accent-soft: var(--lavender-muted-soft);
+  --page-accent-border: var(--lavender-muted-border);
+  --page-accent-secondary: var(--teal-muted);
+}
+
+[data-page='history'] {
+  --page-accent: var(--rose-dust);
+  --page-accent-hover: var(--rose-dust-hover);
+  --page-accent-foreground: var(--rose-dust-foreground);
+  --page-accent-soft: var(--rose-dust-soft);
+  --page-accent-border: var(--rose-dust-border);
+  --page-accent-secondary: var(--platinum);
+}
+
+[data-page='achievements'] {
+  --page-accent: var(--gold);
+  --page-accent-hover: var(--gold-hover);
+  --page-accent-foreground: var(--gold-foreground);
+  --page-accent-soft: var(--gold-soft);
+  --page-accent-border: var(--gold-border);
+  --page-accent-secondary: var(--copper);
+}
+
+[data-page='streaks'] {
+  --page-accent: var(--terracotta);
+  --page-accent-hover: var(--terracotta-hover);
+  --page-accent-foreground: var(--terracotta-foreground);
+  --page-accent-soft: var(--terracotta-soft);
+  --page-accent-border: var(--terracotta-border);
+  --page-accent-secondary: var(--sand);
+}
+
+[data-page='blocker'],
+[data-page='rules'] {
+  --page-accent: var(--lavender-muted);
+  --page-accent-hover: var(--lavender-muted-hover);
+  --page-accent-foreground: var(--lavender-muted-foreground);
+  --page-accent-soft: var(--lavender-muted-soft);
+  --page-accent-border: var(--lavender-muted-border);
+  --page-accent-secondary: var(--platinum);
+}
+
+[data-page='audio'] {
+  --page-accent: var(--teal-muted);
+  --page-accent-hover: var(--teal-muted-hover);
+  --page-accent-foreground: var(--teal-muted-foreground);
+  --page-accent-soft: var(--teal-muted-soft);
+  --page-accent-border: var(--teal-muted-border);
+  --page-accent-secondary: var(--lavender-muted);
+}
+
+[data-page='settings'] {
+  --page-accent: var(--gold);
+  --page-accent-hover: var(--gold-hover);
+  --page-accent-foreground: var(--gold-foreground);
+  --page-accent-soft: var(--gold-soft);
+  --page-accent-border: var(--gold-border);
+  --page-accent-secondary: var(--platinum);
+}
+
+[data-page='profile'] {
+  --page-accent: var(--rose-dust);
+  --page-accent-hover: var(--rose-dust-hover);
+  --page-accent-foreground: var(--rose-dust-foreground);
+  --page-accent-soft: var(--rose-dust-soft);
+  --page-accent-border: var(--rose-dust-border);
+  --page-accent-secondary: var(--gold);
+}
+
+[data-page='onboarding'] {
+  --page-accent: var(--sage);
+  --page-accent-hover: var(--sage-hover);
+  --page-accent-foreground: var(--sage-foreground);
+  --page-accent-soft: var(--sage-soft);
+  --page-accent-border: var(--sage-border);
+  --page-accent-secondary: var(--sand);
 }
 
 /* Accent Color Presets */
@@ -300,8 +557,8 @@ html.high-contrast.light {
 }
 
 /* Preserve crisp white text on gradient / primary / solid accent buttons & badges */
-:is(html.light, [data-theme='light']) :is([class*="bg-gradient-to"], [class*="bg-[var(--primary)]"], .bg-indigo-500, .bg-indigo-600, .bg-brand-emerald, .bg-focus).text-white,
-:is(html.light, [data-theme='light']) :is([class*="bg-gradient-to"], [class*="bg-[var(--primary)]"], .bg-indigo-500, .bg-indigo-600, .bg-brand-emerald, .bg-focus) .text-white {
+:is(html.light, [data-theme='light']) :is([class*="bg-gradient-to"], [class*="bg-[var(--primary)]"], [class*="bg-[var(--gold)]"], .bg-brand-emerald, .bg-focus).text-white,
+:is(html.light, [data-theme='light']) :is([class*="bg-gradient-to"], [class*="bg-[var(--primary)]"], [class*="bg-[var(--gold)]"], .bg-brand-emerald, .bg-focus) .text-white {
   color: #ffffff;
 }
 
@@ -408,15 +665,10 @@ html.high-contrast.light {
 :is(html.light, [data-theme='light']) .text-rose-200 {
   color: #be123c;
 }
-:is(html.light, [data-theme='light']) .text-indigo-200,
-:is(html.light, [data-theme='light']) .text-indigo-300 {
-  color: #4338ca;
-}
 :is(html.light, [data-theme='light']) .text-emerald-200,
 :is(html.light, [data-theme='light']) .text-emerald-300 {
   color: #047857;
 }
-:is(html.light, [data-theme='light']) .text-brand-cyan,
 :is(html.light, [data-theme='light']) .text-sky-400 {
   color: #0369a1;
 }

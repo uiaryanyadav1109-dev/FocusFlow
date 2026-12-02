@@ -49,8 +49,8 @@ export function InteractiveWalkthrough({ onStartWorkspace }: { onStartWorkspace:
       title: 'Plan Your Focus Blocks',
       tagline: 'Schedule realistic time windows before opening tabs.',
       icon: Calendar,
-      color: 'text-brand-cyan',
-      bgGlow: 'from-brand-cyan/20 to-transparent',
+      color: 'text-[var(--primary)]',
+      bgGlow: 'from-[var(--accent-soft)] to-transparent',
       content: (
         <div className="space-y-3">
           <p className="text-xs text-ink-300 leading-relaxed">
@@ -64,7 +64,7 @@ export function InteractiveWalkthrough({ onStartWorkspace }: { onStartWorkspace:
             </div>
             <div className="rounded-xl border border-white/5 bg-ink-900/80 p-3 text-center">
               <div className="text-[10px] text-ink-400 uppercase">Focus Blocks</div>
-              <div className="text-xl font-mono text-brand-cyan mt-1">4 Sprints</div>
+              <div className="text-xl font-mono text-[var(--primary)] mt-1">4 Sprints</div>
             </div>
           </div>
         </div>
@@ -106,8 +106,8 @@ export function InteractiveWalkthrough({ onStartWorkspace }: { onStartWorkspace:
       title: 'Synthesize Ambient Masking',
       tagline: 'Offline multi-track sound synthesis calms your environment.',
       icon: Headphones,
-      color: 'text-brand-teal',
-      bgGlow: 'from-brand-teal/20 to-transparent',
+      color: 'text-[var(--primary)]',
+      bgGlow: 'from-[var(--accent-soft)] to-transparent',
       content: (
         <div className="space-y-3">
           <p className="text-xs text-ink-300 leading-relaxed">
@@ -117,11 +117,11 @@ export function InteractiveWalkthrough({ onStartWorkspace }: { onStartWorkspace:
           <div className="rounded-xl border border-white/5 bg-ink-900/80 p-3 text-xs space-y-1.5">
             <div className="flex justify-between text-ink-300">
               <span>Rain & Thunder</span>
-              <span className="text-brand-teal font-mono">75%</span>
+              <span className="text-[var(--primary)] font-mono">75%</span>
             </div>
             <div className="flex justify-between text-ink-300">
               <span>Brown Noise Mask</span>
-              <span className="text-brand-teal font-mono">40%</span>
+              <span className="text-[var(--primary)] font-mono">40%</span>
             </div>
           </div>
         </div>
@@ -132,15 +132,15 @@ export function InteractiveWalkthrough({ onStartWorkspace }: { onStartWorkspace:
       title: 'Shield Distractions in Zen Mode',
       tagline: 'Intervene before mindless browsing takes over.',
       icon: Shield,
-      color: 'text-brand-indigo',
-      bgGlow: 'from-brand-indigo/20 to-transparent',
+      color: 'text-[var(--primary)]',
+      bgGlow: 'from-[var(--accent-soft)] to-transparent',
       content: (
         <div className="space-y-3">
           <p className="text-xs text-ink-300 leading-relaxed">
             The paired Chrome Extension intercepts configured distracting domains during active sessions.
             Use the distraction scratchpad to park fleeting thoughts without losing flow state.
           </p>
-          <div className="rounded-xl border border-brand-indigo/30 bg-brand-indigo/10 p-3 text-xs text-indigo-200">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--accent-soft)] p-3 text-xs text-[var(--text-primary)]">
             <strong>Gentle Intervention:</strong> &ldquo;You intended to work on Product Architecture. Resume focus or take a short break?&rdquo;
           </div>
         </div>
@@ -191,8 +191,8 @@ export function InteractiveWalkthrough({ onStartWorkspace }: { onStartWorkspace:
       title: 'Inspect Consistency Trends',
       tagline: '10-week calendar heatmaps and evidence-based insights.',
       icon: TrendingUp,
-      color: 'text-brand-violet',
-      bgGlow: 'from-brand-violet/20 to-transparent',
+      color: 'text-[var(--primary)]',
+      bgGlow: 'from-[var(--accent-soft)] to-transparent',
       content: (
         <div className="space-y-3">
           <p className="text-xs text-ink-300 leading-relaxed">

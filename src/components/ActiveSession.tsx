@@ -8,7 +8,7 @@ import type { Session } from '../shared/types';
 import { useNow } from '../hooks';
 import { Ring } from './Ring';
 import { BreakView } from './BreakView';
-import { Button, Card, Label } from './ui';
+import { Badge, Button, Card, ConfirmDialog, Label } from './ui';
 import { ZenMode } from './ZenMode';
 import { TaskChecklist } from './TaskChecklist';
 import { Scratchpad } from './Scratchpad';
@@ -22,6 +22,7 @@ export function ActiveSession({ session, compact }: { session: Session; compact?
   const ticking = session.status === 'active' || session.status === 'break';
   const now = useNow(ticking);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [zenOpen, setZenOpen] = useState(false);
   const [showSounds, setShowSounds] = useState(false);
   const [recoveryOpen, setRecoveryOpen] = useState(false);
@@ -31,6 +32,28 @@ export function ActiveSession({ session, compact }: { session: Session; compact?
   const rem = remainingMs(session, now);
   const onBreak = session.status === 'break';
   const breakLeft = Math.max(0, session.breakEndsAt - now);
+
+  // Keyboard shortcuts for active timer (Space: pause/resume, Z: Zen Mode)
+  useEffect(() => {
+    if (session.status === 'reflect' || zenOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (session.status === 'active') {
+          void send({ type: 'PAUSE' });
+        } else {
+          void send({ type: 'RESUME' });
+        }
+      } else if (e.key.toLowerCase() === 'z' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        setZenOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [session.status, zenOpen]);
 
   // If the timer hit zero while this view was open, advance state and play chime
   useEffect(() => {
@@ -44,19 +67,56 @@ export function ActiveSession({ session, compact }: { session: Session; compact?
   });
 
   if (session.status === 'reflect') {
+    const subtasksTotal = session.tasks?.length ?? 0;
+    const subtasksDone = session.tasks?.filter((t) => t.completed).length ?? 0;
+    const actualFocusMs = Math.max(0, session.plannedMs - rem);
+    const displayFocusMs = actualFocusMs > 0 ? actualFocusMs : session.plannedMs;
+
     return (
-      <Card className="space-y-5 text-center p-6 border-focus/30 bg-gradient-to-b from-ink-900 to-emerald-950/20">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-focus/20 text-focus shadow-lg shadow-focus/20">
-          <CheckCircle2 size={32} />
+      <Card data-page="timer" className="space-y-5 text-center p-6 sm:p-8 border-[var(--copper-border)]">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--gold-soft)] text-[var(--gold)] border border-[var(--gold-border)]">
+          <CheckCircle2 size={30} />
         </div>
-        <div className="font-serif text-2xl text-ink-100">Time&rsquo;s up. Nicely done showing up.</div>
-        <p className="text-sm text-ink-300">
-          You set out to: <span className="font-semibold text-ink-100">&ldquo;{session.goal}&rdquo;</span>. Did you complete your objective?
-        </p>
-        <div className="flex gap-3 pt-2">
+        <div className="space-y-1">
+          <div className="text-[11px] font-semibold uppercase tracking-widest text-[var(--copper)]">
+            Session Complete
+          </div>
+          <div className="font-serif text-2xl sm:text-3xl text-[var(--foreground)]">
+            Time&rsquo;s up. Nicely done showing up.
+          </div>
+          <p className="text-sm text-[var(--foreground-secondary)]">
+            Objective: <span className="font-semibold text-[var(--foreground)]">&ldquo;{session.goal}&rdquo;</span>
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-left text-xs">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] p-3">
+            <div className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Focus Duration</div>
+            <div className="mt-1 font-mono text-base font-semibold text-[var(--foreground)]">
+              {dur(displayFocusMs)}
+            </div>
+          </div>
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] p-3">
+            <div className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Session Type</div>
+            <div className="mt-1 font-medium text-[var(--foreground)] capitalize">
+              {session.mode || 'Focus'} &middot; {session.tag}
+            </div>
+          </div>
+          <div className="col-span-2 sm:col-span-1 rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] p-3">
+            <div className="text-[10px] uppercase tracking-wider text-[var(--muted)]">
+              {subtasksTotal > 0 ? 'Tasks Completed' : 'Distractions Resisted'}
+            </div>
+            <div className="mt-1 font-mono text-base font-semibold text-[var(--sage)]">
+              {subtasksTotal > 0 ? `${subtasksDone}/${subtasksTotal}` : session.nudgesHeeded}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
           <Button
-            variant="primary"
-            className="flex-1 py-3"
+            variant="gold"
+            size="lg"
+            className="flex-1"
             onClick={() => {
               audioEngine.playChime();
               void send({ type: 'END', finished: true });
@@ -65,10 +125,20 @@ export function ActiveSession({ session, compact }: { session: Session; compact?
             Yes, I finished!
           </Button>
           <Button
-            className="flex-1 py-3"
+            variant="secondary"
+            size="lg"
+            className="flex-1"
             onClick={() => void send({ type: 'END', finished: false })}
           >
             Not completely
+          </Button>
+          <Button
+            variant="tertiary"
+            size="lg"
+            onClick={() => void send({ type: 'BREAK' })}
+            title="Start a 5-minute break"
+          >
+            <Coffee size={15} /> 5m Break
           </Button>
         </div>
       </Card>
@@ -86,7 +156,7 @@ export function ActiveSession({ session, compact }: { session: Session; compact?
         : `Focus session active for ${session.goal}`;
 
   return (
-    <div className="space-y-5">
+    <div data-page="timer" className="space-y-5">
       <div className="sr-only" role="status" aria-live="polite">
         {livePhaseAnnouncement}
       </div>
@@ -104,7 +174,7 @@ export function ActiveSession({ session, compact }: { session: Session; compact?
       {/* Objective Card */}
       <div className="rounded-2xl border border-ink-700 bg-ink-900/95 p-5 shadow-lg backdrop-blur-md">
         <div className="mb-2 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.09em] text-focus">
+          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.09em] text-[var(--copper)]">
             <Target size={13} /> Current objective
           </div>
           <div className="flex items-center gap-2">
@@ -114,7 +184,7 @@ export function ActiveSession({ session, compact }: { session: Session; compact?
               className="flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-2.5 py-1 text-xs text-ink-300 hover:text-ink-100 transition-colors"
               title="Ambient Sounds"
             >
-              <Headphones size={13} className="text-focus" />
+              <Headphones size={13} className="text-[var(--sand)]" />
               <span className="hidden sm:inline">Sounds</span>
             </button>
 
@@ -146,12 +216,25 @@ export function ActiveSession({ session, compact }: { session: Session; compact?
       )}
 
       {/* Center Ring Timer */}
-      <div className="flex flex-col items-center gap-2 py-2">
-        <Ring size={compact ? 190 : 230} progress={progress} color={onBreak ? '#F59E0B' : '#10B981'}>
-          <div className="font-mono text-5xl font-light tabular-nums tracking-tight text-ink-100">
+      <div className="flex flex-col items-center gap-3 py-3">
+        <div className="flex flex-wrap items-center justify-center gap-2 text-[11px]">
+          <Badge tone={onBreak ? 'sand' : session.status === 'paused' ? 'amber' : 'copper'}>
+            {onBreak ? 'Short Break' : session.status === 'paused' ? 'Paused' : `${session.mode || 'Focus'} Session`}
+          </Badge>
+          <span className="text-[var(--muted)]">
+            {Math.round(Math.min(1, Math.max(0, progress)) * 100)}% elapsed
+          </span>
+          <span className="text-[var(--muted)]">&middot;</span>
+          <span className="text-[var(--foreground-secondary)]">
+            Next: {onBreak ? 'Focus Session' : '5m Break'}
+          </span>
+        </div>
+
+        <Ring size={compact ? 190 : 256} progress={progress} color={onBreak ? 'var(--sand)' : 'var(--copper)'}>
+          <div className="font-mono text-5xl sm:text-6xl font-light tabular-nums tracking-tight text-ink-100">
             {clock(onBreak ? breakLeft : rem)}
           </div>
-          <div className={`mt-1 text-xs font-semibold uppercase tracking-[0.09em] ${onBreak ? 'text-nudge' : 'text-ink-400'}`}>
+          <div className={`mt-1.5 text-xs font-semibold uppercase tracking-[0.12em] ${onBreak ? 'text-[var(--sand)]' : session.status === 'paused' ? 'text-amber-400' : 'text-[var(--copper)]'}`}>
             {caption}
           </div>
         </Ring>
@@ -217,7 +300,7 @@ export function ActiveSession({ session, compact }: { session: Session; compact?
               </Button>
             )}
             <Button
-              variant="primary"
+              variant="gold"
               onClick={() => {
                 audioEngine.playChime();
                 void send({ type: 'COMPLETE' });
@@ -262,11 +345,7 @@ export function ActiveSession({ session, compact }: { session: Session; compact?
             <Button
               variant="ghost"
               className="flex-1 text-xs text-rose-400 hover:text-rose-300"
-              onClick={() => {
-                if (window.confirm('Discard this session without saving to history?')) {
-                  void send({ type: 'CANCEL' });
-                }
-              }}
+              onClick={() => setConfirmDiscard(true)}
               title="Cancel and discard session"
             >
               <XCircle size={13} /> Discard
@@ -274,6 +353,20 @@ export function ActiveSession({ session, compact }: { session: Session; compact?
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmDiscard}
+        onClose={() => setConfirmDiscard(false)}
+        onConfirm={() => {
+          setConfirmDiscard(false);
+          void send({ type: 'CANCEL' });
+        }}
+        title="Discard Focus Session?"
+        description="This will cancel your current session without saving it to your focus history or awarding XP."
+        confirmLabel="Discard Session"
+        cancelLabel="Keep Focusing"
+        tone="danger"
+      />
 
       {/* Interactive Micro-tasks Checklist */}
       <TaskChecklist tasks={session.tasks || []} syncWithEngine={true} />

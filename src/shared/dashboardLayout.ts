@@ -31,7 +31,7 @@ export const WIDGET_REGISTRY: WidgetMeta[] = [
   {
     id: 'kpis',
     label: 'Daily Statistics & Goal',
-    description: 'Focus today, sessions, tasks done, streak, XP, and daily goal ring.',
+    description: 'Focus today, sessions, tasks done, remaining tasks, streak, and daily goal.',
   },
   {
     id: 'motivation',
@@ -55,8 +55,8 @@ export const WIDGET_REGISTRY: WidgetMeta[] = [
   },
   {
     id: 'insights',
-    label: 'Insights & Recent Sessions',
-    description: 'Productivity insights and your latest logged focus sessions.',
+    label: 'Insights & Recent Activity',
+    description: 'Productivity insights and your chronological activity feed.',
   },
 ];
 

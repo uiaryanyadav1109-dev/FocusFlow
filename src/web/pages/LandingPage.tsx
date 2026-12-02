@@ -45,33 +45,33 @@ const FEATURE_CARDS = [
     icon: Clock,
     title: 'Focus & Pomodoro Timer',
     desc: 'Sprint (15m), Pomodoro (25m), Deep Flow (50m), or Ultradian (90m) intervals with accurate drift-free state tracking.',
-    accentText: 'text-brand-emerald',
-    accentBg: 'bg-brand-emerald/15',
-    hoverBorder: 'hover:border-brand-emerald/45',
+    accentText: 'text-[var(--primary)]',
+    accentBg: 'bg-[var(--accent-soft)]',
+    hoverBorder: 'hover:border-[var(--border-hover)]',
   },
   {
     icon: CheckSquare,
     title: 'Task Management & Subtasks',
     desc: 'Capture objectives with priorities, due dates, tags, and checklist subtasks. Launch focus sessions directly from any task.',
-    accentText: 'text-brand-indigo',
-    accentBg: 'bg-brand-indigo/15',
-    hoverBorder: 'hover:border-brand-indigo/45',
+    accentText: 'text-[var(--primary)]',
+    accentBg: 'bg-[var(--accent-soft)]',
+    hoverBorder: 'hover:border-[var(--border-hover)]',
   },
   {
     icon: BarChart3,
     title: 'Productivity Analytics',
     desc: '10-week consistency heatmaps, 7-day charts, daily timelines, and peak productivity hour detection from local data.',
-    accentText: 'text-brand-violet',
-    accentBg: 'bg-brand-violet/15',
-    hoverBorder: 'hover:border-brand-violet/45',
+    accentText: 'text-[var(--primary)]',
+    accentBg: 'bg-[var(--accent-soft)]',
+    hoverBorder: 'hover:border-[var(--border-hover)]',
   },
   {
     icon: Shield,
     title: 'Website Distraction Blocking',
     desc: 'Configurable blocklists, preset packs, and temporary exception windows enforced natively via the Chrome Extension.',
-    accentText: 'text-brand-rose',
-    accentBg: 'bg-brand-rose/15',
-    hoverBorder: 'hover:border-brand-rose/45',
+    accentText: 'text-[var(--primary)]',
+    accentBg: 'bg-[var(--accent-soft)]',
+    hoverBorder: 'hover:border-[var(--border-hover)]',
   },
   {
     icon: Wind,
@@ -85,33 +85,33 @@ const FEATURE_CARDS = [
     icon: Headphones,
     title: 'Ambient Sound Mixer',
     desc: 'Synthesize and mix Rain, Ocean surf, Pink noise, Brown noise, and 40Hz Gamma waves offline via Web Audio API.',
-    accentText: 'text-brand-teal',
-    accentBg: 'bg-brand-teal/15',
-    hoverBorder: 'hover:border-brand-teal/45',
+    accentText: 'text-[var(--primary)]',
+    accentBg: 'bg-[var(--accent-soft)]',
+    hoverBorder: 'hover:border-[var(--border-hover)]',
   },
   {
     icon: Flame,
     title: 'Streaks & Achievements',
     desc: 'Build daily focus streaks, earn progression XP, and unlock milestones verified locally without manipulative loops.',
-    accentText: 'text-amber-500',
-    accentBg: 'bg-amber-500/15',
-    hoverBorder: 'hover:border-amber-500/45',
+    accentText: 'text-[var(--primary)]',
+    accentBg: 'bg-[var(--accent-soft)]',
+    hoverBorder: 'hover:border-[var(--border-hover)]',
   },
   {
     icon: LayoutGrid,
     title: 'Customizable Dashboard',
     desc: 'Reorder widgets with drag-and-drop, toggle visibility, resize sections, or switch between Focus and Minimal presets.',
-    accentText: 'text-brand-cyan',
-    accentBg: 'bg-brand-cyan/15',
-    hoverBorder: 'hover:border-brand-cyan/45',
+    accentText: 'text-[var(--primary)]',
+    accentBg: 'bg-[var(--accent-soft)]',
+    hoverBorder: 'hover:border-[var(--border-hover)]',
   },
   {
     icon: Puzzle,
     title: 'Chrome Extension (MV3)',
     desc: 'Compact popup timer control center with Manifest V3 background alarms and zero-telemetry domain shielding.',
-    accentText: 'text-brand-indigo',
-    accentBg: 'bg-brand-indigo/15',
-    hoverBorder: 'hover:border-brand-indigo/45',
+    accentText: 'text-[var(--primary)]',
+    accentBg: 'bg-[var(--accent-soft)]',
+    hoverBorder: 'hover:border-[var(--border-hover)]',
   },
 ] as const;
 
@@ -171,6 +171,7 @@ export function LandingPage({ onEnterApp, onOpenAuth }: LandingPageProps) {
   return (
     <div
       id="top"
+      data-page="landing"
       className="relative min-h-screen bg-[var(--background)] text-[var(--foreground)] font-sans overflow-x-clip transition-colors duration-200"
     >
       {/* Subtle Ambient Lighting Orbs */}
@@ -191,8 +192,8 @@ export function LandingPage({ onEnterApp, onOpenAuth }: LandingPageProps) {
       {/* 1. Hero Section */}
       <section className="relative z-10 mx-auto max-w-6xl px-6 pt-16 sm:pt-20 pb-16 text-center">
         <div className="mx-auto max-w-3xl space-y-6">
-          <div className="animate-hero-1 inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--accent-soft)] px-4 py-1.5 text-xs font-semibold text-[var(--foreground)]">
-            <Sparkles size={14} className="text-[var(--primary)]" /> Offline-First &middot; Zero Telemetry &middot; Local-Only Platform
+          <div className="animate-hero-1 inline-flex items-center gap-2 rounded-full border border-[var(--gold-border)] bg-[var(--gold-soft)] px-4 py-1.5 text-xs font-semibold text-[var(--foreground)]">
+            <Sparkles size={14} className="text-[var(--gold)]" /> Offline-First &middot; Zero Telemetry &middot; Local-Only Platform
           </div>
 
           <h1 className="animate-hero-2 font-serif text-4xl sm:text-6xl md:text-7xl font-normal tracking-tight text-[var(--foreground)] leading-[1.08]">
@@ -208,7 +209,7 @@ export function LandingPage({ onEnterApp, onOpenAuth }: LandingPageProps) {
             <Button
               variant="gradient"
               onClick={onEnterApp}
-              className="w-full sm:w-auto h-12 px-6 text-sm font-semibold shadow-glow-indigo"
+              className="w-full sm:w-auto h-12 px-6 text-sm font-semibold shadow-glow-gold"
             >
               Start Using FocusFlow <ArrowRight size={16} />
             </Button>
@@ -252,7 +253,7 @@ export function LandingPage({ onEnterApp, onOpenAuth }: LandingPageProps) {
                 key={stat.label}
                 className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-4 text-center sm:text-left transition-colors hover:border-[var(--border-hover)]"
               >
-                <div className="font-serif text-3xl text-[var(--primary)]">
+                <div className="font-serif text-3xl text-[var(--gold)]">
                   <AnimatedCounter target={stat.value} suffix={stat.suffix} />
                 </div>
                 <div className="text-xs font-semibold text-[var(--foreground)] mt-1">{stat.label}</div>
@@ -281,7 +282,7 @@ export function LandingPage({ onEnterApp, onOpenAuth }: LandingPageProps) {
       <section id="features" className="relative z-10 mx-auto max-w-6xl px-6 py-16 scroll-mt-20">
         <ScrollReveal>
           <div className="text-center max-w-2xl mx-auto space-y-2 mb-12">
-            <span className="text-xs font-semibold uppercase tracking-wider text-brand-indigo">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--gold)]">
               All-In-One Ecosystem
             </span>
             <h2 className="font-serif text-3xl sm:text-4xl text-[var(--foreground)]">
@@ -322,7 +323,7 @@ export function LandingPage({ onEnterApp, onOpenAuth }: LandingPageProps) {
         <ScrollReveal>
           <Card className="p-8 sm:p-12 border-[var(--border)] shadow-[var(--shadow-panel)] space-y-8">
             <div className="max-w-2xl mx-auto text-center space-y-2">
-              <span className="text-xs font-semibold uppercase tracking-wider text-brand-cyan">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--gold)]">
                 Seamless Integration
               </span>
               <h2 className="font-serif text-3xl text-[var(--foreground)]">
@@ -339,7 +340,7 @@ export function LandingPage({ onEnterApp, onOpenAuth }: LandingPageProps) {
                 <p className="text-xs text-[var(--foreground-secondary)] leading-relaxed">
                   The comprehensive command center for planning your daily focus blocks, managing task checklists, reviewing 10-week analytics, mixing ambient sounds, and customizing your dashboard.
                 </p>
-                <div className="flex items-center gap-2 text-xs text-[var(--primary)] font-medium pt-2">
+                <div className="flex items-center gap-2 text-xs text-[var(--gold)] font-medium pt-2">
                   <CheckCircle2 size={16} /> Accessible from any browser, installable as a standalone PWA.
                 </div>
               </div>
@@ -351,7 +352,7 @@ export function LandingPage({ onEnterApp, onOpenAuth }: LandingPageProps) {
                 <p className="text-xs text-[var(--foreground-secondary)] leading-relaxed">
                   A compact popup control center that enforces website distraction blocking, syncs timer state with your web workspace, and wakes up background alarms when sessions end.
                 </p>
-                <div className="flex items-center gap-2 text-xs text-brand-cyan font-medium pt-2">
+                <div className="flex items-center gap-2 text-xs text-[var(--gold)] font-medium pt-2">
                   <CheckCircle2 size={16} /> Native Manifest V3 background service worker with zero telemetry.
                 </div>
               </div>
@@ -397,7 +398,7 @@ export function LandingPage({ onEnterApp, onOpenAuth }: LandingPageProps) {
           <ScrollReveal delayMs={70}>
             <Card className="h-full p-6 flex flex-col justify-between space-y-4 transition-all duration-300 hover:-translate-y-1 hover:border-[var(--border-hover)]">
               <div className="space-y-2.5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-indigo/15 text-brand-indigo">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--gold-soft)] text-[var(--gold)]">
                   <Laptop size={20} />
                 </div>
                 <h3 className="font-serif text-lg text-[var(--foreground)]">Desktop &amp; Mobile App</h3>
@@ -418,7 +419,7 @@ export function LandingPage({ onEnterApp, onOpenAuth }: LandingPageProps) {
           <ScrollReveal delayMs={140}>
             <Card className="h-full p-6 flex flex-col justify-between space-y-4 transition-all duration-300 hover:-translate-y-1 hover:border-[var(--border-hover)]">
               <div className="space-y-2.5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-cyan/15 text-brand-cyan">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--primary)]">
                   <Puzzle size={20} />
                 </div>
                 <h3 className="font-serif text-lg text-[var(--foreground)]">Browser Extension</h3>

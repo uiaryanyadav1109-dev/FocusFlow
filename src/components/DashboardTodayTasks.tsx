@@ -7,11 +7,14 @@ import {
   Calendar,
   AlertCircle,
   ListChecks,
+  Pencil,
+  Check,
+  X,
 } from 'lucide-react';
 import type { TaskItem, TaskPriority } from '../shared/types';
 import { Badge, Button, Card, cx } from './ui';
 
-type TaskFilter = 'all' | 'pending' | 'completed' | 'priority';
+type TaskFilter = 'all' | 'pending' | 'upcoming' | 'completed' | 'priority';
 
 interface DashboardTodayTasksProps {
   tasks: TaskItem[];
@@ -30,6 +33,9 @@ export function DashboardTodayTasks({
   const [newTitle, setNewTitle] = useState('');
   const [newPriority, setNewPriority] = useState<TaskPriority>('medium');
   const [showAdd, setShowAdd] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editPriority, setEditPriority] = useState<TaskPriority>('medium');
 
   const todayStr = new Date().toISOString().split('T')[0];
 
@@ -39,12 +45,23 @@ export function DashboardTodayTasks({
   const filteredTasks = useMemo(() => {
     const list = tasks.filter((t) => {
       if (filter === 'pending') return !t.completed;
+      if (filter === 'upcoming') return !t.completed && Boolean(t.dueDate && t.dueDate > todayStr);
       if (filter === 'completed') return t.completed;
       if (filter === 'priority') return !t.completed && t.priority === 'high';
       return true;
     });
     return list.slice(0, 6);
-  }, [tasks, filter]);
+  }, [tasks, filter, todayStr]);
+
+  const handleSaveEdit = () => {
+    if (!editingId || !editTitle.trim()) return;
+    onUpdateTasks(
+      tasks.map((t) =>
+        t.id === editingId ? { ...t, title: editTitle.trim(), priority: editPriority } : t,
+      ),
+    );
+    setEditingId(null);
+  };
 
   const handleToggleComplete = (id: string) => {
     const updated = tasks.map((t) => {
@@ -104,7 +121,7 @@ export function DashboardTodayTasks({
           <button
             type="button"
             onClick={onOpenFullTasks}
-            className="text-xs font-medium text-[var(--primary)] hover:underline px-2"
+            className="text-xs font-medium text-[var(--sage)] hover:underline px-2"
           >
             All Tasks &rarr;
           </button>
@@ -120,9 +137,9 @@ export function DashboardTodayTasks({
             </span>
             <span className="font-mono text-ink-200 tabular-nums">{completionPct}%</span>
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/30">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--background-secondary)]">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-brand-emerald to-brand-teal transition-all duration-500"
+              className="h-full rounded-full bg-[var(--sage)] transition-all duration-500"
               style={{ width: `${completionPct}%` }}
             />
           </div>
@@ -165,6 +182,7 @@ export function DashboardTodayTasks({
           [
             { id: 'all', label: 'All' },
             { id: 'pending', label: 'Pending' },
+            { id: 'upcoming', label: 'Upcoming' },
             { id: 'completed', label: 'Completed' },
             { id: 'priority', label: 'High Priority' },
           ] as { id: TaskFilter; label: string }[]
@@ -219,37 +237,82 @@ export function DashboardTodayTasks({
                     {t.completed ? <CheckCircle2 size={18} /> : <Circle size={18} />}
                   </button>
 
-                  <div className="min-w-0">
-                    <div
-                      className={cx(
-                        'truncate font-medium transition-colors',
-                        t.completed ? 'line-through text-[var(--muted)]' : 'text-[var(--foreground)]',
-                      )}
-                    >
-                      {t.title}
-                    </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[10px] text-[var(--muted-foreground)]">
-                      {t.dueDate && (
-                        <span
+                  <div className="min-w-0 flex-1">
+                    {editingId === t.id ? (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <input
+                          type="text"
+                          value={editTitle}
+                          onChange={(e) => setEditTitle(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') handleSaveEdit();
+                            if (e.key === 'Escape') setEditingId(null);
+                          }}
+                          aria-label="Edit task title"
+                          className="min-w-[140px] flex-1 rounded-lg border border-[var(--border-hover)] bg-[var(--surface)] px-2.5 py-1 text-xs text-[var(--foreground)] focus:outline-none"
+                          autoFocus
+                        />
+                        <select
+                          value={editPriority}
+                          onChange={(e) => setEditPriority(e.target.value as TaskPriority)}
+                          aria-label="Edit task priority"
+                          className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-[11px] text-[var(--foreground)]"
+                        >
+                          <option value="high">High</option>
+                          <option value="medium">Medium</option>
+                          <option value="low">Low</option>
+                        </select>
+                        <button
+                          type="button"
+                          onClick={handleSaveEdit}
+                          aria-label="Save task edits"
+                          className="rounded-lg bg-[var(--sage-soft)] p-1 text-[var(--sage)] hover:bg-[var(--sage)] hover:text-[var(--sage-foreground)]"
+                        >
+                          <Check size={12} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingId(null)}
+                          aria-label="Cancel editing"
+                          className="rounded-lg p-1 text-[var(--muted)] hover:text-[var(--foreground)]"
+                        >
+                          <X size={12} />
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <div
                           className={cx(
-                            'inline-flex items-center gap-1',
-                            isOverdue && 'text-rose-400 font-semibold',
+                            'truncate font-medium transition-colors',
+                            t.completed ? 'line-through text-[var(--muted)]' : 'text-[var(--foreground)]',
                           )}
                         >
-                          {isOverdue ? <AlertCircle size={10} /> : <Calendar size={10} />}
-                          {isOverdue ? `Overdue (${t.dueDate})` : t.dueDate}
-                        </span>
-                      )}
-                      {subtasksTotal > 0 && (
-                        <span>
-                          {subtasksDone}/{subtasksTotal} subtasks
-                        </span>
-                      )}
-                    </div>
+                          {t.title}
+                        </div>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[10px] text-[var(--muted-foreground)]">
+                          {t.dueDate && (
+                            <span
+                              className={cx(
+                                'inline-flex items-center gap-1',
+                                isOverdue && 'text-rose-400 font-semibold',
+                              )}
+                            >
+                              {isOverdue ? <AlertCircle size={10} /> : <Calendar size={10} />}
+                              {isOverdue ? `Overdue (${t.dueDate})` : t.dueDate}
+                            </span>
+                          )}
+                          {subtasksTotal > 0 && (
+                            <span>
+                              {subtasksDone}/{subtasksTotal} subtasks
+                            </span>
+                          )}
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-1.5 shrink-0">
                   <Badge
                     tone={
                       priority === 'high' ? 'rose' : priority === 'low' ? 'neutral' : 'amber'
@@ -258,12 +321,28 @@ export function DashboardTodayTasks({
                     {priority}
                   </Badge>
 
+                  {editingId !== t.id && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingId(t.id);
+                        setEditTitle(t.title);
+                        setEditPriority(priority);
+                      }}
+                      aria-label={`Edit "${t.title}"`}
+                      title="Edit task"
+                      className="rounded-lg p-1.5 text-[var(--muted)] opacity-0 group-hover:opacity-100 focus:opacity-100 hover:bg-[var(--hover-surface)] hover:text-[var(--foreground)] transition-all"
+                    >
+                      <Pencil size={12} />
+                    </button>
+                  )}
+
                   {!t.completed && (
                     <button
                       type="button"
                       onClick={() => onStartTaskFocus(t)}
                       title={`Start focus session for "${t.title}"`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-hover)] bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--primary)] opacity-85 group-hover:opacity-100 hover:bg-[var(--primary)] hover:text-white transition-all"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[var(--sage-border)] bg-[var(--sage-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--sage)] opacity-85 group-hover:opacity-100 hover:bg-[var(--sage)] hover:text-[var(--sage-foreground)] transition-all"
                     >
                       <Play size={11} fill="currentColor" /> Focus
                     </button>
