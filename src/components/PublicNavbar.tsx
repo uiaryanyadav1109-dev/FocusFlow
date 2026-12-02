@@ -22,7 +22,7 @@ interface PublicNavbarProps {
   onOpenContact: () => void;
 }
 
-const SECTION_IDS = ['focus-experience', 'showcase', 'walkthrough', 'features'] as const;
+const SECTION_IDS = ['showcase', 'walkthrough', 'features'] as const;
 
 export function PublicNavbar({
   theme,
@@ -237,24 +237,6 @@ export function PublicNavbar({
             >
               How It Works
               {activeSection === 'walkthrough' && (
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-x-3 -bottom-[3px] h-[2px] rounded-full bg-[var(--primary)]"
-                />
-              )}
-            </a>
-
-            <a
-              href="#focus-experience"
-              onClick={(e) => {
-                e.preventDefault();
-                scrollTo('focus-experience');
-              }}
-              aria-current={activeSection === 'focus-experience' ? 'location' : undefined}
-              className={navItemClass(activeSection === 'focus-experience')}
-            >
-              Focus Experience
-              {activeSection === 'focus-experience' && (
                 <span
                   aria-hidden="true"
                   className="absolute inset-x-3 -bottom-[3px] h-[2px] rounded-full bg-[var(--primary)]"
@@ -492,18 +474,6 @@ export function PublicNavbar({
                   )}
                 >
                   <span>How It Works</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollTo('focus-experience')}
-                  className={cx(
-                    'flex min-h-[44px] items-center justify-between rounded-xl px-3.5 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
-                    activeSection === 'focus-experience'
-                      ? 'bg-[var(--accent-soft)] text-[var(--primary)]'
-                      : 'text-[var(--foreground)] hover:bg-[var(--hover-surface)]',
-                  )}
-                >
-                  <span>Focus Experience</span>
                 </button>
                 <button
                   type="button"

@@ -4,7 +4,6 @@ import {
   Headphones,
   Sparkles,
   ArrowRight,
-  Volume2,
   Download,
   CheckSquare,
   Clock,
@@ -19,18 +18,14 @@ import {
   Wind,
   LayoutGrid,
 } from 'lucide-react';
-import { audioEngine, MIX_PRESETS } from '../../services/audio';
-import { Button, Card, Chip } from '../../components/ui';
+import { Button, Card } from '../../components/ui';
 import { PublicPagesModal } from '../../components/PublicPagesModal';
 import { InteractiveWalkthrough } from '../../components/InteractiveWalkthrough';
 import { ContactModal } from '../../components/ContactModal';
 import { PublicFooter } from '../../components/PublicFooter';
 import { PublicNavbar } from '../../components/PublicNavbar';
 import { AnimatedCounter, ScrollReveal } from '../../components/ScrollReveal';
-import {
-  HeroWorkspacePreview,
-  LandingProductShowcase,
-} from '../../components/LandingProductShowcase';
+import { LandingProductShowcase } from '../../components/LandingProductShowcase';
 import {
   InstallAccessModal,
   type BeforeInstallPromptEvent,
@@ -120,8 +115,6 @@ const FEATURE_CARDS = [
 ] as const;
 
 export function LandingPage({ onEnterApp }: LandingPageProps) {
-  const [demoPlaying, setDemoPlaying] = useState(false);
-  const [selectedDemoSound, setSelectedDemoSound] = useState<'rain' | 'binaural' | 'brown'>('rain');
   const [modalTab, setModalTab] = useState<'faq' | 'help' | 'privacy' | 'terms' | null>(null);
   const [showContact, setShowContact] = useState(false);
   const [installModalTab, setInstallModalTab] = useState<'pwa' | 'extension' | null>(null);
@@ -172,19 +165,6 @@ export function LandingPage({ onEnterApp }: LandingPageProps) {
       if (outcome === 'accepted') return;
     }
     setInstallModalTab('pwa');
-  };
-
-  const handleToggleDemoSound = (sound: 'rain' | 'binaural' | 'brown') => {
-    setSelectedDemoSound(sound);
-    if (demoPlaying) {
-      audioEngine.stopAll();
-      setDemoPlaying(false);
-    } else {
-      if (sound === 'rain') audioEngine.applyPreset(MIX_PRESETS[0]);
-      else if (sound === 'binaural') audioEngine.applyPreset(MIX_PRESETS[1]);
-      else audioEngine.applyPreset(MIX_PRESETS[3]);
-      setDemoPlaying(true);
-    }
   };
 
   return (
@@ -255,64 +235,6 @@ export function LandingPage({ onEnterApp }: LandingPageProps) {
             </a>
           </div>
         </div>
-
-        {/* Live Workspace Timer Preview */}
-        <div className="animate-hero-5">
-          <HeroWorkspacePreview onEnterApp={onEnterApp} />
-        </div>
-
-        {/* Live Audio Interactive Demo Box */}
-        <ScrollReveal delayMs={100}>
-          <div
-            id="focus-experience"
-            className="relative mx-auto max-w-3xl mt-8 scroll-mt-24 rounded-3xl border border-[var(--border)] bg-[var(--surface)]/95 p-6 shadow-[var(--shadow-panel)] space-y-4 text-left"
-          >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
-              <div>
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--primary)]">
-                  Live Procedural Sound Synthesis
-                </span>
-                <h3 className="font-serif text-lg text-[var(--foreground)] mt-0.5">
-                  Test ambient background audio right now
-                </h3>
-              </div>
-              <Button
-                variant={demoPlaying ? 'amber' : 'primary'}
-                onClick={() => handleToggleDemoSound(selectedDemoSound)}
-                className="text-xs shrink-0 py-2 px-4 shadow-sm"
-              >
-                <Volume2 size={14} className={demoPlaying ? 'animate-pulse' : ''} />
-                {demoPlaying ? 'Mute Sound' : 'Play Audio Demo'}
-              </Button>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span className="text-xs text-[var(--foreground-secondary)] mr-2">Preset soundscapes:</span>
-              <Chip
-                active={selectedDemoSound === 'rain'}
-                onClick={() => handleToggleDemoSound('rain')}
-              >
-                Rain &amp; Soft Thunder
-              </Chip>
-              <Chip
-                active={selectedDemoSound === 'binaural'}
-                onClick={() => handleToggleDemoSound('binaural')}
-              >
-                40Hz Gamma Binaural
-              </Chip>
-              <Chip
-                active={selectedDemoSound === 'brown'}
-                onClick={() => handleToggleDemoSound('brown')}
-              >
-                Brown Noise Masking
-              </Chip>
-            </div>
-
-            <p className="text-[11px] text-[var(--foreground-secondary)] leading-relaxed pt-1">
-              Synthesized dynamically in real-time via the Web Audio API. Zero streaming data, zero network requests, completely offline.
-            </p>
-          </div>
-        </ScrollReveal>
       </section>
 
       {/* 1b. Verifiable Architecture Metrics Strip */}
