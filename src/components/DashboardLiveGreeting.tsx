@@ -51,18 +51,18 @@ export function DashboardLiveGreeting({
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-brand-emerald">
+      <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[var(--primary)]">
         <Sparkles size={13} aria-hidden="true" />
         <span>{dateText || '\u00A0'}</span>
         {now && (
           <>
-            <span aria-hidden="true" className="text-brand-emerald/60">
+            <span aria-hidden="true" className="text-[var(--primary)]/60">
               &middot;
             </span>
             <time
               dateTime={now.toISOString()}
               aria-label={`Current local time ${timeText}`}
-              className="font-mono tabular-nums text-brand-emerald"
+              className="font-mono tabular-nums text-[var(--primary)]"
             >
               {timeText}
             </time>

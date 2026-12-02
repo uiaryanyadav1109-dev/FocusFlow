@@ -8,7 +8,10 @@ import {
   recordStorageFailure,
   safeJsonParse,
 } from '../src/services/storage';
-import { DEFAULT_SETTINGS } from '../src/services/repository';
+import { DEFAULT_SETTINGS, LocalRepository } from '../src/services/repository';
+import { setKV } from '../src/services/storage';
+import { persistenceManager } from '../src/services/persistenceManager';
+import { mergeWorkspaceSnapshots, type WorkspaceSnapshot } from '../src/services/cloudSync';
 import {
   computeReadinessProgress,
   DEFAULT_READINESS_ITEMS,
@@ -244,12 +247,133 @@ function testDashboardLayoutSystem() {
   assert.deepEqual(fallback, applyLayoutPreset('default'));
 }
 
+async function testAutoSaveSyncAndRecovery() {
+  const mem = new MemoryKV();
+  setKV(mem);
+  const testRepo = new LocalRepository();
+
+  // 1. Task persistence & completion restoration
+  await testRepo.saveTasks([
+    {
+      id: 'task-1',
+      title: 'Write tests',
+      completed: false,
+      priority: 'high',
+      createdAt: 1000,
+      updatedAt: 1000,
+    },
+  ]);
+  const loadedTasks = await testRepo.getTasks();
+  assert.equal(loadedTasks.length, 1);
+  assert.equal(loadedTasks[0].completed, false);
+
+  await testRepo.saveTasks([{ ...loadedTasks[0], completed: true, updatedAt: 2000 }]);
+  const completedTasks = await testRepo.getTasks();
+  assert.equal(completedTasks[0].completed, true);
+
+  // 2. Duplicate session & XP prevention
+  const rec: SessionRecord = {
+    id: 'sess-dup-1',
+    goal: 'Deep Focus',
+    tag: 'Deep Work',
+    sensitivity: 'moderate',
+    mode: 'countdown',
+    startedAt: 1000,
+    endedAt: 2000,
+    plannedMs: 1500_000,
+    focusedMs: 1500_000,
+    completed: true,
+    nudgesShown: 0,
+    nudgesHeeded: 0,
+    savedMs: 0,
+  };
+  await testRepo.addRecord(rec);
+  await testRepo.addRecord(rec);
+  const history = await testRepo.getHistory();
+  assert.equal(history.filter((h) => h.id === 'sess-dup-1').length, 1);
+
+  await testRepo.recordXPTransaction({
+    id: 'xp-sess-dup-1',
+    amount: 25,
+    source: 'session_complete',
+    createdAt: 2000,
+  });
+  await testRepo.recordXPTransaction({
+    id: 'xp-sess-dup-1',
+    amount: 25,
+    source: 'session_complete',
+    createdAt: 2000,
+  });
+  assert.equal((await testRepo.getXPTransactions()).length, 1);
+
+  // 3. Preference-only reset preserves history & tasks
+  await testRepo.saveSettings({ ...DEFAULT_SETTINGS, theme: 'light' });
+  await testRepo.resetSettings();
+  assert.equal((await testRepo.getSettings()).theme, DEFAULT_SETTINGS.theme);
+  assert.equal((await testRepo.getHistory()).length, 1);
+  assert.equal((await testRepo.getTasks()).length, 1);
+
+  // 4. Save status error propagation (never falsely claims saved)
+  let threw = false;
+  try {
+    await persistenceManager.trackLocalSave('test-fail', async () => {
+      throw new Error('Disk full');
+    });
+  } catch {
+    threw = true;
+  }
+  assert.equal(threw, true);
+  assert.equal(persistenceManager.getSnapshot().state, 'error');
+
+  // 5. Sync handler & conflict resolution
+  let syncCalls = 0;
+  persistenceManager.registerSyncHandlers({
+    isAuthenticated: () => true,
+    executeSync: async () => {
+      syncCalls += 1;
+      return { status: 'synced', syncedAt: 9999, message: 'ok' };
+    },
+  });
+  const syncRes = await persistenceManager.triggerSyncNow();
+  assert.equal(syncRes.status, 'synced');
+  assert.equal(syncCalls, 1);
+  assert.equal(persistenceManager.getSnapshot().pendingSync, false);
+
+  // 6. Snapshot merge preserves newer local tasks & guards against null remote
+  const localSnap: WorkspaceSnapshot = {
+    schemaVersion: 2,
+    updatedAt: 5000,
+    settings: DEFAULT_SETTINGS,
+    history: [rec],
+    tasks: [{ id: 't-new', title: 'Local newer', completed: true, priority: 'medium', createdAt: 1000, updatedAt: 9000 }],
+    habits: [],
+    habitCheckIns: [],
+    journalEntries: [],
+    projects: [],
+    timeBlocks: [],
+    recurringSchedules: [],
+    weeklyReviews: [],
+    customRituals: [],
+    customTemplates: [],
+    inboxItems: [],
+    recoveryEvents: [],
+  };
+  assert.deepEqual(mergeWorkspaceSnapshots(localSnap, null), localSnap);
+  const merged = mergeWorkspaceSnapshots(localSnap, {
+    updatedAt: 2000,
+    tasks: [{ id: 't-new', title: 'Remote older', completed: false, priority: 'low', createdAt: 1000, updatedAt: 1500 }],
+  });
+  assert.equal(merged.tasks[0].title, 'Local newer');
+  assert.equal(merged.tasks[0].completed, true);
+}
+
 async function run() {
   testStorageHealthAndRecovery();
   await testConsolidatedSettingsAndMemoryKV();
   testLaunchReadinessHelpers();
   testAnalyticsGamificationAndNotifications();
   testDashboardLayoutSystem();
+  await testAutoSaveSyncAndRecovery();
   console.log('reliability.test.ts: all checks passed');
 }
 

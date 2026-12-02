@@ -107,7 +107,7 @@ export function DashboardHeroTimer({
     : 'focusing';
 
   const ringColor =
-    stateTone === 'break' || stateTone === 'paused' ? '#F59E0B' : '#10B981';
+    stateTone === 'break' || stateTone === 'paused' ? '#F59E0B' : '#6366F1';
 
   const progress = session
     ? onBreak
@@ -119,23 +119,23 @@ export function DashboardHeroTimer({
     <section
       aria-label="Hero Focus Timer"
       className={cx(
-        'relative overflow-hidden rounded-3xl glass-panel p-6 sm:p-8 transition-all duration-500',
-        stateTone === 'focusing' && 'border-brand-emerald/35 shadow-glow',
+        'relative overflow-hidden rounded-3xl glass-panel bg-[image:var(--grad-surface)] p-6 sm:p-8 transition-all duration-500',
+        stateTone === 'focusing' && 'border-indigo-500/40 shadow-glow-indigo',
         stateTone === 'break' && 'border-amber-500/35',
         stateTone === 'paused' && 'border-amber-500/25',
-        stateTone === 'completed' && 'border-brand-emerald/50 shadow-glow',
+        stateTone === 'completed' && 'border-cyan-500/45 shadow-glow-indigo',
       )}
     >
       {/* Subtle state-reactive ambient background */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         {stateTone === 'focusing' && (
-          <div className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-brand-emerald/15 blur-[90px] animate-pulse-slow" />
+          <div className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-indigo-500/18 blur-[90px] animate-pulse-slow" />
         )}
         {(stateTone === 'break' || stateTone === 'paused') && (
-          <div className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-amber-500/12 blur-[90px]" />
+          <div className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-amber-500/14 blur-[90px]" />
         )}
         {stateTone === 'idle' && (
-          <div className="absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-brand-emerald/10 blur-[90px]" />
+          <div className="absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-violet-500/14 blur-[90px]" />
         )}
       </div>
 

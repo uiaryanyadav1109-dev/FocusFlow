@@ -1,4 +1,5 @@
 import { getKV } from './storage';
+import { persistenceManager } from './persistenceManager';
 import { DEFAULT_RULES } from '../utils/domains';
 import { makeMockHistory } from '../utils/mock';
 import {
@@ -164,14 +165,23 @@ export interface FocusRepository {
 }
 
 export class LocalRepository implements FocusRepository {
+  private async write<T>(key: string, value: T, critical = false): Promise<void> {
+    await persistenceManager.trackLocalSave(key, () => getKV().set(key, value), { critical });
+  }
+
   async getSession(): Promise<Session | null> {
     const s = await getKV().get<Session>('session');
     return s ?? null;
   }
 
   async setSession(s: Session | null): Promise<void> {
-    if (s) await getKV().set('session', s);
-    else await getKV().remove('session');
+    if (s) {
+      await this.write('session', s, true);
+    } else {
+      await persistenceManager.trackLocalSave('session', () => getKV().remove('session'), {
+        critical: true,
+      });
+    }
   }
 
   async getHistory(): Promise<SessionRecord[]> {
@@ -180,10 +190,11 @@ export class LocalRepository implements FocusRepository {
 
   async addRecord(r: SessionRecord): Promise<void> {
     const h = await this.getHistory();
-    // Validate record before saving
+    // Validate and deduplicate record before saving
     if (!r.id || !r.goal) return;
+    if (h.some((existing) => existing.id === r.id)) return;
     h.push(r);
-    await getKV().set('history', h.slice(-1000));
+    await this.write('history', h.slice(-1000), true);
   }
 
   async importHistory(records: SessionRecord[]): Promise<void> {
@@ -191,7 +202,7 @@ export class LocalRepository implements FocusRepository {
     const existingIds = new Set(current.map((r) => r.id));
     const validNew = records.filter((r) => r && r.id && !existingIds.has(r.id));
     const combined = [...current, ...validNew].slice(-1000);
-    await getKV().set('history', combined);
+    await this.write('history', combined, true);
   }
 
   async getSettings(): Promise<Settings> {
@@ -232,15 +243,15 @@ export class LocalRepository implements FocusRepository {
   }
 
   async saveSettings(s: Settings): Promise<void> {
-    await getKV().set('settings', { ...s, schemaVersion: CURRENT_SCHEMA_VERSION });
+    await this.write('settings', { ...s, schemaVersion: CURRENT_SCHEMA_VERSION }, true);
   }
 
   async resetSettings(): Promise<void> {
-    await getKV().set('settings', { ...DEFAULT_SETTINGS });
+    await this.write('settings', { ...DEFAULT_SETTINGS }, true);
   }
 
   async clearHistory(): Promise<void> {
-    await getKV().set('history', []);
+    await this.write('history', [], true);
   }
 
   async clearAllData(): Promise<void> {
@@ -269,6 +280,16 @@ export class LocalRepository implements FocusRepository {
     await getKV().set('shortcut_overrides', {});
     await getKV().set('projects', []);
     await getKV().set('settings', { ...DEFAULT_SETTINGS });
+    if (typeof localStorage !== 'undefined') {
+      try {
+        localStorage.removeItem('focusflow_dashboard_widgets');
+      } catch {
+        /* noop */
+      }
+    }
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('focusflow:layout-updated'));
+    }
   }
 
   async getTasks(): Promise<TaskItem[]> {
@@ -276,7 +297,7 @@ export class LocalRepository implements FocusRepository {
   }
 
   async saveTasks(tasks: TaskItem[]): Promise<void> {
-    await getKV().set('tasks', tasks);
+    await this.write('tasks', tasks, false);
   }
 
   async getXPTransactions(): Promise<XPTransaction[]> {
@@ -288,7 +309,7 @@ export class LocalRepository implements FocusRepository {
     // Prevent duplicate transaction IDs
     if (list.some((existing) => existing.id === tx.id)) return;
     list.push(tx);
-    await getKV().set('xp_ledger', list.slice(-2000));
+    await this.write('xp_ledger', list.slice(-2000), true);
   }
 
   async getUnlockedAchievements(): Promise<UnlockedAchievement[]> {
@@ -299,7 +320,7 @@ export class LocalRepository implements FocusRepository {
     const list = await this.getUnlockedAchievements();
     if (list.some((u) => u.id === achievementId)) return;
     list.push({ id: achievementId, unlockedAt: Date.now() });
-    await getKV().set('unlocked_achievements', list);
+    await this.write('unlocked_achievements', list, true);
   }
 
   async getFavoriteQuoteIds(): Promise<string[]> {
@@ -442,7 +463,7 @@ export class LocalRepository implements FocusRepository {
   }
 
   async saveHabits(habits: HabitItem[]): Promise<void> {
-    await getKV().set('habits', habits);
+    await this.write('habits', habits, false);
   }
 
   async getHabitCheckIns(): Promise<HabitCheckIn[]> {
@@ -450,7 +471,7 @@ export class LocalRepository implements FocusRepository {
   }
 
   async saveHabitCheckIns(checkIns: HabitCheckIn[]): Promise<void> {
-    await getKV().set('habit_checkins', checkIns);
+    await this.write('habit_checkins', checkIns, false);
   }
 
   async getJournalEntries(): Promise<JournalEntry[]> {
@@ -458,7 +479,7 @@ export class LocalRepository implements FocusRepository {
   }
 
   async saveJournalEntries(entries: JournalEntry[]): Promise<void> {
-    await getKV().set('journal_entries', entries);
+    await this.write('journal_entries', entries, false);
   }
 
   async getAppNotifications(): Promise<AppNotification[]> {
@@ -466,7 +487,7 @@ export class LocalRepository implements FocusRepository {
   }
 
   async saveAppNotifications(notifications: AppNotification[]): Promise<void> {
-    await getKV().set('app_notifications', notifications.slice(0, 200));
+    await this.write('app_notifications', notifications.slice(0, 200), false);
   }
 
   async getShortcutOverrides(): Promise<Record<string, string>> {
@@ -474,7 +495,7 @@ export class LocalRepository implements FocusRepository {
   }
 
   async saveShortcutOverrides(overrides: Record<string, string>): Promise<void> {
-    await getKV().set('shortcut_overrides', overrides);
+    await this.write('shortcut_overrides', overrides, false);
   }
 
   async getProjects(): Promise<ProjectItem[]> {
@@ -482,7 +503,7 @@ export class LocalRepository implements FocusRepository {
   }
 
   async saveProjects(projects: ProjectItem[]): Promise<void> {
-    await getKV().set('projects', projects);
+    await this.write('projects', projects, false);
   }
 
   async createBackup(): Promise<BackupPayload> {

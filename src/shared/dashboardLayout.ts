@@ -1,4 +1,5 @@
 import { safeJsonParse, safeStorageSetItem } from '../services/storage';
+import { persistenceManager } from '../services/persistenceManager';
 
 export const LAYOUT_SCHEMA_VERSION = 1;
 export const DASHBOARD_WIDGETS_KEY = 'focusflow_dashboard_widgets';
@@ -260,7 +261,17 @@ export function loadDashboardLayout(): DashboardLayoutConfig {
   return normalizeLayoutConfig(parsed);
 }
 
-export function saveDashboardLayout(config: DashboardLayoutConfig): boolean {
+export function saveDashboardLayout(
+  config: DashboardLayoutConfig,
+  options: { silent?: boolean } = {},
+): boolean {
   const normalized = normalizeLayoutConfig({ ...config, version: LAYOUT_SCHEMA_VERSION });
-  return safeStorageSetItem(DASHBOARD_WIDGETS_KEY, JSON.stringify(normalized));
+  const ok = safeStorageSetItem(DASHBOARD_WIDGETS_KEY, JSON.stringify(normalized));
+  if (ok && !options.silent) {
+    persistenceManager.notifySyncPreferenceSaved({ critical: false });
+  }
+  if (ok && typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('focusflow:layout-updated', { detail: normalized }));
+  }
+  return ok;
 }

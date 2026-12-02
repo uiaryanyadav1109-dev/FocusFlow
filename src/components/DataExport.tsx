@@ -1,13 +1,23 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Download,
   FileSpreadsheet,
+  History,
   Lock,
+  RefreshCw,
   RotateCcw,
+  ShieldCheck,
   Upload,
 } from 'lucide-react';
 import { repo } from '../shared/repository';
+import { persistenceManager, type SaveStatusSnapshot } from '../services/persistenceManager';
+import {
+  loadLocalAutoSnapshot,
+  restoreFromAutoSnapshot,
+  saveLocalAutoSnapshot,
+} from '../services/cloudSync';
+import { applyLayoutPreset, saveDashboardLayout } from '../shared/dashboardLayout';
 import type { SessionRecord, Settings } from '../shared/types';
 import {
   exportHabitsCSV,
@@ -48,6 +58,13 @@ export function DataExport({ history, settings }: { history: SessionRecord[]; se
       return null;
     }
   });
+  const [saveSnap, setSaveSnap] = useState<SaveStatusSnapshot>(() => persistenceManager.getSnapshot());
+  const [autoSnapAt, setAutoSnapAt] = useState<number | null>(() => loadLocalAutoSnapshot()?.savedAt ?? null);
+  const [confirmAction, setConfirmAction] = useState<'restore-auto' | 'reset-prefs' | null>(null);
+
+  useEffect(() => {
+    return persistenceManager.subscribe(setSaveSnap);
+  }, []);
 
   const downloadBlob = (content: string, filename: string, mime: string) => {
     const blob = new Blob([content], { type: mime });
@@ -375,6 +392,114 @@ export function DataExport({ history, settings }: { history: SessionRecord[]; se
           {msg}
         </div>
       )}
+
+      {/* Sync Status, Auto-Snapshot Recovery & Safe Preference Reset */}
+      <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/60 p-4 space-y-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 font-semibold text-[var(--foreground)]">
+            <ShieldCheck size={15} className="text-[var(--primary)]" />
+            <span>Automatic Sync &amp; Recovery</span>
+          </div>
+          <div className="text-[11px] text-[var(--foreground-secondary)]">
+            {saveSnap.lastSyncedAt
+              ? `Last synced: ${new Date(saveSnap.lastSyncedAt).toLocaleString()}`
+              : saveSnap.lastSavedAt
+                ? `Saved locally: ${new Date(saveSnap.lastSavedAt).toLocaleTimeString()}`
+                : 'Local auto-save active'}
+            {saveSnap.pendingSync && ' · Pending sync'}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="subtle"
+            onClick={() => void persistenceManager.triggerSyncNow()}
+            className="text-xs px-3 py-1.5"
+          >
+            <RefreshCw size={13} className={saveSnap.state === 'syncing' ? 'animate-spin' : ''} />
+            {saveSnap.state === 'error' ? 'Retry Sync Now' : 'Sync Now'}
+          </Button>
+          <Button
+            variant="subtle"
+            onClick={async () => {
+              const ok = await saveLocalAutoSnapshot();
+              if (ok) {
+                setAutoSnapAt(Date.now());
+                setMsg('Local recovery snapshot saved.');
+              }
+            }}
+            className="text-xs px-3 py-1.5"
+          >
+            <History size={13} /> Save Snapshot Now
+          </Button>
+          {autoSnapAt && (
+            <Button
+              variant="subtle"
+              onClick={() => setConfirmAction('restore-auto')}
+              className="text-xs px-3 py-1.5"
+            >
+              Restore Auto-Backup ({new Date(autoSnapAt).toLocaleTimeString()})
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            onClick={() => setConfirmAction('reset-prefs')}
+            className="text-xs px-3 py-1.5 text-amber-400 hover:bg-amber-500/10"
+          >
+            <RotateCcw size={13} /> Reset Preferences Only
+          </Button>
+        </div>
+
+        {confirmAction === 'restore-auto' && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2">
+            <span>
+              Restore from the auto-snapshot saved at{' '}
+              <strong>{autoSnapAt ? new Date(autoSnapAt).toLocaleString() : 'earlier'}</strong>?
+            </span>
+            <div className="flex gap-2">
+              <Button variant="ghost" onClick={() => setConfirmAction(null)} className="text-xs py-1 px-2.5">
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                onClick={async () => {
+                  const res = await restoreFromAutoSnapshot();
+                  setConfirmAction(null);
+                  setMsg(res.ok ? 'Auto-backup restored cleanly.' : res.error || 'Failed to restore.');
+                }}
+                className="text-xs py-1 px-3"
+              >
+                Confirm Restore
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {confirmAction === 'reset-prefs' && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2">
+            <span>
+              Reset theme, timer defaults, and dashboard layout without deleting focus history or tasks?
+            </span>
+            <div className="flex gap-2">
+              <Button variant="ghost" onClick={() => setConfirmAction(null)} className="text-xs py-1 px-2.5">
+                Cancel
+              </Button>
+              <Button
+                variant="amber"
+                onClick={async () => {
+                  await repo.resetSettings();
+                  saveDashboardLayout(applyLayoutPreset('default'));
+                  setConfirmAction(null);
+                  setMsg('Preferences and dashboard layout reset to defaults. History and tasks preserved.');
+                }}
+                className="text-xs py-1 px-3"
+              >
+                Confirm Reset
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
     </Card>
 
     <TaskImportWizard />

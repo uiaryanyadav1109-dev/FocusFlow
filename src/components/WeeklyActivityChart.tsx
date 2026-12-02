@@ -30,22 +30,22 @@ export function WeeklyActivityChart({
     <Card className="p-6 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-emerald">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">
             <BarChart3 size={14} /> Weekly Activity
           </div>
-          <h3 className="font-serif text-xl text-ink-100 mt-0.5">Last 7 Days Focus</h3>
+          <h3 className="font-serif text-xl text-[var(--foreground)] mt-0.5">Last 7 Days Focus</h3>
         </div>
-        <div className="flex items-center gap-4 text-xs text-ink-400">
+        <div className="flex items-center gap-4 text-xs text-[var(--foreground-secondary)]">
           <span>
-            <strong className="font-mono text-ink-100">{dur(totalWeekMs)}</strong> total
+            <strong className="font-mono text-[var(--foreground)]">{dur(totalWeekMs)}</strong> total
           </span>
           <span>
-            <strong className="font-mono text-ink-100">{totalWeekSessions}</strong> sessions
+            <strong className="font-mono text-[var(--foreground)]">{totalWeekSessions}</strong> sessions
           </span>
           <button
             type="button"
             onClick={onOpenAnalytics}
-            className="text-brand-emerald font-medium hover:underline"
+            className="text-[var(--primary)] font-medium hover:underline"
           >
             Full Insights &rarr;
           </button>
@@ -64,10 +64,10 @@ export function WeeklyActivityChart({
         <div className="relative pt-6 pb-2">
           {/* Daily Goal Reference Line */}
           <div
-            className="pointer-events-none absolute left-0 right-0 border-t border-dashed border-brand-emerald/35 z-0 flex justify-end"
+            className="pointer-events-none absolute left-0 right-0 border-t border-dashed border-[var(--primary)]/40 z-0 flex justify-end"
             style={{ bottom: `calc(${goalLinePct * 0.72}% + 28px)` }}
           >
-            <span className="-mt-4 rounded bg-elevated px-1.5 py-0.5 text-[10px] font-mono text-brand-emerald border border-[var(--ff-border)]">
+            <span className="-mt-4 rounded-md bg-[var(--surface-elevated)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--primary)] border border-[var(--border)] shadow-sm">
               Goal {dailyGoalMinutes}m
             </span>
           </div>
@@ -103,8 +103,8 @@ export function WeeklyActivityChart({
                         mins === 0
                           ? 'bg-[var(--background-secondary)]'
                           : metGoal
-                          ? 'bg-gradient-to-t from-emerald-600 to-emerald-400'
-                          : 'bg-gradient-to-t from-emerald-600/60 to-teal-400/80 group-hover:from-emerald-600 group-hover:to-emerald-400',
+                          ? 'bg-gradient-to-t from-indigo-500 via-violet-500 to-cyan-400 shadow-[0_0_16px_-4px_rgba(99,102,241,0.5)]'
+                          : 'bg-gradient-to-t from-indigo-500/65 to-violet-400/80 group-hover:from-indigo-500 group-hover:to-cyan-400',
                       )}
                       style={{ height: `${heightPct}%` }}
                       role="img"

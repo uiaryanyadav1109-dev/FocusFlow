@@ -33,11 +33,11 @@ export function Button({
 }: ButtonProps) {
   const styles: Record<Variant, string> = {
     primary:
-      'bg-[var(--primary)] text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] font-semibold shadow-sm active:scale-[0.98]',
+      'bg-gradient-to-r from-indigo-500 to-violet-500 text-white font-semibold hover:brightness-110 shadow-[0_6px_20px_-6px_rgba(99,102,241,0.55)] active:scale-[0.98]',
     gradient:
-      'bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-semibold hover:brightness-105 shadow-sm active:scale-[0.98]',
+      'bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-500 text-white font-semibold hover:brightness-110 shadow-[0_8px_24px_-6px_rgba(99,102,241,0.55)] active:scale-[0.98]',
     subtle:
-      'bg-[var(--background-secondary)] text-[var(--foreground)] hover:bg-[var(--hover-surface)] border border-[var(--border)] hover:border-[var(--border-hover)] active:scale-[0.98]',
+      'bg-[var(--surface)]/80 backdrop-blur-md text-[var(--foreground)] hover:bg-[var(--hover-surface)] border border-[var(--border)] hover:border-[var(--border-hover)] shadow-sm active:scale-[0.98]',
     ghost:
       'text-[var(--foreground-secondary)] hover:text-[var(--foreground)] hover:bg-[var(--hover-surface)] active:scale-[0.98]',
     amber:
@@ -90,8 +90,8 @@ export function Chip({
       className={cx(
         'rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]/60',
         active
-          ? 'bg-brand-emerald/15 text-brand-emerald border border-brand-emerald/40 shadow-sm'
-          : 'bg-elevated text-ink-400 hover:text-ink-100 border border-[var(--ff-border)] hover:border-[var(--ff-border-hover)]',
+          ? 'bg-[var(--accent-soft)] text-[var(--primary)] border border-[var(--border-hover)] shadow-sm'
+          : 'bg-[var(--surface)]/70 text-[var(--foreground-secondary)] hover:text-[var(--foreground)] border border-[var(--border)] hover:border-[var(--border-hover)]',
         className,
       )}
     >
@@ -363,7 +363,7 @@ export function Modal({
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         className={cx(
-          'w-full max-h-[88vh] flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl animate-modal-enter focus:outline-none',
+          'w-full max-h-[88vh] flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface-elevated)]/95 backdrop-blur-xl shadow-[var(--shadow-panel)] animate-modal-enter focus:outline-none',
           maxWidthClass,
         )}
       >

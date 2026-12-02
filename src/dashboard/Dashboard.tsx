@@ -51,6 +51,8 @@ import { DashboardLiveGreeting } from '../components/DashboardLiveGreeting';
 import { DashboardMotivationCard } from '../components/DashboardMotivationCard';
 import { HabitDashboardWidget } from '../components/HabitDashboardWidget';
 import { DashboardCustomizePanel } from '../components/DashboardCustomizePanel';
+import { SaveStatusIndicator } from '../components/SaveStatusIndicator';
+import { initAutoSyncAndIsolation } from '../services/cloudSync';
 import { QuickCaptureModal } from '../components/QuickCaptureModal';
 import { ShortcutsModal } from '../components/ShortcutsModal';
 import { NotificationCenter } from '../components/NotificationCenter';
@@ -228,6 +230,18 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
 
   useEffect(() => {
     return subscribeStorageHealth(setStorageHealth);
+  }, []);
+
+  useEffect(() => {
+    const cleanupAutoSync = initAutoSyncAndIsolation();
+    const onLayoutUpdated = () => {
+      setSavedLayout(loadDashboardLayout());
+    };
+    window.addEventListener('focusflow:layout-updated', onLayoutUpdated);
+    return () => {
+      window.removeEventListener('focusflow:layout-updated', onLayoutUpdated);
+      cleanupAutoSync();
+    };
   }, []);
 
   useEffect(() => {
@@ -631,7 +645,7 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
         title={collapsed ? item.label : undefined}
         className={cx(
           'group relative flex w-full items-center rounded-xl text-sm font-medium transition-all duration-150 ease-out active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]/60',
-          collapsed ? 'justify-center p-2.5' : 'justify-between px-3 py-2',
+          collapsed ? 'justify-center p-2.5' : 'justify-between px-3 py-1.5',
           isActive
             ? 'bg-[var(--accent-soft)] text-[var(--primary)] font-semibold border border-[var(--border-hover)] shadow-sm'
             : 'text-[var(--foreground-secondary)] hover:text-[var(--foreground)] hover:bg-[var(--hover-surface)] border border-transparent',
@@ -662,16 +676,18 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
 
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-canvas font-sans text-ink-100 pb-20 lg:pb-0">
-      {/* Subtle Ambient Corner Wash */}
+      {/* Subtle Multicolor Ambient Wash */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-        <div className="absolute -top-48 -left-48 h-[520px] w-[520px] rounded-full bg-brand-emerald/8 blur-[150px]" />
-        <div className="absolute bottom-0 right-0 h-[420px] w-[420px] rounded-full bg-brand-teal/6 blur-[160px]" />
+        <div className="absolute -top-48 -left-40 h-[560px] w-[560px] rounded-full bg-indigo-500/12 blur-[150px]" />
+        <div className="absolute top-1/4 -right-32 h-[480px] w-[480px] rounded-full bg-violet-500/10 blur-[160px]" />
+        <div className="absolute bottom-0 right-1/4 h-[420px] w-[420px] rounded-full bg-cyan-500/10 blur-[160px]" />
       </div>
 
       {/* Mobile Top Bar */}
       <div className="sticky top-0 z-40 flex items-center justify-between border-b border-[var(--ff-border)] bg-surface/90 px-4 py-3 backdrop-blur-xl lg:hidden">
         <BrandLogo size="sm" />
         <div className="flex items-center gap-2">
+          <SaveStatusIndicator compact />
           <button
             type="button"
             onClick={toggleTheme}
@@ -742,11 +758,12 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
         {/* Desktop Collapsible Sidebar */}
         <aside
           className={cx(
-            'hidden lg:flex shrink-0 flex-col justify-between rounded-3xl sidebar-panel p-4 min-h-[calc(100vh-2.5rem)]',
+            'hidden lg:flex shrink-0 flex-col rounded-3xl sidebar-panel p-4 min-h-[calc(100vh-2.5rem)]',
             sidebarCollapsed ? 'w-[76px]' : 'w-64',
           )}
         >
-          <div className="space-y-5">
+          <div className="sticky top-5 flex flex-col gap-4">
+            <div className="space-y-3.5">
             {/* Brand + Collapse Toggle */}
             <div className={cx('flex items-center', sidebarCollapsed ? 'justify-center' : 'justify-between px-1')}>
               <BrandLogo size="md" showText={!sidebarCollapsed} />
@@ -791,7 +808,7 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
             </Button>
 
             {/* Primary Navigation */}
-            <nav className="space-y-1" aria-label="Primary Navigation">
+            <nav className="space-y-0.5" aria-label="Primary Navigation">
               {!sidebarCollapsed && (
                 <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-ink-500">
                   Workspace
@@ -803,7 +820,7 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
             <div className="border-t border-[var(--ff-border)]" />
 
             {/* Secondary Navigation */}
-            <nav className="space-y-1" aria-label="Secondary Navigation">
+            <nav className="space-y-0.5" aria-label="Secondary Navigation">
               {!sidebarCollapsed && (
                 <div className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-ink-500">
                   Environment &amp; Tools
@@ -814,7 +831,7 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
           </div>
 
           {/* Sidebar Bottom: User Profile + Theme + About */}
-          <div className="pt-4 mt-3 border-t border-[var(--ff-border)] space-y-2.5">
+          <div className="pt-3 border-t border-[var(--ff-border)] space-y-2.5">
             {!sidebarCollapsed && (
               <div className="rounded-2xl border border-[var(--ff-border)] bg-elevated/60 p-3 space-y-2">
                 <div className="flex items-center justify-between gap-2">
@@ -828,9 +845,9 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                   </div>
                   <Badge tone="emerald">{level.totalXp} XP</Badge>
                 </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/30">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--background-secondary)]">
                   <div
-                    className="h-full rounded-full bg-brand-emerald transition-all duration-500"
+                    className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-400 transition-all duration-500"
                     style={{ width: `${level.progressPct}%` }}
                   />
                 </div>
@@ -866,32 +883,36 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
               )}
             </div>
           </div>
+          </div>
         </aside>
 
         {/* Main Content Column */}
         <main className="flex-1 min-w-0 space-y-6">
-          {/* Personalized Dashboard Header */}
-          <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-3xl glass-panel p-6">
-            <DashboardLiveGreeting
-              displayName={displayName}
-              summaryText={
-                session
-                  ? `Active focus block in progress: "${session.goal}".`
-                  : todaySummary.sessions > 0
-                  ? `You've logged ${dur(todaySummary.focusedMs)} across ${todaySummary.sessions} session${todaySummary.sessions === 1 ? '' : 's'} today.`
-                  : 'Clear the noise, choose one meaningful objective, and begin.'
-              }
-            />
+          {/* Desktop Upper Navigation Bar */}
+          <div className="sticky top-4 z-30 hidden lg:flex items-center justify-between gap-4 rounded-2xl glass-nav px-4 py-2.5 animate-navbar-enter motion-reduce:animate-none">
+            <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs">
+              <span className="font-semibold text-[var(--foreground)]">FocusFlow</span>
+              <span className="text-[var(--muted)]" aria-hidden="true">/</span>
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-soft)] px-2.5 py-1 font-medium text-[var(--primary)]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)]" aria-hidden="true" />
+                {activeRouteLabel}
+              </span>
+            </nav>
 
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div className="flex items-center gap-2">
+              <SaveStatusIndicator />
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
                 aria-label="Global Search (Ctrl+K)"
                 title="Global Search (Ctrl+K)"
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--foreground-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--foreground)]"
+                className="inline-flex h-8 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)]/80 px-3 text-xs text-[var(--foreground-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--foreground)] transition-colors"
               >
-                <Search size={14} /> <span className="hidden sm:inline">Search</span>
+                <Search size={13} />
+                <span>Search</span>
+                <kbd className="rounded bg-[var(--background-secondary)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--muted)]">
+                  Ctrl+K
+                </kbd>
               </button>
               <NotificationCenter
                 notifications={notifications}
@@ -910,7 +931,75 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                 onClick={() => setShortcutsOpen(true)}
                 aria-label="Keyboard Shortcuts (?)"
                 title="Keyboard Shortcuts (?)"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--foreground)]"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)]/80 text-[var(--foreground-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--foreground)] transition-colors"
+              >
+                <Keyboard size={14} />
+              </button>
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label="Toggle color theme"
+                title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)]/80 text-[var(--foreground-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--foreground)] transition-colors"
+              >
+                {theme === 'dark' ? <Sun size={14} className="text-amber-400" /> : <Moon size={14} className="text-indigo-600" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleNavigate('settings')}
+                aria-label="Settings & Profile"
+                title="Settings & Profile"
+                className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)]/80 px-2.5 text-xs font-medium text-[var(--foreground)] hover:border-[var(--border-hover)] transition-colors"
+              >
+                <Sliders size={13} className="text-[var(--primary)]" />
+                <span className="max-w-[110px] truncate">{displayName || 'Workspace'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Personalized Dashboard Header */}
+          <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-3xl glass-panel bg-[image:var(--grad-surface)] p-6">
+            <DashboardLiveGreeting
+              displayName={displayName}
+              summaryText={
+                session
+                  ? `Active focus block in progress: "${session.goal}".`
+                  : todaySummary.sessions > 0
+                  ? `You've logged ${dur(todaySummary.focusedMs)} across ${todaySummary.sessions} session${todaySummary.sessions === 1 ? '' : 's'} today.`
+                  : 'Clear the noise, choose one meaningful objective, and begin.'
+              }
+            />
+
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                aria-label="Global Search (Ctrl+K)"
+                title="Global Search (Ctrl+K)"
+                className="inline-flex lg:hidden h-9 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--foreground-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--foreground)]"
+              >
+                <Search size={14} /> <span className="hidden sm:inline">Search</span>
+              </button>
+              <div className="lg:hidden">
+                <NotificationCenter
+                  notifications={notifications}
+                  preferences={settings.notificationPreferences}
+                  onUpdateNotifications={(next) => {
+                    setNotifications(next);
+                    void repo.saveAppNotifications(next);
+                  }}
+                  onUpdatePreferences={(nextPrefs) => {
+                    void repo.saveSettings({ ...settings, notificationPreferences: nextPrefs });
+                  }}
+                  onNavigate={(r) => handleNavigate(r as RouteId)}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setShortcutsOpen(true)}
+                aria-label="Keyboard Shortcuts (?)"
+                title="Keyboard Shortcuts (?)"
+                className="inline-flex lg:hidden h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--foreground)]"
               >
                 <Keyboard size={15} />
               </button>
@@ -2003,6 +2092,43 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
           )}
           </Suspense>
           </RouteErrorBoundary>
+
+          {/* Lower Bar / Workspace Footer */}
+          <footer className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/60 px-5 py-3.5 text-[11px] text-[var(--muted-foreground)]">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold text-[var(--foreground)]">FocusFlow</span>
+              <span className="rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--primary)]">
+                v1.0
+              </span>
+              <span>&middot; Local-First Workspace</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-4">
+              <button
+                type="button"
+                onClick={() => handleNavigate('help')}
+                className="hover:text-[var(--primary)] transition-colors"
+              >
+                Help &amp; Docs
+              </button>
+              <button
+                type="button"
+                onClick={() => handleNavigate('settings')}
+                className="hover:text-[var(--primary)] transition-colors"
+              >
+                Preferences
+              </button>
+              {onReturnToLanding && (
+                <button
+                  type="button"
+                  onClick={onReturnToLanding}
+                  className="hover:text-[var(--primary)] transition-colors"
+                >
+                  Website
+                </button>
+              )}
+              <span>&copy; {new Date().getFullYear()} FocusFlow</span>
+            </div>
+          </footer>
         </main>
       </div>
 
@@ -2088,7 +2214,9 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
               onClick={() => handleNavigate(item.id)}
               className={cx(
                 'flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-medium transition-colors',
-                active ? 'text-brand-emerald' : 'text-ink-400',
+                active
+                  ? 'text-[var(--primary)] bg-[var(--accent-soft)]'
+                  : 'text-[var(--foreground-secondary)]',
               )}
             >
               <Icon size={17} />

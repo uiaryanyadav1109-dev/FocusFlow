@@ -95,6 +95,7 @@ export class IndexedDBKV implements KV {
       this.emit([key]);
     } catch (err) {
       recordStorageFailure(key, err);
+      throw err;
     }
   }
 

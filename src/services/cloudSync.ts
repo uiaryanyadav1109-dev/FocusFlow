@@ -1,5 +1,12 @@
 import { repo } from './repository';
 import { authService, isSupabaseConfigured, type SupabaseSession } from './supabase';
+import { persistenceManager } from './persistenceManager';
+import {
+  loadDashboardLayout,
+  normalizeLayoutConfig,
+  saveDashboardLayout,
+  type DashboardLayoutConfig,
+} from '../shared/dashboardLayout';
 import type {
   FocusRitual,
   HabitCheckIn,
@@ -15,12 +22,15 @@ import type {
   TaskItem,
   TaskTemplate,
   TimeBlock,
+  UnlockedAchievement,
   WeeklyReview,
+  XPTransaction,
 } from '../types';
 import { CURRENT_SCHEMA_VERSION } from '../types';
 
 const LAST_SYNC_KEY = 'focusflow_last_sync_at';
 const PENDING_SYNC_KEY = 'focusflow_sync_pending';
+const AUTO_SNAPSHOT_KEY = 'focusflow_auto_snapshot_v1';
 
 export interface WorkspaceSnapshot {
   schemaVersion: number;
@@ -39,6 +49,10 @@ export interface WorkspaceSnapshot {
   customTemplates: TaskTemplate[];
   inboxItems: InboxItem[];
   recoveryEvents: RecoveryEvent[];
+  dashboardLayout?: DashboardLayoutConfig;
+  xpLedger?: XPTransaction[];
+  unlockedAchievements?: UnlockedAchievement[];
+  favoriteQuoteIds?: string[];
 }
 
 /**
@@ -73,12 +87,37 @@ export function mergeWorkspaceSnapshots(
   local: WorkspaceSnapshot,
   remote: Partial<WorkspaceSnapshot> | null,
 ): WorkspaceSnapshot {
-  if (!remote) return local;
-  const remoteIsNewer = (remote.updatedAt || 0) > (local.updatedAt || 0);
+  if (!remote || typeof remote !== 'object') return local;
+  const localDirtyAt = persistenceManager.getLocalDirtyAt() || 0;
+  const effectiveLocalTs = Math.max(local.updatedAt || 0, localDirtyAt);
+  const remoteIsNewer = (remote.updatedAt || 0) > effectiveLocalTs;
+
+  const mergedXp = mergeTimestampedRecords(
+    local.xpLedger ?? [],
+    Array.isArray(remote.xpLedger) ? remote.xpLedger : [],
+  );
+
+  const achievementMap = new Map<string, UnlockedAchievement>();
+  for (const a of [...(remote.unlockedAchievements ?? []), ...(local.unlockedAchievements ?? [])]) {
+    if (!a || !a.id) continue;
+    const prev = achievementMap.get(a.id);
+    if (!prev || a.unlockedAt < prev.unlockedAt) {
+      achievementMap.set(a.id, a);
+    }
+  }
+
+  const mergedQuotes = Array.from(
+    new Set([...(local.favoriteQuoteIds ?? []), ...(Array.isArray(remote.favoriteQuoteIds) ? remote.favoriteQuoteIds : [])]),
+  );
+
+  const mergedLayout =
+    remoteIsNewer && remote.dashboardLayout
+      ? normalizeLayoutConfig(remote.dashboardLayout)
+      : local.dashboardLayout;
 
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
-    updatedAt: Math.max(local.updatedAt || 0, remote.updatedAt || 0, Date.now()),
+    updatedAt: Math.max(effectiveLocalTs, remote.updatedAt || 0, Date.now()),
     settings: remoteIsNewer && remote.settings ? remote.settings : local.settings,
     history: mergeTimestampedRecords(
       local.history,
@@ -132,6 +171,10 @@ export function mergeWorkspaceSnapshots(
       local.recoveryEvents,
       Array.isArray(remote.recoveryEvents) ? remote.recoveryEvents : [],
     ),
+    dashboardLayout: mergedLayout,
+    xpLedger: mergedXp,
+    unlockedAchievements: Array.from(achievementMap.values()),
+    favoriteQuoteIds: mergedQuotes,
   };
 }
 
@@ -173,6 +216,9 @@ export async function gatherLocalSnapshot(): Promise<WorkspaceSnapshot> {
     customTemplates,
     inboxItems,
     recoveryEvents,
+    xpLedger,
+    unlockedAchievements,
+    favoriteQuoteIds,
   ] = await Promise.all([
     repo.getSettings(),
     repo.getHistory(),
@@ -188,12 +234,16 @@ export async function gatherLocalSnapshot(): Promise<WorkspaceSnapshot> {
     repo.getTaskTemplates(),
     repo.getInboxItems(),
     repo.getRecoveryEvents(),
+    repo.getXPTransactions(),
+    repo.getUnlockedAchievements(),
+    repo.getFavoriteQuoteIds(),
   ]);
 
   let updatedAt = Date.now();
   try {
     const last = Number(localStorage.getItem(LAST_SYNC_KEY) || '0');
-    if (last > 0) updatedAt = Math.max(last, Date.now());
+    const dirty = persistenceManager.getLocalDirtyAt() || 0;
+    updatedAt = Math.max(last, dirty, 0) || Date.now();
   } catch {
     /* noop */
   }
@@ -215,24 +265,35 @@ export async function gatherLocalSnapshot(): Promise<WorkspaceSnapshot> {
     customTemplates,
     inboxItems,
     recoveryEvents,
+    dashboardLayout: loadDashboardLayout(),
+    xpLedger,
+    unlockedAchievements,
+    favoriteQuoteIds,
   };
 }
 
 async function applyMergedSnapshotLocally(merged: WorkspaceSnapshot): Promise<void> {
-  await Promise.all([
-    repo.saveSettings(merged.settings),
-    repo.importHistory(merged.history),
-    repo.saveTasks(merged.tasks),
-    repo.saveHabits(merged.habits),
-    repo.saveHabitCheckIns(merged.habitCheckIns),
-    repo.saveJournalEntries(merged.journalEntries),
-    repo.saveProjects(merged.projects),
-    repo.saveTimeBlocks(merged.timeBlocks),
-    repo.saveRecurringSchedules(merged.recurringSchedules),
-    repo.saveFocusRituals(merged.customRituals),
-    repo.saveTaskTemplates(merged.customTemplates),
-    repo.saveInboxItems(merged.inboxItems),
-  ]);
+  await persistenceManager.runRemoteHydration(async () => {
+    await Promise.all([
+      repo.saveSettings(merged.settings),
+      repo.importHistory(merged.history),
+      repo.saveTasks(merged.tasks),
+      repo.saveHabits(merged.habits),
+      repo.saveHabitCheckIns(merged.habitCheckIns),
+      repo.saveJournalEntries(merged.journalEntries),
+      repo.saveProjects(merged.projects),
+      repo.saveTimeBlocks(merged.timeBlocks),
+      repo.saveRecurringSchedules(merged.recurringSchedules),
+      repo.saveFocusRituals(merged.customRituals),
+      repo.saveTaskTemplates(merged.customTemplates),
+      repo.saveInboxItems(merged.inboxItems),
+      ...(merged.xpLedger ?? []).map((tx) => repo.recordXPTransaction(tx)),
+      ...(merged.unlockedAchievements ?? []).map((a) => repo.recordUnlockedAchievement(a.id)),
+    ]);
+    if (merged.dashboardLayout) {
+      saveDashboardLayout(merged.dashboardLayout, { silent: true });
+    }
+  });
 }
 
 export interface SyncResult {
@@ -386,4 +447,102 @@ export function hasPendingSync(): boolean {
   } catch {
     return false;
   }
+}
+
+export async function saveLocalAutoSnapshot(): Promise<boolean> {
+  if (typeof localStorage === 'undefined') return false;
+  try {
+    const snap = await gatherLocalSnapshot();
+    const payload = {
+      version: CURRENT_SCHEMA_VERSION,
+      savedAt: Date.now(),
+      snapshot: snap,
+    };
+    localStorage.setItem(AUTO_SNAPSHOT_KEY, JSON.stringify(payload));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function loadLocalAutoSnapshot(): { savedAt: number; snapshot: WorkspaceSnapshot } | null {
+  if (typeof localStorage === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(AUTO_SNAPSHOT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { savedAt?: number; snapshot?: WorkspaceSnapshot };
+    if (!parsed?.snapshot || !parsed.savedAt) return null;
+    return { savedAt: parsed.savedAt, snapshot: parsed.snapshot };
+  } catch {
+    return null;
+  }
+}
+
+export async function restoreFromAutoSnapshot(): Promise<{ ok: boolean; error?: string }> {
+  const saved = loadLocalAutoSnapshot();
+  if (!saved) {
+    return { ok: false, error: 'No automatic local snapshot is available yet.' };
+  }
+  await applyMergedSnapshotLocally(saved.snapshot);
+  return { ok: true };
+}
+
+let autoSyncInitialized = false;
+
+/**
+ * Registers automatic sync, browser lifecycle listeners, and strict account isolation
+ * so switching accounts or signing out never leaks local data across users.
+ */
+export function initAutoSyncAndIsolation(): () => void {
+  persistenceManager.registerSyncHandlers({
+    executeSync: performCloudSync,
+    isAuthenticated: () => Boolean(authService.getUser()),
+  });
+  persistenceManager.attachLifecycleListeners();
+
+  if (autoSyncInitialized) {
+    return () => {};
+  }
+  autoSyncInitialized = true;
+
+  let handlingAuth = false;
+  const unsubAuth = authService.onAuthStateChange(async (session) => {
+    if (handlingAuth) return;
+    handlingAuth = true;
+    try {
+      const nextUserId = session?.user?.id ?? null;
+      const prevUserId = persistenceManager.getActiveAccountId();
+
+      if (nextUserId) {
+        if (prevUserId && prevUserId !== nextUserId) {
+          // Strict account isolation: wipe previous user's local cache before hydrating new user
+          await repo.clearAllData();
+          persistenceManager.clearSyncMetadata();
+        }
+        persistenceManager.setActiveAccountId(nextUserId);
+        await persistenceManager.triggerSyncNow();
+      } else if (prevUserId) {
+        // Explicit sign-out: isolate sensitive local user data
+        persistenceManager.setActiveAccountId(null);
+        persistenceManager.clearSyncMetadata();
+        await repo.clearAllData();
+      }
+    } finally {
+      handlingAuth = false;
+    }
+  });
+
+  // Periodically capture a rolling local auto-snapshot every 5 minutes when active
+  const snapshotInterval =
+    typeof window !== 'undefined'
+      ? window.setInterval(() => {
+          void saveLocalAutoSnapshot();
+        }, 5 * 60_000)
+      : null;
+
+  return () => {
+    unsubAuth();
+    if (snapshotInterval !== null) window.clearInterval(snapshotInterval);
+    autoSyncInitialized = false;
+  };
 }

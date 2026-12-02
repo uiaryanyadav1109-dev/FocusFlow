@@ -174,9 +174,9 @@ export function LandingPage({ onEnterApp }: LandingPageProps) {
     >
       {/* Subtle Ambient Lighting Orbs */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-        <div className="animate-ambient-a absolute -top-40 left-1/4 w-[700px] h-[700px] rounded-full bg-brand-indigo/12 blur-[160px]" />
-        <div className="animate-ambient-b absolute top-1/3 -right-32 w-[620px] h-[620px] rounded-full bg-brand-emerald/12 blur-[170px]" />
-        <div className="absolute bottom-10 left-1/3 w-[560px] h-[380px] rounded-full bg-brand-violet/10 blur-[180px]" />
+        <div className="animate-ambient-a absolute -top-40 left-1/4 w-[700px] h-[700px] rounded-full bg-brand-indigo/14 blur-[160px]" />
+        <div className="animate-ambient-b absolute top-1/3 -right-32 w-[620px] h-[620px] rounded-full bg-brand-cyan/12 blur-[170px]" />
+        <div className="absolute bottom-10 left-1/3 w-[560px] h-[380px] rounded-full bg-brand-violet/12 blur-[180px]" />
       </div>
 
       <PublicNavbar
@@ -482,7 +482,7 @@ export function LandingPage({ onEnterApp }: LandingPageProps) {
       {/* 7. Call To Action Footer Banner */}
       <section className="relative z-10 mx-auto max-w-6xl px-6 py-16 text-center">
         <ScrollReveal>
-          <div className="rounded-3xl border border-brand-indigo/30 bg-gradient-to-br from-brand-indigo/12 via-[var(--surface)] to-brand-emerald/10 p-10 sm:p-14 shadow-[var(--shadow-panel)] space-y-6">
+          <div className="rounded-3xl glass-panel border-indigo-500/30 bg-[image:var(--grad-surface)] p-10 sm:p-14 space-y-6">
             <h2 className="font-serif text-3xl sm:text-5xl text-[var(--foreground)]">
               Ready to reclaim your concentration?
             </h2>
