@@ -742,11 +742,11 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
         {/* Desktop Collapsible Sidebar */}
         <aside
           className={cx(
-            'hidden lg:flex shrink-0 flex-col justify-between rounded-3xl sidebar-panel p-4 sticky top-5 h-[calc(100vh-2.5rem)]',
+            'hidden lg:flex shrink-0 flex-col justify-between rounded-3xl sidebar-panel p-4 min-h-[calc(100vh-2.5rem)]',
             sidebarCollapsed ? 'w-[76px]' : 'w-64',
           )}
         >
-          <div className="space-y-5 overflow-y-auto overflow-x-hidden pr-0.5">
+          <div className="space-y-5">
             {/* Brand + Collapse Toggle */}
             <div className={cx('flex items-center', sidebarCollapsed ? 'justify-center' : 'justify-between px-1')}>
               <BrandLogo size="md" showText={!sidebarCollapsed} />
