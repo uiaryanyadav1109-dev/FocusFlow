@@ -10,17 +10,17 @@ export default {
         elevated: 'var(--surface-elevated)',
         sidebar: 'var(--sidebar)',
         ink: {
-          950: '#070B14', // Deep midnight navy background
-          900: '#0C1222', // Secondary navy surface
-          850: '#11192D', // Elevated card background
-          800: '#18223C', // Higher elevated surface
-          700: '#273456', // Crisp dark border
-          600: '#3B4B75', // Interactive border / secondary
-          500: '#7C8BA8', // Tertiary / muted text
-          400: '#9AA8C4', // Secondary text
-          300: '#B4C0D8', // Body text
-          200: '#DCE4F4', // High-contrast text
-          100: '#F3F6FC', // Primary soft white text
+          950: '#09090B', // Matte near-black background
+          900: '#111215', // Deep graphite surface
+          850: '#141519', // Charcoal card background
+          800: '#1B1D22', // Elevated graphite surface
+          700: '#272A32', // Crisp graphite border
+          600: '#3B3F4A', // Interactive border / secondary
+          500: '#7B818E', // Tertiary / muted text
+          400: '#9399A6', // Secondary text
+          300: '#A8ADB8', // Body text
+          200: '#D4D6DC', // High-contrast silver text
+          100: '#F5F5F7', // Primary soft white text
         },
         brand: {
           violet: '#8B5CF6',
@@ -33,7 +33,7 @@ export default {
           amber: '#F59E0B',
           rose: '#F43F5E',
         },
-        focus: '#7C7BFF',
+        focus: '#E4E4E7',
         nudge: '#F59E0B',
       },
       fontFamily: {

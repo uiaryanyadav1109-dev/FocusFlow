@@ -291,7 +291,7 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
                 <div
                   className={cx(
                     'h-1.5 rounded-full transition-all duration-300',
-                    idx <= step ? 'bg-gradient-to-r from-indigo-500 to-cyan-400' : 'bg-[var(--border)]',
+                    idx <= step ? 'bg-[var(--primary)]' : 'bg-[var(--border)]',
                   )}
                 />
               </div>

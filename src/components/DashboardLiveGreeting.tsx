@@ -261,11 +261,7 @@ export function DashboardLiveGreeting({
         {baseGreeting}
         {safeName ? (
           <>
-            ,{' '}
-            <span className="bg-gradient-to-r from-indigo-400 via-violet-400 to-cyan-400 bg-clip-text text-transparent font-semibold">
-              {safeName}
-            </span>
-            !
+            , <span className="text-[var(--primary)] font-semibold">{safeName}</span>!
           </>
         ) : (
           '!'

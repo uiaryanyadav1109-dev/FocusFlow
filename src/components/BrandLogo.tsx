@@ -46,7 +46,7 @@ export function BrandLogo({
         height={SIZE_PX[size]}
         decoding="async"
         className={cx(
-          'shrink-0 object-contain ring-1 ring-[var(--border)] bg-[#070B14]/90 p-0.5 shadow-sm transition-transform duration-200 motion-reduce:transition-none',
+          'shrink-0 object-contain ring-1 ring-[var(--border)] bg-white shadow-sm transition-transform duration-200 motion-reduce:transition-none',
           interactive && 'hover:scale-[1.04]',
           SIZE_CLASSES[size],
         )}

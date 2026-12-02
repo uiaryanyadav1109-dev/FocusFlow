@@ -175,9 +175,8 @@ export function LandingPage({ onEnterApp, onOpenAuth }: LandingPageProps) {
     >
       {/* Subtle Ambient Lighting Orbs */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-        <div className="animate-ambient-a absolute -top-40 left-1/4 w-[700px] h-[700px] rounded-full bg-brand-indigo/14 blur-[160px]" />
-        <div className="animate-ambient-b absolute top-1/3 -right-32 w-[620px] h-[620px] rounded-full bg-brand-cyan/12 blur-[170px]" />
-        <div className="absolute bottom-10 left-1/3 w-[560px] h-[380px] rounded-full bg-brand-violet/12 blur-[180px]" />
+        <div className="animate-ambient-a absolute -top-40 left-1/4 w-[700px] h-[700px] rounded-full bg-white/[0.03] blur-[160px]" />
+        <div className="animate-ambient-b absolute top-1/3 -right-32 w-[620px] h-[620px] rounded-full bg-white/[0.025] blur-[170px]" />
       </div>
 
       <PublicNavbar
@@ -192,8 +191,8 @@ export function LandingPage({ onEnterApp, onOpenAuth }: LandingPageProps) {
       {/* 1. Hero Section */}
       <section className="relative z-10 mx-auto max-w-6xl px-6 pt-16 sm:pt-20 pb-16 text-center">
         <div className="mx-auto max-w-3xl space-y-6">
-          <div className="animate-hero-1 inline-flex items-center gap-2 rounded-full border border-brand-indigo/35 bg-brand-indigo/10 px-4 py-1.5 text-xs font-semibold text-brand-indigo">
-            <Sparkles size={14} /> Offline-First &middot; Zero Telemetry &middot; Local-Only Platform
+          <div className="animate-hero-1 inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--accent-soft)] px-4 py-1.5 text-xs font-semibold text-[var(--foreground)]">
+            <Sparkles size={14} className="text-[var(--primary)]" /> Offline-First &middot; Zero Telemetry &middot; Local-Only Platform
           </div>
 
           <h1 className="animate-hero-2 font-serif text-4xl sm:text-6xl md:text-7xl font-normal tracking-tight text-[var(--foreground)] leading-[1.08]">
@@ -484,7 +483,7 @@ export function LandingPage({ onEnterApp, onOpenAuth }: LandingPageProps) {
       {/* 7. Call To Action Footer Banner */}
       <section className="relative z-10 mx-auto max-w-6xl px-6 py-16 text-center">
         <ScrollReveal>
-          <div className="rounded-3xl glass-panel border-indigo-500/30 bg-[image:var(--grad-surface)] p-10 sm:p-14 space-y-6">
+          <div className="rounded-3xl glass-panel border-[var(--border)] bg-[image:var(--grad-surface)] p-10 sm:p-14 space-y-6">
             <h2 className="font-serif text-3xl sm:text-5xl text-[var(--foreground)]">
               Ready to reclaim your concentration?
             </h2>

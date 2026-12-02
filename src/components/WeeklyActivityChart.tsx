@@ -103,8 +103,8 @@ export function WeeklyActivityChart({
                         mins === 0
                           ? 'bg-[var(--background-secondary)]'
                           : metGoal
-                          ? 'bg-gradient-to-t from-indigo-500 via-violet-500 to-cyan-400 shadow-[0_0_16px_-4px_rgba(99,102,241,0.5)]'
-                          : 'bg-gradient-to-t from-indigo-500/65 to-violet-400/80 group-hover:from-indigo-500 group-hover:to-cyan-400',
+                          ? 'bg-[var(--primary)] shadow-sm'
+                          : 'bg-[var(--secondary-accent)] group-hover:bg-[var(--primary)]',
                       )}
                       style={{ height: `${heightPct}%` }}
                       role="img"

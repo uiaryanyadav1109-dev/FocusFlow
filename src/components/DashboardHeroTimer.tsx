@@ -107,7 +107,7 @@ export function DashboardHeroTimer({
     : 'focusing';
 
   const ringColor =
-    stateTone === 'break' || stateTone === 'paused' ? '#F59E0B' : '#6366F1';
+    stateTone === 'break' || stateTone === 'paused' ? '#F59E0B' : 'var(--primary)';
 
   const progress = session
     ? onBreak
@@ -120,22 +120,22 @@ export function DashboardHeroTimer({
       aria-label="Hero Focus Timer"
       className={cx(
         'relative overflow-hidden rounded-3xl glass-panel bg-[image:var(--grad-surface)] p-6 sm:p-8 transition-all duration-500',
-        stateTone === 'focusing' && 'border-indigo-500/40 shadow-glow-indigo',
+        stateTone === 'focusing' && 'border-[var(--border-hover)]',
         stateTone === 'break' && 'border-amber-500/35',
         stateTone === 'paused' && 'border-amber-500/25',
-        stateTone === 'completed' && 'border-cyan-500/45 shadow-glow-indigo',
+        stateTone === 'completed' && 'border-emerald-500/40',
       )}
     >
       {/* Subtle state-reactive ambient background */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         {stateTone === 'focusing' && (
-          <div className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-indigo-500/18 blur-[90px] animate-pulse-slow" />
+          <div className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-[var(--accent-soft)] blur-[90px] animate-pulse-slow" />
         )}
         {(stateTone === 'break' || stateTone === 'paused') && (
-          <div className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-amber-500/14 blur-[90px]" />
+          <div className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-amber-500/10 blur-[90px]" />
         )}
         {stateTone === 'idle' && (
-          <div className="absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-violet-500/14 blur-[90px]" />
+          <div className="absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-[var(--accent-soft)] blur-[90px]" />
         )}
       </div>
 

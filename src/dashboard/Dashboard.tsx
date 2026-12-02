@@ -690,11 +690,10 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
 
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-canvas font-sans text-ink-100 pb-20 lg:pb-0">
-      {/* Subtle Multicolor Ambient Wash */}
+      {/* Subtle Monochrome Ambient Wash */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-        <div className="absolute -top-48 -left-40 h-[560px] w-[560px] rounded-full bg-indigo-500/12 blur-[150px]" />
-        <div className="absolute top-1/4 -right-32 h-[480px] w-[480px] rounded-full bg-violet-500/10 blur-[160px]" />
-        <div className="absolute bottom-0 right-1/4 h-[420px] w-[420px] rounded-full bg-cyan-500/10 blur-[160px]" />
+        <div className="absolute -top-48 -left-40 h-[560px] w-[560px] rounded-full bg-white/[0.025] blur-[150px]" />
+        <div className="absolute bottom-0 right-1/4 h-[420px] w-[420px] rounded-full bg-white/[0.02] blur-[160px]" />
       </div>
 
       {/* Mobile Top Bar */}
@@ -875,7 +874,7 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--background-secondary)]">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-400 transition-all duration-500"
+                    className="h-full rounded-full bg-[var(--primary)] transition-all duration-500"
                     style={{ width: `${level.progressPct}%` }}
                   />
                 </div>
@@ -970,7 +969,7 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                 title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--foreground)] transition-colors"
               >
-                {theme === 'dark' ? <Sun size={14} className="text-amber-400" /> : <Moon size={14} className="text-indigo-600" />}
+                {theme === 'dark' ? <Sun size={14} className="text-amber-400" /> : <Moon size={14} className="text-[var(--foreground)]" />}
               </button>
               <button
                 type="button"

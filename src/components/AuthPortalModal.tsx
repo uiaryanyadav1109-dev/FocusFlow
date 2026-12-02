@@ -236,7 +236,7 @@ export function AuthPortalModal({
                 className={cx(
                   'rounded-lg px-3.5 py-1.5 font-semibold transition-colors',
                   mode === 'signup'
-                    ? 'bg-[var(--primary)] text-white shadow-sm'
+                    ? 'bg-[var(--primary)] text-[var(--primary-foreground)] shadow-sm'
                     : 'text-[var(--foreground-secondary)] hover:text-[var(--foreground)]',
                 )}
               >
@@ -252,7 +252,7 @@ export function AuthPortalModal({
                 className={cx(
                   'rounded-lg px-3.5 py-1.5 font-semibold transition-colors',
                   mode === 'login'
-                    ? 'bg-[var(--primary)] text-white shadow-sm'
+                    ? 'bg-[var(--primary)] text-[var(--primary-foreground)] shadow-sm'
                     : 'text-[var(--foreground-secondary)] hover:text-[var(--foreground)]',
                 )}
               >

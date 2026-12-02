@@ -3,47 +3,47 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   FocusFlow Centralized Design Tokens (Midnight Navy · Indigo · Violet · Cyan)
+   FocusFlow Centralized Design Tokens (Matte Black · Graphite · Metallic Silver)
    ========================================================================== */
 :root,
 [data-theme='dark'] {
-  --background: #070b14;
-  --background-secondary: #0c1222;
-  --sidebar: #0a0f1c;
-  --surface: #0e1424;
-  --surface-elevated: #141d34;
+  --background: #09090b;
+  --background-secondary: #111215;
+  --sidebar: #0c0d10;
+  --surface: #141519;
+  --surface-elevated: #1b1d22;
 
-  --foreground: #f3f6fc;
-  --foreground-secondary: #b4c0d8;
-  --muted: #8d9bb8;
-  --muted-foreground: #a2b0cc;
+  --foreground: #f5f5f7;
+  --foreground-secondary: #a8adb8;
+  --muted: #7b818e;
+  --muted-foreground: #9399a6;
 
-  --border: rgba(148, 163, 224, 0.14);
-  --border-hover: rgba(139, 92, 246, 0.42);
+  --border: rgba(255, 255, 255, 0.09);
+  --border-hover: rgba(255, 255, 255, 0.22);
 
-  --primary: #7c7bff;
-  --primary-hover: #6866f5;
-  --primary-foreground: #ffffff;
-  --accent-soft: rgba(124, 123, 255, 0.15);
-  --secondary-accent: #22d3ee;
-  --lavender: #c4b5fd;
+  --primary: #f4f4f5;
+  --primary-hover: #ffffff;
+  --primary-foreground: #09090b;
+  --accent-soft: rgba(255, 255, 255, 0.08);
+  --secondary-accent: #a1a1aa;
+  --lavender: #d4d4d8;
 
-  --grad-primary: linear-gradient(135deg, #6366f1 0%, #8b5cf6 55%, #06b6d4 100%);
-  --grad-surface: linear-gradient(135deg, rgba(99, 102, 241, 0.14) 0%, rgba(139, 92, 246, 0.08) 50%, rgba(6, 182, 212, 0.1) 100%);
-  --grad-hero: linear-gradient(135deg, rgba(15, 23, 46, 0.92) 0%, rgba(30, 27, 75, 0.86) 55%, rgba(13, 40, 68, 0.88) 100%);
+  --grad-primary: linear-gradient(135deg, #ffffff 0%, #d4d4d8 100%);
+  --grad-surface: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.005) 100%);
+  --grad-hero: linear-gradient(135deg, #16171c 0%, #0f1014 100%);
 
   --success: #34d399;
   --warning: #fbbf24;
   --error: #fb7185;
-  --info: #22d3ee;
+  --info: #38bdf8;
 
-  --ring-track: rgba(148, 163, 224, 0.14);
-  --hover-surface: rgba(148, 163, 224, 0.08);
-  --subtle-fill: rgba(148, 163, 224, 0.06);
+  --ring-track: rgba(255, 255, 255, 0.1);
+  --hover-surface: rgba(255, 255, 255, 0.05);
+  --subtle-fill: rgba(255, 255, 255, 0.04);
 
-  --shadow-card: 0 4px 20px rgba(3, 6, 18, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --shadow-panel: 0 12px 36px rgba(3, 6, 18, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --focus-ring: rgba(124, 123, 255, 0.45);
+  --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow-panel: 0 10px 32px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --focus-ring: rgba(255, 255, 255, 0.35);
 
   /* Backward-compatible aliases */
   --ff-bg-canvas: var(--background);
@@ -61,43 +61,43 @@
 
 [data-theme='light'],
 html.light {
-  --background: #f4f6fc;
-  --background-secondary: #eaeffa;
-  --sidebar: rgba(255, 255, 255, 0.78);
-  --surface: rgba(255, 255, 255, 0.84);
+  --background: #f5f5f7;
+  --background-secondary: #ebecef;
+  --sidebar: #ffffff;
+  --surface: #ffffff;
   --surface-elevated: #ffffff;
 
-  --foreground: #0f172a;
-  --foreground-secondary: #3e4a63;
-  --muted: #52607d;
-  --muted-foreground: #4c5975;
+  --foreground: #0f1115;
+  --foreground-secondary: #4a4f5a;
+  --muted: #636975;
+  --muted-foreground: #555b66;
 
-  --border: rgba(30, 41, 82, 0.1);
-  --border-hover: rgba(91, 90, 247, 0.35);
+  --border: rgba(15, 17, 21, 0.1);
+  --border-hover: rgba(15, 17, 21, 0.24);
 
-  --primary: #5b5af7;
-  --primary-hover: #4847e0;
+  --primary: #111318;
+  --primary-hover: #000000;
   --primary-foreground: #ffffff;
-  --accent-soft: #eef0ff;
-  --secondary-accent: #0891b2;
-  --lavender: #7c3aed;
+  --accent-soft: rgba(15, 17, 21, 0.06);
+  --secondary-accent: #525866;
+  --lavender: #3f4451;
 
-  --grad-primary: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #0891b2 100%);
-  --grad-surface: linear-gradient(135deg, rgba(99, 102, 241, 0.09) 0%, rgba(139, 92, 246, 0.06) 50%, rgba(6, 182, 212, 0.08) 100%);
-  --grad-hero: linear-gradient(135deg, rgba(238, 242, 255, 0.94) 0%, rgba(243, 232, 255, 0.88) 55%, rgba(224, 242, 254, 0.9) 100%);
+  --grad-primary: linear-gradient(135deg, #181a20 0%, #2b2e38 100%);
+  --grad-surface: linear-gradient(180deg, rgba(15, 17, 21, 0.025) 0%, rgba(15, 17, 21, 0.005) 100%);
+  --grad-hero: linear-gradient(135deg, #f4f5f7 0%, #e7e9ee 100%);
 
   --success: #059669;
   --warning: #d97706;
   --error: #e11d48;
   --info: #0284c7;
 
-  --ring-track: rgba(30, 41, 82, 0.1);
-  --hover-surface: rgba(91, 90, 247, 0.06);
-  --subtle-fill: rgba(30, 41, 82, 0.04);
+  --ring-track: rgba(15, 17, 21, 0.1);
+  --hover-surface: rgba(15, 17, 21, 0.04);
+  --subtle-fill: rgba(15, 17, 21, 0.035);
 
-  --shadow-card: 0 2px 12px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.8);
-  --shadow-panel: 0 10px 30px rgba(30, 41, 82, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  --focus-ring: rgba(91, 90, 247, 0.34);
+  --shadow-card: 0 1px 3px rgba(15, 17, 21, 0.05), 0 4px 12px rgba(15, 17, 21, 0.03);
+  --shadow-panel: 0 8px 28px rgba(15, 17, 21, 0.08), 0 1px 3px rgba(15, 17, 21, 0.04);
+  --focus-ring: rgba(15, 17, 21, 0.28);
 
   --ff-bg-canvas: var(--background);
   --ff-bg-surface: var(--surface);
@@ -191,13 +191,13 @@ html.high-contrast.light {
   }
 
   ::selection {
-    background-color: rgba(124, 123, 255, 0.28);
-    color: #f3f6fc;
+    background-color: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
   }
 
   :is(html.light, [data-theme='light']) ::selection {
-    background-color: rgba(91, 90, 247, 0.18);
-    color: #0f172a;
+    background-color: rgba(15, 17, 21, 0.14);
+    color: #0f1115;
   }
 
   /* Ensure native form controls & dropdowns respect active theme */
@@ -288,7 +288,7 @@ html.high-contrast.light {
 }
 
 :is(html.light, [data-theme='light']) .glass-card-interactive:hover {
-  box-shadow: 0 10px 26px rgba(91, 90, 247, 0.1), 0 2px 6px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 10px 26px rgba(15, 17, 21, 0.08), 0 2px 6px rgba(15, 17, 21, 0.04);
 }
 
 /* ==========================================================================

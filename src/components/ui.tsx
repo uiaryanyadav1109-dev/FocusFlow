@@ -33,9 +33,9 @@ export function Button({
 }: ButtonProps) {
   const styles: Record<Variant, string> = {
     primary:
-      'bg-gradient-to-r from-indigo-500 to-violet-500 text-white font-semibold hover:brightness-110 shadow-[0_6px_20px_-6px_rgba(99,102,241,0.55)] active:scale-[0.98]',
+      'bg-[var(--primary)] text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] font-semibold shadow-sm active:scale-[0.98]',
     gradient:
-      'bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-500 text-white font-semibold hover:brightness-110 shadow-[0_8px_24px_-6px_rgba(99,102,241,0.55)] active:scale-[0.98]',
+      'bg-[image:var(--grad-primary)] text-[var(--primary-foreground)] font-semibold hover:brightness-105 shadow-sm active:scale-[0.98]',
     subtle:
       'bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--hover-surface)] border border-[var(--border)] hover:border-[var(--border-hover)] shadow-sm active:scale-[0.98]',
     ghost:
@@ -204,8 +204,10 @@ export function Toggle({
     >
       <span
         className={cx(
-          'absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-md transition-all duration-200 ease-out',
-          checked ? 'left-[22px]' : 'left-0.5',
+          'absolute top-0.5 h-4 w-4 rounded-full shadow-md transition-all duration-200 ease-out',
+          checked
+            ? 'left-[22px] bg-[var(--primary-foreground)]'
+            : 'left-0.5 bg-[var(--foreground-secondary)]',
         )}
       />
     </button>
