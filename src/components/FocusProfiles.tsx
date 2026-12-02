@@ -136,7 +136,7 @@ export function FocusProfiles({ settings }: { settings: Settings }) {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Thesis Writing Mode"
-                className="w-full rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-ink-100 focus:outline-none"
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-ink-100 focus:outline-none"
               />
             </div>
             <div className="space-y-1">
@@ -146,7 +146,7 @@ export function FocusProfiles({ settings }: { settings: Settings }) {
                 value={desc}
                 onChange={(e) => setDesc(e.target.value)}
                 placeholder="e.g. 50m writing with gentle shielding"
-                className="w-full rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-ink-100 focus:outline-none"
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-ink-100 focus:outline-none"
               />
             </div>
             <div className="space-y-1">
@@ -157,7 +157,7 @@ export function FocusProfiles({ settings }: { settings: Settings }) {
                 max="180"
                 value={duration}
                 onChange={(e) => setDuration(Number(e.target.value))}
-                className="w-full rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-ink-100 focus:outline-none"
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-ink-100 focus:outline-none"
               />
             </div>
             <div className="space-y-1">
@@ -168,7 +168,7 @@ export function FocusProfiles({ settings }: { settings: Settings }) {
                 max="30"
                 value={breakDuration}
                 onChange={(e) => setBreakDuration(Number(e.target.value))}
-                className="w-full rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-ink-100 focus:outline-none"
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-ink-100 focus:outline-none"
               />
             </div>
             <div className="space-y-1">
@@ -176,7 +176,7 @@ export function FocusProfiles({ settings }: { settings: Settings }) {
               <select
                 value={sensitivity}
                 onChange={(e) => setSensitivity(e.target.value as Sensitivity)}
-                className="w-full rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-ink-100 focus:outline-none"
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-ink-100 focus:outline-none"
               >
                 <option value="gentle">Gentle</option>
                 <option value="moderate">Moderate</option>
@@ -188,7 +188,7 @@ export function FocusProfiles({ settings }: { settings: Settings }) {
               <select
                 value={tag}
                 onChange={(e) => setTag(e.target.value as Tag)}
-                className="w-full rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-ink-100 focus:outline-none"
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-ink-100 focus:outline-none"
               >
                 <option value="Deep Work">Deep Work</option>
                 <option value="Writing">Writing</option>

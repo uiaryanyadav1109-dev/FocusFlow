@@ -169,7 +169,7 @@ export function DashboardHeroTimer({
                 <span
                   className={cx(
                     'mt-1.5 text-[11px] font-semibold uppercase tracking-widest',
-                    onBreak || stateTone === 'paused' ? 'text-amber-400' : 'text-brand-emerald',
+                    onBreak || stateTone === 'paused' ? 'text-amber-400' : 'text-[var(--primary)]',
                   )}
                 >
                   {onBreak ? 'On Break' : stateTone === 'paused' ? 'Paused' : 'Focusing'}
@@ -203,8 +203,8 @@ export function DashboardHeroTimer({
                 className={cx(
                   'inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors',
                   soundPlaying
-                    ? 'border-brand-emerald/40 bg-brand-emerald/15 text-brand-emerald'
-                    : 'border-[var(--ff-border)] bg-elevated text-ink-300 hover:text-ink-100',
+                    ? 'border-[var(--border-hover)] bg-[var(--accent-soft)] text-[var(--primary)]'
+                    : 'border-[var(--border)] bg-[var(--background-secondary)] text-[var(--foreground-secondary)] hover:text-[var(--foreground)]',
                 )}
                 title="Toggle Rain & Brown Noise soundscape"
               >
@@ -226,7 +226,7 @@ export function DashboardHeroTimer({
                 <button
                   type="button"
                   onClick={() => setZenOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--ff-border)] bg-elevated px-3 py-1.5 text-xs font-medium text-ink-300 hover:text-brand-emerald transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--foreground-secondary)] hover:text-[var(--primary)] transition-colors"
                   title="Enter Fullscreen Zen Mode"
                 >
                   <Maximize2 size={14} />
@@ -246,7 +246,7 @@ export function DashboardHeroTimer({
                 <div className="relative">
                   <Target
                     size={16}
-                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-brand-emerald"
+                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--primary)]"
                   />
                   <input
                     id="hero-focus-goal"

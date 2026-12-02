@@ -596,12 +596,12 @@ export function TaskManager({
             onChange={(e) => setTitle(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && !showAdvanced && handleCreateTask()}
             placeholder="Add a new task or recurring habit..."
-            className="flex-1 min-w-[200px] rounded-lg border border-ink-700 bg-ink-800 px-3.5 py-2 text-sm text-ink-100 placeholder-ink-400 focus:border-focus focus:outline-none"
+            className="flex-1 min-w-[200px] rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3.5 py-2 text-sm text-ink-100 placeholder-ink-400 focus:border-focus focus:outline-none"
           />
           <select
             value={priority}
             onChange={(e) => setPriority(e.target.value as TaskPriority)}
-            className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-2 text-xs text-ink-200 focus:outline-none"
+            className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-2 text-xs text-ink-200 focus:outline-none"
           >
             <option value="high">High Priority</option>
             <option value="medium">Medium Priority</option>
@@ -629,7 +629,7 @@ export function TaskManager({
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Optional notes..."
-                  className="w-full rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-ink-100 focus:outline-none"
+                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-ink-100 focus:outline-none"
                 />
               </div>
               <div className="space-y-1">
@@ -637,7 +637,7 @@ export function TaskManager({
                 <select
                   value={tag}
                   onChange={(e) => setTag(e.target.value as Tag)}
-                  className="w-full rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-ink-100 focus:outline-none"
+                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-ink-100 focus:outline-none"
                 >
                   {TAGS.map((t) => (
                     <option key={t} value={t}>{t}</option>
@@ -649,7 +649,7 @@ export function TaskManager({
                 <select
                   value={estimatedMinutes}
                   onChange={(e) => setEstimatedMinutes(Number(e.target.value))}
-                  className="w-full rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-ink-100 focus:outline-none"
+                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-ink-100 focus:outline-none"
                 >
                   <option value={15}>15m Sprint</option>
                   <option value={25}>25m Pomodoro</option>
@@ -663,11 +663,11 @@ export function TaskManager({
                   type="date"
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
-                  className="w-full rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-ink-100 focus:outline-none"
+                  className="w-full rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-ink-100 focus:outline-none"
                 />
               </div>
               <div className="sm:col-span-3 flex items-end">
-                <label className="inline-flex items-center gap-2 cursor-pointer rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-ink-200">
+                <label className="inline-flex items-center gap-2 cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-ink-200">
                   <input
                     type="checkbox"
                     checked={isRecurring}
@@ -681,14 +681,14 @@ export function TaskManager({
             </div>
 
             {isRecurring && (
-              <div className="rounded-xl border border-ink-700 bg-ink-800/50 p-3 space-y-3">
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--background-secondary)]/50 p-3 space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="space-y-1">
                     <label className="text-ink-400">Frequency</label>
                     <select
                       value={recFreq}
                       onChange={(e) => setRecFreq(e.target.value as RecurrenceFrequency)}
-                      className="w-full rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-ink-100"
+                      className="w-full rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-ink-100"
                     >
                       <option value="daily">Daily</option>
                       <option value="weekdays">Weekdays (Mon–Fri)</option>
@@ -705,7 +705,7 @@ export function TaskManager({
                       max={90}
                       value={recInterval}
                       onChange={(e) => setRecInterval(Math.max(1, Number(e.target.value)))}
-                      className="w-full rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-ink-100"
+                      className="w-full rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-ink-100"
                     />
                   </div>
                   <div className="space-y-1">
@@ -714,7 +714,7 @@ export function TaskManager({
                       type="date"
                       value={recEndDate}
                       onChange={(e) => setRecEndDate(e.target.value)}
-                      className="w-full rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-ink-100"
+                      className="w-full rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-ink-100"
                     />
                   </div>
                 </div>
@@ -739,7 +739,7 @@ export function TaskManager({
                             'rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors',
                             active
                               ? 'bg-focus text-ink-950'
-                              : 'border border-ink-700 bg-ink-800 text-ink-300',
+                              : 'border border-[var(--border)] bg-[var(--background-secondary)] text-ink-300',
                           )}
                         >
                           {label}
@@ -819,7 +819,7 @@ export function TaskManager({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search tasks..."
-                className="w-full rounded-lg border border-ink-700 bg-ink-800/80 pl-9 pr-3 py-2 text-xs text-ink-100 placeholder-ink-400 focus:border-focus focus:outline-none"
+                className="w-full rounded-lg border border-[var(--border)] bg-[var(--background-secondary)]/80 pl-9 pr-3 py-2 text-xs text-ink-100 placeholder-ink-400 focus:border-focus focus:outline-none"
               />
             </div>
             <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
@@ -828,7 +828,7 @@ export function TaskManager({
               <select
                 value={priorityFilter}
                 onChange={(e) => setPriorityFilter(e.target.value as 'all' | TaskPriority)}
-                className="rounded-lg border border-ink-700 bg-ink-800 px-2.5 py-1.5 text-xs text-ink-200 focus:outline-none"
+                className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-2.5 py-1.5 text-xs text-ink-200 focus:outline-none"
               >
                 <option value="all">All Priorities</option>
                 <option value="high">High Only</option>
@@ -1026,7 +1026,7 @@ export function TaskManager({
                             onChange={(e) => setNewSubtaskTitle(e.target.value)}
                             onKeyDown={(e) => e.key === 'Enter' && handleAddSubtask(t.id)}
                             placeholder="Add a subtask step..."
-                            className="flex-1 rounded border border-ink-700 bg-ink-800 px-2.5 py-1 text-xs text-ink-100 placeholder-ink-400 focus:outline-none"
+                            className="flex-1 rounded border border-[var(--border)] bg-[var(--background-secondary)] px-2.5 py-1 text-xs text-ink-100 placeholder-ink-400 focus:outline-none"
                           />
                           <Button variant="subtle" onClick={() => handleAddSubtask(t.id)} className="py-1 px-2.5 text-xs">
                             Add

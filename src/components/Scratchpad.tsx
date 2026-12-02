@@ -155,13 +155,13 @@ export function Scratchpad({ initialText = '', initialItems, compact = false }: 
           onChange={(e) => setInputVal(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
           placeholder="Capture a thought (press Enter)..."
-          className="flex-1 rounded-xl border border-ink-700 bg-ink-800/80 px-3 py-1.5 text-xs text-ink-100 placeholder:text-ink-500 focus:border-nudge/50 focus:outline-none"
+          className="flex-1 rounded-xl border border-[var(--border)] bg-[var(--background-secondary)]/80 px-3 py-1.5 text-xs text-ink-100 placeholder:text-ink-500 focus:border-nudge/50 focus:outline-none"
         />
         <button
           type="button"
           onClick={handleAdd}
           disabled={!inputVal.trim()}
-          className="rounded-xl border border-ink-700 bg-ink-800 px-2.5 py-1.5 text-ink-300 hover:text-focus disabled:opacity-40 transition-colors"
+          className="rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] px-2.5 py-1.5 text-ink-300 hover:text-focus disabled:opacity-40 transition-colors"
           title="Add thought"
         >
           <Plus size={14} />

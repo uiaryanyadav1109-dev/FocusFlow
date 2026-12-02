@@ -312,7 +312,7 @@ export function SettingsView({
                 value={settings.theme}
                 onChange={(e) => save({ theme: e.target.value as Settings['theme'] })}
                 aria-label="Interface Theme"
-                className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
+                className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
               >
                 <option value="dark">Professional Dark (Default)</option>
                 <option value="light">Crisp Light</option>
@@ -331,7 +331,7 @@ export function SettingsView({
                   save({ accentColor: e.target.value as Settings['accentColor'] })
                 }
                 aria-label="Accent Color"
-                className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
+                className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
               >
                 <option value="emerald">Emerald (Default)</option>
                 <option value="indigo">Indigo</option>
@@ -351,7 +351,7 @@ export function SettingsView({
                   save({ layoutDensity: e.target.value as Settings['layoutDensity'] })
                 }
                 aria-label="Layout Density"
-                className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
+                className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
               >
                 <option value="comfortable">Comfortable</option>
                 <option value="compact">Compact</option>
@@ -412,7 +412,7 @@ export function SettingsView({
                   )
                 }
                 aria-label="Text Scale"
-                className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
+                className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
               >
                 <option value="normal">Standard</option>
                 <option value="large">Large</option>
@@ -449,7 +449,7 @@ export function SettingsView({
                   });
                 }}
                 placeholder="Your preferred name"
-                className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-xs text-ink-200 focus:outline-none w-full sm:w-52"
+                className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-xs text-ink-200 focus:outline-none w-full sm:w-52"
               />
             </div>
 
@@ -543,7 +543,7 @@ export function SettingsView({
                   })
                 }
                 aria-label="Greeting Message Tone"
-                className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
+                className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
               >
                 <option value="motivational">Motivational</option>
                 <option value="concise">Concise</option>
@@ -560,7 +560,7 @@ export function SettingsView({
                   value={settings.timeFormat ?? '12h'}
                   onChange={(e) => save({ timeFormat: e.target.value as '12h' | '24h' })}
                   aria-label="Time Format"
-                  className="rounded-lg border border-ink-700 bg-ink-800 px-2.5 py-1.5 text-xs text-ink-200 focus:outline-none"
+                  className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-2.5 py-1.5 text-xs text-ink-200 focus:outline-none"
                 >
                   <option value="12h">12h</option>
                   <option value="24h">24h</option>
@@ -571,7 +571,7 @@ export function SettingsView({
                     save({ dateFormat: e.target.value as 'long' | 'short' | 'iso' })
                   }
                   aria-label="Date Format"
-                  className="rounded-lg border border-ink-700 bg-ink-800 px-2.5 py-1.5 text-xs text-ink-200 focus:outline-none"
+                  className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-2.5 py-1.5 text-xs text-ink-200 focus:outline-none"
                 >
                   <option value="long">Long</option>
                   <option value="short">Short</option>
@@ -598,7 +598,7 @@ export function SettingsView({
                 value={settings.defaultFocusDuration || 25}
                 onChange={(e) => save({ defaultFocusDuration: Number(e.target.value) })}
                 aria-label="Default Focus Duration"
-                className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
+                className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
               >
                 <option value={15}>15 Minutes (Sprint)</option>
                 <option value={25}>25 Minutes (Pomodoro)</option>
@@ -616,7 +616,7 @@ export function SettingsView({
                 value={settings.defaultBreakDuration || 5}
                 onChange={(e) => save({ defaultBreakDuration: Number(e.target.value) })}
                 aria-label="Default Break Duration"
-                className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
+                className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
               >
                 <option value={5}>5 Minutes</option>
                 <option value={10}>10 Minutes</option>
@@ -643,7 +643,7 @@ export function SettingsView({
                     dailyGoalMinutes: Math.max(15, Math.min(600, Number(e.target.value) || 120)),
                   })
                 }
-                className="w-24 rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-xs text-ink-100 focus:outline-none text-right"
+                className="w-24 rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-xs text-ink-100 focus:outline-none text-right"
               />
             </div>
 
@@ -696,7 +696,7 @@ export function SettingsView({
                 value={settings.defaultTaskPriority ?? 'medium'}
                 onChange={(e) => save({ defaultTaskPriority: e.target.value as TaskPriority })}
                 aria-label="Default Task Priority"
-                className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
+                className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
               >
                 <option value="high">High</option>
                 <option value="medium">Medium</option>
@@ -715,7 +715,7 @@ export function SettingsView({
                   save({ defaultTaskSort: e.target.value as Settings['defaultTaskSort'] })
                 }
                 aria-label="Default Sort Order"
-                className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
+                className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
               >
                 <option value="priority">Priority First</option>
                 <option value="dueDate">Due Date</option>
@@ -734,7 +734,7 @@ export function SettingsView({
                   save({ defaultTaskView: e.target.value as Settings['defaultTaskView'] })
                 }
                 aria-label="Default Task View"
-                className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
+                className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
               >
                 <option value="list">List View</option>
                 <option value="kanban">Kanban Board</option>
@@ -815,7 +815,7 @@ export function SettingsView({
                     onChange={(e) =>
                       updateNotifications('quietHoursStart', Number(e.target.value))
                     }
-                    className="rounded border border-ink-700 bg-ink-800 px-2 py-1 text-xs"
+                    className="rounded border border-[var(--border)] bg-[var(--background-secondary)] px-2 py-1 text-xs"
                   >
                     {[20, 21, 22, 23, 0].map((h) => (
                       <option key={h} value={h}>
@@ -827,7 +827,7 @@ export function SettingsView({
                   <select
                     value={settings.notificationPreferences.quietHoursEnd}
                     onChange={(e) => updateNotifications('quietHoursEnd', Number(e.target.value))}
-                    className="rounded border border-ink-700 bg-ink-800 px-2 py-1 text-xs"
+                    className="rounded border border-[var(--border)] bg-[var(--background-secondary)] px-2 py-1 text-xs"
                   >
                     {[5, 6, 7, 8, 9].map((h) => (
                       <option key={h} value={h}>
@@ -874,7 +874,7 @@ export function SettingsView({
                   save({ defaultSoundPreset: e.target.value as Settings['defaultSoundPreset'] })
                 }
                 aria-label="Default Soundscape Preset"
-                className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
+                className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
               >
                 <option value="none">Silent</option>
                 <option value="rain">Soft Rain</option>
@@ -936,7 +936,7 @@ export function SettingsView({
                 value={settings.defaultSensitivity}
                 onChange={(e) => save({ defaultSensitivity: e.target.value as Settings['defaultSensitivity'] })}
                 aria-label="Default Intervention Sensitivity"
-                className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
+                className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
               >
                 <option value="gentle">Gentle Nudge (Corner notification)</option>
                 <option value="moderate">Moderate (Centered intervention)</option>
@@ -957,7 +957,7 @@ export function SettingsView({
                 value={settings.whitelistMinutes}
                 onChange={(e) => save({ whitelistMinutes: Number(e.target.value) as 5 | 10 })}
                 aria-label="Temporary Whitelist Exception Window"
-                className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
+                className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
               >
                 <option value={5}>5 Minutes</option>
                 <option value={10}>10 Minutes</option>
@@ -983,7 +983,7 @@ export function SettingsView({
                     strictCooldownSec: Math.max(5, Math.min(60, Number(e.target.value) || 20)),
                   })
                 }
-                className="w-20 rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-xs text-ink-100 focus:outline-none text-right"
+                className="w-20 rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-xs text-ink-100 focus:outline-none text-right"
               />
             </div>
           </div>

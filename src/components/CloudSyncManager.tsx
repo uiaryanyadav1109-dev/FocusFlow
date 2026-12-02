@@ -172,7 +172,7 @@ export function CloudSyncManager() {
           <div
             className={cx(
               'hidden sm:flex h-8 w-8 items-center justify-center rounded-lg border',
-              user ? 'border-focus/30 bg-focus/10 text-focus' : 'border-ink-700 bg-ink-800 text-ink-400',
+              user ? 'border-focus/30 bg-focus/10 text-focus' : 'border-[var(--border)] bg-[var(--background-secondary)] text-ink-400',
             )}
           >
             {user ? <Cloud size={15} /> : <CloudOff size={15} />}
@@ -279,7 +279,7 @@ export function CloudSyncManager() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Email address"
                   aria-label="Email address"
-                  className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-2 text-xs text-ink-100"
+                  className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-2 text-xs text-ink-100"
                 />
                 <div className="relative">
                   <input
@@ -290,7 +290,7 @@ export function CloudSyncManager() {
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Password"
                     aria-label="Password"
-                    className="w-full rounded-lg border border-ink-700 bg-ink-800 px-3 py-2 text-xs text-ink-100 pr-8"
+                    className="w-full rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-2 text-xs text-ink-100 pr-8"
                   />
                   <button
                     type="button"
@@ -347,7 +347,7 @@ export function CloudSyncManager() {
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   placeholder="Display Name (optional)"
-                  className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-2 text-xs text-ink-100"
+                  className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-2 text-xs text-ink-100"
                 />
                 <input
                   type="email"
@@ -357,7 +357,7 @@ export function CloudSyncManager() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Email address"
                   aria-label="Email address"
-                  className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-2 text-xs text-ink-100"
+                  className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-2 text-xs text-ink-100"
                 />
                 <input
                   type={showPassword ? 'text' : 'password'}
@@ -367,7 +367,7 @@ export function CloudSyncManager() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Password (min 6 chars)"
                   aria-label="Password"
-                  className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-2 text-xs text-ink-100"
+                  className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-2 text-xs text-ink-100"
                 />
               </div>
               <div className="flex items-center justify-end gap-2">
@@ -406,7 +406,7 @@ export function CloudSyncManager() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Email address"
-                  className="flex-1 rounded-lg border border-ink-700 bg-ink-800 px-3 py-2 text-xs text-ink-100"
+                  className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-2 text-xs text-ink-100"
                 />
                 <Button
                   type="button"
@@ -434,7 +434,7 @@ export function CloudSyncManager() {
             <button
               type="button"
               onClick={handleGoogleAuth}
-              className="flex items-center gap-2 rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-xs text-ink-200 hover:bg-ink-700 transition-colors"
+              className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-xs text-ink-200 hover:bg-ink-700 transition-colors"
             >
               <Chrome size={14} className="text-focus" /> Continue with Google
             </button>

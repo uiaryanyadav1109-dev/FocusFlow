@@ -109,7 +109,7 @@ export function SessionHistory({ history }: { history: SessionRecord[] }) {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by goal, task, or thought..."
-              className="w-full rounded-lg border border-ink-700 bg-ink-800 pl-9 pr-3 py-1.5 text-xs text-ink-100 placeholder-ink-400 focus:border-focus focus:outline-none"
+              className="w-full rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] pl-9 pr-3 py-1.5 text-xs text-ink-100 placeholder-ink-400 focus:border-focus focus:outline-none"
             />
           </div>
 
@@ -117,7 +117,7 @@ export function SessionHistory({ history }: { history: SessionRecord[] }) {
             <select
               value={tagFilter}
               onChange={(e) => setTagFilter(e.target.value)}
-              className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
+              className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
             >
               <option value="All">All Categories</option>
               {['Study', 'Deep Work', 'Writing', 'Research', 'Admin'].map((t) => (
@@ -130,7 +130,7 @@ export function SessionHistory({ history }: { history: SessionRecord[] }) {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as any)}
-              className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
+              className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
             >
               <option value="All">All Outcomes</option>
               <option value="Completed">Completed Only</option>
@@ -140,7 +140,7 @@ export function SessionHistory({ history }: { history: SessionRecord[] }) {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
+              className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
             >
               <option value="newest">Sort: Newest First</option>
               <option value="oldest">Sort: Oldest First</option>

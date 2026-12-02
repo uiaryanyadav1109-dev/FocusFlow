@@ -55,13 +55,13 @@ export function FocusEnvironmentCard({
       <Card className="p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Headphones size={16} className="text-brand-emerald" />
-            <h3 className="font-serif text-lg text-ink-100">Focus Environment</h3>
+            <Headphones size={16} className="text-[var(--primary)]" />
+            <h3 className="font-serif text-lg text-[var(--foreground)]">Focus Environment</h3>
           </div>
           <button
             type="button"
             onClick={onOpenAudio}
-            className="text-xs font-medium text-brand-emerald hover:underline"
+            className="text-xs font-medium text-[var(--primary)] hover:underline"
           >
             Mixer &rarr;
           </button>
@@ -79,13 +79,13 @@ export function FocusEnvironmentCard({
                 className={cx(
                   'flex items-center gap-2.5 rounded-xl border p-3 text-left transition-all',
                   active
-                    ? 'border-brand-emerald/50 bg-brand-emerald/15 text-ink-100 shadow-sm'
-                    : 'border-[var(--ff-border)] bg-elevated/60 text-ink-300 hover:border-[var(--ff-border-hover)]',
+                    ? 'border-[var(--border-hover)] bg-[var(--accent-soft)] text-[var(--foreground)] shadow-sm'
+                    : 'border-[var(--border)] bg-[var(--background-secondary)] text-[var(--foreground-secondary)] hover:border-[var(--border-hover)]',
                 )}
               >
                 <Icon
                   size={16}
-                  className={cx('shrink-0', active ? 'text-brand-emerald' : 'text-ink-400')}
+                  className={cx('shrink-0', active ? 'text-[var(--primary)]' : 'text-[var(--muted)]')}
                 />
                 <div className="min-w-0">
                   <div className="truncate text-xs font-semibold">{label}</div>
@@ -107,7 +107,7 @@ export function FocusEnvironmentCard({
             }
           }}
         >
-          <Maximize2 size={14} className="text-brand-emerald" />
+          <Maximize2 size={14} className="text-[var(--primary)]" />
           {session ? 'Enter Zen Mode' : 'Launch 25m Zen Session'}
         </Button>
       </Card>
@@ -116,8 +116,8 @@ export function FocusEnvironmentCard({
       <Card className="p-5 space-y-3.5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Shield size={16} className="text-brand-emerald" />
-            <h3 className="font-serif text-lg text-ink-100">Website Blocker</h3>
+            <Shield size={16} className="text-[var(--primary)]" />
+            <h3 className="font-serif text-lg text-[var(--foreground)]">Website Blocker</h3>
           </div>
           <Badge tone={blockerEnabled ? 'emerald' : 'amber'}>
             {blockerEnabled ? 'Armed' : 'Paused'}

@@ -107,7 +107,7 @@ export function TaskChecklist({ tasks, onTasksChange, syncWithEngine }: TaskChec
           value={newTitle}
           onChange={(e) => setNewTitle(e.target.value)}
           placeholder="Add step or milestone..."
-          className="flex-1 rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-xs text-ink-100 placeholder:text-ink-500 focus:border-focus focus:outline-none"
+          className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1.5 text-xs text-ink-100 placeholder:text-ink-500 focus:border-focus focus:outline-none"
         />
         <button
           type="submit"

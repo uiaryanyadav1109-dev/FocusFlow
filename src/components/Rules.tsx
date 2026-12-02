@@ -241,13 +241,13 @@ export function Rules({ settings, sessionActive = false }: RulesProps) {
             }}
             onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
             placeholder="e.g. twitter.com or https://news.ycombinator.com"
-            className="flex-1 rounded-lg border border-ink-700 bg-ink-800 px-3.5 py-2 text-xs text-ink-100 placeholder-ink-400 focus:border-focus focus:outline-none"
+            className="flex-1 rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3.5 py-2 text-xs text-ink-100 placeholder-ink-400 focus:border-focus focus:outline-none"
           />
 
           <select
             value={categoryInput}
             onChange={(e) => setCategoryInput(e.target.value as Category)}
-            className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-2 text-xs text-ink-200 focus:outline-none"
+            className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-2 text-xs text-ink-200 focus:outline-none"
           >
             {CATEGORIES.map((cat) => (
               <option key={cat} value={cat}>
@@ -259,7 +259,7 @@ export function Rules({ settings, sessionActive = false }: RulesProps) {
           <select
             value={actionInput}
             onChange={(e) => setActionInput(e.target.value as BlockingAction)}
-            className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-2 text-xs text-ink-200 focus:outline-none"
+            className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-2 text-xs text-ink-200 focus:outline-none"
           >
             <option value="nudge">Intervention Nudge</option>
             <option value="block">Restricted Shield</option>
@@ -315,7 +315,7 @@ export function Rules({ settings, sessionActive = false }: RulesProps) {
               value={filterQuery}
               onChange={(e) => setFilterQuery(e.target.value)}
               placeholder="Search websites..."
-              className="w-full rounded-lg border border-ink-700 bg-ink-800 pl-9 pr-3 py-1.5 text-xs text-ink-100 placeholder-ink-400 focus:border-focus focus:outline-none"
+              className="w-full rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] pl-9 pr-3 py-1.5 text-xs text-ink-100 placeholder-ink-400 focus:border-focus focus:outline-none"
             />
           </div>
 
@@ -388,7 +388,7 @@ export function Rules({ settings, sessionActive = false }: RulesProps) {
                       <select
                         value={editCategory}
                         onChange={(e) => setEditCategory(e.target.value as Category)}
-                        className="rounded border border-ink-700 bg-ink-800 px-2 py-1 text-xs text-ink-200"
+                        className="rounded border border-[var(--border)] bg-[var(--background-secondary)] px-2 py-1 text-xs text-ink-200"
                       >
                         {CATEGORIES.map((c) => (
                           <option key={c} value={c}>
@@ -399,7 +399,7 @@ export function Rules({ settings, sessionActive = false }: RulesProps) {
                       <select
                         value={editAction}
                         onChange={(e) => setEditAction(e.target.value as BlockingAction)}
-                        className="rounded border border-ink-700 bg-ink-800 px-2 py-1 text-xs text-ink-200"
+                        className="rounded border border-[var(--border)] bg-[var(--background-secondary)] px-2 py-1 text-xs text-ink-200"
                       >
                         <option value="nudge">Nudge</option>
                         <option value="block">Restricted</option>

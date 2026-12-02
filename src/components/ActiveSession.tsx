@@ -111,7 +111,7 @@ export function ActiveSession({ session, compact }: { session: Session; compact?
             <button
               type="button"
               onClick={() => setShowSounds(!showSounds)}
-              className="flex items-center gap-1.5 rounded-lg border border-ink-700 bg-ink-800 px-2.5 py-1 text-xs text-ink-300 hover:text-ink-100 transition-colors"
+              className="flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-2.5 py-1 text-xs text-ink-300 hover:text-ink-100 transition-colors"
               title="Ambient Sounds"
             >
               <Headphones size={13} className="text-focus" />
@@ -121,7 +121,7 @@ export function ActiveSession({ session, compact }: { session: Session; compact?
             <button
               type="button"
               onClick={() => setZenOpen(true)}
-              className="flex items-center gap-1.5 rounded-lg border border-ink-700 bg-ink-800 px-2.5 py-1 text-xs text-ink-300 hover:text-focus transition-colors"
+              className="flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-2.5 py-1 text-xs text-ink-300 hover:text-focus transition-colors"
               title="Enter Zen Fullscreen Mode"
             >
               <Maximize2 size={13} />

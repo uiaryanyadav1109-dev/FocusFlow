@@ -104,7 +104,7 @@ export function DashboardTodayTasks({
           <button
             type="button"
             onClick={onOpenFullTasks}
-            className="text-xs font-medium text-brand-emerald hover:underline px-2"
+            className="text-xs font-medium text-[var(--primary)] hover:underline px-2"
           >
             All Tasks &rarr;
           </button>
@@ -176,8 +176,8 @@ export function DashboardTodayTasks({
             className={cx(
               'rounded-full px-3 py-1 text-[11px] font-medium border transition-colors',
               filter === tab.id
-                ? 'border-brand-emerald/40 bg-brand-emerald/15 text-brand-emerald'
-                : 'border-[var(--ff-border)] bg-elevated/60 text-ink-400 hover:text-ink-200',
+                ? 'border-[var(--border-hover)] bg-[var(--accent-soft)] text-[var(--primary)]'
+                : 'border-[var(--border)] bg-[var(--background-secondary)] text-[var(--foreground-secondary)] hover:text-[var(--foreground)]',
             )}
           >
             {tab.label}

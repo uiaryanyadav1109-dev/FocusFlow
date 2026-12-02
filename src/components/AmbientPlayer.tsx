@@ -248,7 +248,7 @@ export function AmbientPlayer({ compact = false }: { compact?: boolean }) {
                   key={cm.id}
                   type="button"
                   onClick={() => audioEngine.applyPreset(cm)}
-                  className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-1 text-xs text-ink-200 hover:border-focus hover:text-focus transition-colors"
+                  className="rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-1 text-xs text-ink-200 hover:border-focus hover:text-focus transition-colors"
                 >
                   {cm.name}
                 </button>
@@ -331,7 +331,7 @@ export function AmbientPlayer({ compact = false }: { compact?: boolean }) {
               onChange={(e) => setCustomMixName(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSaveMix()}
               placeholder="e.g. My Coding Sanctuary"
-              className="w-full rounded-lg border border-ink-700 bg-ink-800 px-3.5 py-2 text-sm text-ink-100 focus:border-focus focus:outline-none"
+              className="w-full rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-3.5 py-2 text-sm text-ink-100 focus:border-focus focus:outline-none"
             />
             {savedSuccess && (
               <div className="flex items-center gap-1.5 text-xs text-focus">

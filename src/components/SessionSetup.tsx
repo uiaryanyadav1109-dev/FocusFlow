@@ -102,7 +102,7 @@ export function SessionSetup({ settings, compact }: { settings: Settings; compac
               className={`flex flex-col items-start rounded-xl border p-3 text-left transition-all ${
                 selectedMode === m.id
                   ? 'border-focus/70 bg-focus/15 text-focus shadow-md shadow-focus/10'
-                  : 'border-ink-700 bg-ink-800/80 text-ink-300 hover:border-ink-600 hover:text-ink-100'
+                  : 'border-[var(--border)] bg-[var(--background-secondary)]/80 text-ink-300 hover:border-ink-600 hover:text-ink-100'
               }`}
             >
               <div className="text-sm font-semibold">{m.label}</div>
@@ -210,7 +210,7 @@ export function SessionSetup({ settings, compact }: { settings: Settings; compac
               aria-pressed={sens === o.id}
               onClick={() => setSens(o.id)}
               className={`rounded-xl border p-3 text-left transition-all ${
-                sens === o.id ? 'border-nudge/60 bg-nudge/15 shadow-sm' : 'border-ink-700 bg-ink-800/80 hover:border-ink-600'
+                sens === o.id ? 'border-nudge/60 bg-nudge/15 shadow-sm' : 'border-[var(--border)] bg-[var(--background-secondary)]/80 hover:border-ink-600'
               }`}
             >
               <div className={`text-sm font-medium ${sens === o.id ? 'text-nudge' : 'text-ink-100'}`}>{o.title}</div>
