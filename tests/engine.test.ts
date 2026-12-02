@@ -220,13 +220,16 @@ await ok({ type: 'CANCEL' });
 console.log('--- 13. Audio mixer, analytics math, history model & gamification formulas ---');
 
 // A. Audio mixer multi-track and presets
-audioEngine.applyPreset(MIX_PRESETS[0]); // Rainy Study (rain + brown)
+audioEngine.applyPreset(MIX_PRESETS[0]); // Deep Work (deep-focus-synth + brown)
 const activeTracks = audioEngine.getActiveTracks();
-assert.ok(activeTracks.includes('rain') && activeTracks.includes('brown'), 'Multi-track preset loaded multiple sounds');
-audioEngine.setTrackVolume('rain', 0.85);
-assert.equal(audioEngine.getTrackStates().rain.volume, 0.85, 'Individual track volume set');
-audioEngine.toggleTrackMute('rain');
-assert.equal(audioEngine.getTrackStates().rain.muted, true, 'Track mute toggled');
+assert.ok(
+  activeTracks.includes('deep-focus-synth') && activeTracks.includes('brown'),
+  'Multi-track preset loaded multiple sounds',
+);
+audioEngine.setTrackVolume('brown', 0.85);
+assert.equal(audioEngine.getTrackStates().brown.volume, 0.85, 'Individual track volume set');
+audioEngine.toggleTrackMute('brown');
+assert.equal(audioEngine.getTrackStates().brown.muted, true, 'Track mute toggled');
 audioEngine.setMasterVolume(0.5);
 assert.equal(audioEngine.getMasterVolume(), 0.5, 'Master volume set');
 audioEngine.stopAll();

@@ -1,117 +1,192 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import {
-  Shield,
-  Headphones,
-  Sparkles,
   ArrowRight,
-  Download,
-  CheckSquare,
-  Clock,
   BarChart3,
-  Flame,
   CheckCircle2,
+  CheckSquare,
+  ChevronDown,
+  Clock,
+  Download,
   Github,
-  Globe,
-  Laptop,
-  Puzzle,
-  ExternalLink,
-  Wind,
+  Headphones,
   LayoutGrid,
+  Puzzle,
+  Shield,
+  Sliders,
+  Sparkles,
+  Zap,
 } from 'lucide-react';
-import { Button, Card } from '../../components/ui';
-import { PublicPagesModal } from '../../components/PublicPagesModal';
-import { InteractiveWalkthrough } from '../../components/InteractiveWalkthrough';
-import { ContactModal } from '../../components/ContactModal';
+import { Button, Card, cx } from '../../components/ui';
 import { PublicFooter } from '../../components/PublicFooter';
 import { PublicNavbar } from '../../components/PublicNavbar';
-import { AnimatedCounter, ScrollReveal } from '../../components/ScrollReveal';
+import { ScrollReveal } from '../../components/ScrollReveal';
 import { LandingProductShowcase } from '../../components/LandingProductShowcase';
-import {
-  InstallAccessModal,
-  type BeforeInstallPromptEvent,
-} from '../../components/InstallAccessModal';
+import type { BeforeInstallPromptEvent } from '../../components/InstallAccessModal';
 import { applyTheme, getInitialTheme, type ThemeMode } from '../../utils/theme';
 
+const InteractiveWalkthrough = lazy(() =>
+  import('../../components/InteractiveWalkthrough').then((m) => ({
+    default: m.InteractiveWalkthrough,
+  })),
+);
+const InstallAccessModal = lazy(() =>
+  import('../../components/InstallAccessModal').then((m) => ({
+    default: m.InstallAccessModal,
+  })),
+);
+const PublicPagesModal = lazy(() =>
+  import('../../components/PublicPagesModal').then((m) => ({
+    default: m.PublicPagesModal,
+  })),
+);
+const ContactModal = lazy(() =>
+  import('../../components/ContactModal').then((m) => ({
+    default: m.ContactModal,
+  })),
+);
+
 const GITHUB_REPO_URL = 'https://github.com/uiaryanyadav1109-dev/FocusFlow';
-const GITHUB_ISSUES_URL = 'https://github.com/uiaryanyadav1109-dev/FocusFlow/issues';
 
 interface LandingPageProps {
   onEnterApp: () => void;
   onOpenAuth?: (mode: 'signup' | 'login') => void;
 }
 
-const FEATURE_CARDS = [
+const FEATURE_PILLARS = [
   {
     icon: Clock,
-    title: 'Focus & Pomodoro Timer',
-    desc: 'Sprint (15m), Pomodoro (25m), Deep Flow (50m), or Ultradian (90m) intervals with accurate drift-free state tracking.',
-    accentText: 'text-[var(--primary)]',
-    accentBg: 'bg-[var(--accent-soft)]',
-    hoverBorder: 'hover:border-[var(--border-hover)]',
+    title: 'Focus & Productivity',
+    items: ['Pomodoro timer (15m / 25m / 50m / 90m)', 'Custom focus presets', 'Break management & auto-start', 'Distraction-free Zen Mode'],
   },
   {
     icon: CheckSquare,
-    title: 'Task Management & Subtasks',
-    desc: 'Capture objectives with priorities, due dates, tags, and checklist subtasks. Launch focus sessions directly from any task.',
-    accentText: 'text-[var(--primary)]',
-    accentBg: 'bg-[var(--accent-soft)]',
-    hoverBorder: 'hover:border-[var(--border-hover)]',
+    title: 'Task Management',
+    items: ['Task creation and organization', 'Priority levels & due dates', 'Subtasks and progress tracking', 'Launch focus directly from tasks'],
   },
   {
     icon: BarChart3,
-    title: 'Productivity Analytics',
-    desc: '10-week consistency heatmaps, 7-day charts, daily timelines, and peak productivity hour detection from local data.',
-    accentText: 'text-[var(--primary)]',
-    accentBg: 'bg-[var(--accent-soft)]',
-    hoverBorder: 'hover:border-[var(--border-hover)]',
+    title: 'Productivity Insights',
+    items: ['Searchable focus history', 'Weekly & monthly analytics charts', 'XP progression and achievements', 'Calendar streaks and consistency map'],
   },
   {
     icon: Shield,
-    title: 'Website Distraction Blocking',
-    desc: 'Configurable blocklists, preset packs, and temporary exception windows enforced natively via the Chrome Extension.',
-    accentText: 'text-[var(--primary)]',
-    accentBg: 'bg-[var(--accent-soft)]',
-    hoverBorder: 'hover:border-[var(--border-hover)]',
-  },
-  {
-    icon: Wind,
-    title: 'Zen Mode & Box Breathing',
-    desc: 'Full-screen distraction-free view with rhythmic 4-4-4-4 breathing cues and a scratchpad for stray thoughts.',
-    accentText: 'text-[var(--primary)]',
-    accentBg: 'bg-[var(--accent-soft)]',
-    hoverBorder: 'hover:border-[var(--border-hover)]',
+    title: 'Distraction Management',
+    items: ['Domain & subdomain website blocker', 'Session distraction scratchpad', 'Scheduled blocking windows', 'Gentle, moderate, or strict modes'],
   },
   {
     icon: Headphones,
-    title: 'Ambient Sound Mixer',
-    desc: 'Synthesize and mix Rain, Ocean surf, Pink noise, Brown noise, and 40Hz Gamma waves offline via Web Audio API.',
-    accentText: 'text-[var(--primary)]',
-    accentBg: 'bg-[var(--accent-soft)]',
-    hoverBorder: 'hover:border-[var(--border-hover)]',
+    title: 'Ambient Environment',
+    items: ['Nature soundscapes (rain, ocean, forest)', 'Focus and instrumental music', 'Multi-layer custom mixing', 'Procedural Web Audio (works offline)'],
   },
   {
-    icon: Flame,
-    title: 'Streaks & Achievements',
-    desc: 'Build daily focus streaks, earn progression XP, and unlock milestones verified locally without manipulative loops.',
-    accentText: 'text-[var(--primary)]',
-    accentBg: 'bg-[var(--accent-soft)]',
-    hoverBorder: 'hover:border-[var(--border-hover)]',
+    icon: Sliders,
+    title: 'Personalization',
+    items: ['Light, dark, and system themes', 'Accent colors & layout density', 'Customizable dashboard widgets', 'Notification & quiet-hours controls'],
   },
+] as const;
+
+const EXTENSION_CAPABILITIES = [
+  'Quick focus timer synced with background alarms',
+  'Quick task creation, editing, priority & completion',
+  'One-click website blocking for the active tab',
+  'Fast distraction capture to Inbox & scratchpad',
+  'Right-click context menu shortcuts on any page',
+  'Desktop notifications for sessions, breaks & blocking',
+  'Website synchronization via Chrome Extension ID pairing',
+] as const;
+
+const HOW_IT_WORKS_STEPS = [
+  {
+    step: '01',
+    title: 'Create an account or enter the app',
+    desc: 'Start immediately in local-first mode or sign in with optional cloud sync.',
+  },
+  {
+    step: '02',
+    title: 'Organize tasks and choose a session',
+    desc: 'Prioritize today’s work and select Pomodoro, Deep Flow, Sprint, or a custom duration.',
+  },
+  {
+    step: '03',
+    title: 'Stay focused with audio and blocking',
+    desc: 'Layer ambient sounds, block distracting sites, and capture stray thoughts in one click.',
+  },
+  {
+    step: '04',
+    title: 'Review insights and track progress',
+    desc: 'Inspect real session logs, weekly charts, streaks, and unlocked achievements.',
+  },
+] as const;
+
+const WHY_FOCUSFLOW = [
   {
     icon: LayoutGrid,
-    title: 'Customizable Dashboard',
-    desc: 'Reorder widgets with drag-and-drop, toggle visibility, resize sections, or switch between Focus and Minimal presets.',
-    accentText: 'text-[var(--primary)]',
-    accentBg: 'bg-[var(--accent-soft)]',
-    hoverBorder: 'hover:border-[var(--border-hover)]',
+    title: 'Productivity tools in one workspace',
+    desc: 'Timer, tasks, soundscapes, blocker rules, and analytics live together without context switching.',
+  },
+  {
+    icon: Shield,
+    title: 'Focus without unnecessary distractions',
+    desc: 'Monochrome surfaces, Zen Mode, and domain shielding keep attention on the task at hand.',
+  },
+  {
+    icon: CheckSquare,
+    title: 'Organized task management',
+    desc: 'List and Kanban views, subtasks, priorities, and due dates connect straight to your timer.',
+  },
+  {
+    icon: BarChart3,
+    title: 'Useful productivity insights',
+    desc: 'Metrics are calculated from your actual recorded sessions—never fabricated numbers.',
   },
   {
     icon: Puzzle,
-    title: 'Chrome Extension (MV3)',
-    desc: 'Compact popup timer control center with Manifest V3 background alarms and zero-telemetry domain shielding.',
-    accentText: 'text-[var(--primary)]',
-    accentBg: 'bg-[var(--accent-soft)]',
-    hoverBorder: 'hover:border-[var(--border-hover)]',
+    title: 'Browser-based productivity support',
+    desc: 'The Manifest V3 Chrome companion keeps timers, tasks, and site blocking one click away.',
+  },
+  {
+    icon: Sliders,
+    title: 'Personalizable experience',
+    desc: 'Customize themes, accent colors, dashboard widgets, audio mixes, and notification rules.',
+  },
+] as const;
+
+const FAQ_ITEMS = [
+  {
+    q: 'What is FocusFlow?',
+    a: 'FocusFlow is a calm productivity workspace combining a focus timer, task manager, ambient sound studio, distraction blocker, and analytics—paired with a Manifest V3 Chrome extension.',
+  },
+  {
+    q: 'Is FocusFlow free?',
+    a: 'Yes. FocusFlow is free and open-source under its repository license, with local-first storage built in.',
+  },
+  {
+    q: 'How does the focus timer work?',
+    a: 'Choose Pomodoro (25m), Flow (45m), Sprint (15m), Ultradian (90m), or custom durations. The timer uses timestamp-based calculations so remaining time stays accurate across pauses and refreshes.',
+  },
+  {
+    q: 'Can I manage tasks?',
+    a: 'Yes. You can create tasks with priorities, due dates, tags, and subtasks, view them in List or Kanban mode, and start a focus session directly from any task.',
+  },
+  {
+    q: 'Does FocusFlow support website blocking?',
+    a: 'Yes. You can configure domain and subdomain rules, blocking schedules, and gentle/moderate/strict modes. Live cross-tab blocking is enforced when the FocusFlow Chrome extension is installed.',
+  },
+  {
+    q: 'Can I use FocusFlow through Chrome?',
+    a: 'Yes. The FocusFlow Chrome extension (Manifest V3) provides a compact popup timer, quick task manager, active-tab site blocker, distraction capture, and right-click context menu shortcuts. It can be loaded unpacked from the built dist/ folder in Chrome Developer Mode.',
+  },
+  {
+    q: 'Is my data saved?',
+    a: 'Yes. Your tasks, sessions, habits, journal, and preferences are stored locally in IndexedDB/localStorage (and chrome.storage.local in the extension), with optional JSON/CSV backup export and optional Supabase cloud sync.',
+  },
+  {
+    q: 'Does it support dark mode?',
+    a: 'Yes. FocusFlow supports Obsidian Dark mode, Clean Light mode, and System preference, plus accent colors and reduced-motion accessibility.',
+  },
+  {
+    q: 'How can I report an issue or contribute?',
+    a: 'Visit the official GitHub repository at github.com/uiaryanyadav1109-dev/FocusFlow to open an issue, review the code, or submit a pull request.',
   },
 ] as const;
 
@@ -126,6 +201,7 @@ export function LandingPage({ onEnterApp, onOpenAuth }: LandingPageProps) {
       : false,
   );
   const [theme, setTheme] = useState<ThemeMode>(() => getInitialTheme());
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
   useEffect(() => {
     applyTheme(theme);
@@ -160,12 +236,14 @@ export function LandingPage({ onEnterApp, onOpenAuth }: LandingPageProps) {
     return outcome;
   };
 
-  const handleInstallAppClick = async () => {
-    if (deferredPrompt) {
-      const outcome = await handleTriggerNativeInstall();
-      if (outcome === 'accepted') return;
-    }
-    setInstallModalTab('pwa');
+  const scrollTo = (id: string) => {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const handlePrimaryStart = () => {
+    if (onOpenAuth) onOpenAuth('signup');
+    else onEnterApp();
   };
 
   return (
@@ -174,12 +252,6 @@ export function LandingPage({ onEnterApp, onOpenAuth }: LandingPageProps) {
       data-page="landing"
       className="relative min-h-screen bg-[var(--background)] text-[var(--foreground)] font-sans overflow-x-clip transition-colors duration-200"
     >
-      {/* Subtle Ambient Lighting Orbs */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-        <div className="animate-ambient-a absolute -top-40 left-1/4 w-[700px] h-[700px] rounded-full bg-white/[0.03] blur-[160px]" />
-        <div className="animate-ambient-b absolute top-1/3 -right-32 w-[620px] h-[620px] rounded-full bg-white/[0.025] blur-[170px]" />
-      </div>
-
       <PublicNavbar
         theme={theme}
         onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
@@ -189,318 +261,345 @@ export function LandingPage({ onEnterApp, onOpenAuth }: LandingPageProps) {
         onOpenContact={() => setShowContact(true)}
       />
 
-      {/* 1. Hero Section */}
-      <section className="relative z-10 mx-auto max-w-6xl px-6 pt-16 sm:pt-20 pb-16 text-center">
-        <div className="mx-auto max-w-3xl space-y-6">
-          <div className="animate-hero-1 inline-flex items-center gap-2 rounded-full border border-[var(--gold-border)] bg-[var(--gold-soft)] px-4 py-1.5 text-xs font-semibold text-[var(--foreground)]">
-            <Sparkles size={14} className="text-[var(--gold)]" /> Offline-First &middot; Zero Telemetry &middot; Local-Only Platform
-          </div>
+      <main>
+        {/* 1. Hero Section */}
+        <section className="relative mx-auto max-w-6xl px-6 pt-16 sm:pt-24 pb-12 text-center">
+          <div className="mx-auto max-w-3xl space-y-6">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-4 py-1.5 text-xs font-medium text-[var(--foreground-secondary)]">
+              <Sparkles size={13} className="text-[var(--gold)]" />
+              <span>Local-First Productivity Workspace &amp; Chrome Companion</span>
+            </div>
 
-          <h1 className="animate-hero-2 font-serif text-4xl sm:text-6xl md:text-7xl font-normal tracking-tight text-[var(--foreground)] leading-[1.08]">
-            Make time for what matters. Less distraction. More progress.
-          </h1>
+            <h1 className="font-serif text-4xl sm:text-6xl md:text-[64px] font-normal tracking-tight text-[var(--foreground)] leading-[1.06]">
+              Make Every Moment Count.
+            </h1>
 
-          <p className="animate-hero-3 mx-auto max-w-2xl text-base sm:text-lg text-[var(--foreground-secondary)] leading-relaxed font-normal">
-            FocusFlow brings together structured focus sessions, task planning, distraction shielding,
-            procedural ambient audio, and evidence-based productivity insights into a single unified workspace.
-          </p>
-
-          <div className="animate-hero-4 flex flex-wrap items-center justify-center gap-3 pt-3">
-            <Button
-              variant="gradient"
-              onClick={onEnterApp}
-              className="w-full sm:w-auto h-12 px-6 text-sm font-semibold shadow-glow-gold"
-            >
-              Start Using FocusFlow <ArrowRight size={16} />
-            </Button>
-            <Button
-              variant="subtle"
-              onClick={() => void handleInstallAppClick()}
-              className="w-full sm:w-auto h-12 px-5 text-sm font-medium"
-            >
-              <Download size={15} /> {isStandaloneInstalled ? 'App Installed' : 'Install App'}
-            </Button>
-            <Button
-              variant="subtle"
-              onClick={() => setInstallModalTab('extension')}
-              className="w-full sm:w-auto h-12 px-5 text-sm font-medium"
-            >
-              <Puzzle size={15} /> Browser Extension
-            </Button>
-            <a
-              href={GITHUB_REPO_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex w-full sm:w-auto h-12 items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 text-sm font-medium text-[var(--foreground)] hover:border-[var(--border-hover)] hover:bg-[var(--hover-surface)] transition-all duration-150 active:scale-[0.98] whitespace-nowrap"
-            >
-              <Github size={15} /> View Source
-            </a>
-          </div>
-        </div>
-      </section>
-
-      {/* 1b. Verifiable Architecture Metrics Strip */}
-      <section className="relative z-10 mx-auto max-w-6xl px-6 py-8">
-        <ScrollReveal>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            {[
-              { value: 4, suffix: '', label: 'Focus Timer Presets', sub: '15m, 25m, 50m & 90m' },
-              { value: 5, suffix: '', label: 'Ambient Sound Engines', sub: 'Real-time Web Audio API' },
-              { value: 7, suffix: '', label: 'Dashboard Widgets', sub: 'Drag-and-drop & presets' },
-              { value: 0, suffix: '', label: 'External Trackers', sub: 'Local-first & zero telemetry' },
-            ].map((stat) => (
-              <div
-                key={stat.label}
-                className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-4 text-center sm:text-left transition-colors hover:border-[var(--border-hover)]"
-              >
-                <div className="font-serif text-3xl text-[var(--gold)]">
-                  <AnimatedCounter target={stat.value} suffix={stat.suffix} />
-                </div>
-                <div className="text-xs font-semibold text-[var(--foreground)] mt-1">{stat.label}</div>
-                <div className="text-[11px] text-[var(--foreground-secondary)]">{stat.sub}</div>
-              </div>
-            ))}
-          </div>
-        </ScrollReveal>
-      </section>
-
-      {/* 2. Animated Product Showcase Section */}
-      <section id="showcase" className="relative z-10 mx-auto max-w-6xl px-6 py-16 scroll-mt-20">
-        <ScrollReveal>
-          <LandingProductShowcase onEnterApp={onEnterApp} />
-        </ScrollReveal>
-      </section>
-
-      {/* 3. Interactive Walkthrough Section (How It Works) */}
-      <section id="walkthrough" className="relative z-10 mx-auto max-w-6xl px-6 py-16 scroll-mt-20">
-        <ScrollReveal>
-          <InteractiveWalkthrough onStartWorkspace={onEnterApp} />
-        </ScrollReveal>
-      </section>
-
-      {/* 4. Product Overview & Pillars (9 Real Implemented Features) */}
-      <section id="features" className="relative z-10 mx-auto max-w-6xl px-6 py-16 scroll-mt-20">
-        <ScrollReveal>
-          <div className="text-center max-w-2xl mx-auto space-y-2 mb-12">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--gold)]">
-              All-In-One Ecosystem
-            </span>
-            <h2 className="font-serif text-3xl sm:text-4xl text-[var(--foreground)]">
-              Everything you need to get into your flow.
-            </h2>
-            <p className="text-xs sm:text-sm text-[var(--foreground-secondary)]">
-              Stop juggling disconnected apps for timers, to-do lists, ambient noise, website blockers, and focus logs.
+            <p className="mx-auto max-w-2xl text-base sm:text-lg text-[var(--foreground-secondary)] leading-relaxed">
+              FocusFlow brings your focus sessions, tasks, productivity insights and distraction
+              control together in one workspace.
             </p>
+
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <Button
+                variant="gold"
+                onClick={handlePrimaryStart}
+                className="w-full sm:w-auto h-11 px-6 text-sm font-semibold"
+              >
+                Get Started Free <ArrowRight size={15} />
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => scrollTo('features')}
+                className="w-full sm:w-auto h-11 px-5 text-sm font-medium"
+              >
+                Explore Features
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => scrollTo('extension')}
+                className="w-full sm:w-auto h-11 px-5 text-sm font-medium"
+              >
+                <Puzzle size={15} /> Chrome Extension
+              </Button>
+            </div>
           </div>
-        </ScrollReveal>
+        </section>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 text-left">
-          {FEATURE_CARDS.map((feature, idx) => {
-            const Icon = feature.icon;
-            return (
-              <ScrollReveal key={feature.title} delayMs={(idx % 3) * 70}>
-                <Card
-                  className={`group h-full p-7 space-y-3.5 border-[var(--border)] ${feature.hoverBorder} transition-all duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-panel)]`}
-                >
-                  <div
-                    className={`flex h-11 w-11 items-center justify-center rounded-2xl ${feature.accentBg} ${feature.accentText} mb-2 shadow-sm transition-transform duration-300 group-hover:scale-110`}
-                  >
-                    <Icon size={22} />
-                  </div>
-                  <h3 className="font-serif text-xl text-[var(--foreground)]">{feature.title}</h3>
-                  <p className="text-xs text-[var(--foreground-secondary)] leading-relaxed">
-                    {feature.desc}
-                  </p>
-                </Card>
-              </ScrollReveal>
-            );
-          })}
-        </div>
-      </section>
+        {/* 2. Product Preview */}
+        <section id="showcase" className="mx-auto max-w-6xl px-6 py-12 scroll-mt-20">
+          <ScrollReveal>
+            <LandingProductShowcase onEnterApp={onEnterApp} />
+          </ScrollReveal>
+        </section>
 
-      {/* 5. Product Ecosystem (Web vs Extension) */}
-      <section id="ecosystem" className="relative z-10 mx-auto max-w-6xl px-6 py-16 scroll-mt-20">
-        <ScrollReveal>
-          <Card className="p-8 sm:p-12 border-[var(--border)] shadow-[var(--shadow-panel)] space-y-8">
-            <div className="max-w-2xl mx-auto text-center space-y-2">
+        {/* 3. Features Overview */}
+        <section id="features" className="mx-auto max-w-6xl px-6 py-16 scroll-mt-20">
+          <ScrollReveal>
+            <div className="text-center max-w-2xl mx-auto space-y-2.5 mb-12">
               <span className="text-xs font-semibold uppercase tracking-wider text-[var(--gold)]">
-                Seamless Integration
+                Capabilities
               </span>
-              <h2 className="font-serif text-3xl text-[var(--foreground)]">
-                Web Workspace &amp; Chrome Extension
+              <h2 className="font-serif text-3xl sm:text-4xl text-[var(--foreground)]">
+                Everything you need in one calm workspace.
               </h2>
-              <p className="text-xs sm:text-sm text-[var(--foreground-secondary)]">
-                Two interfaces powered by the exact same local state and storage engine.
+              <p className="text-sm text-[var(--foreground-secondary)]">
+                Built around real, tested workflows for deep focus, task execution, and distraction control.
               </p>
             </div>
+          </ScrollReveal>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-left">
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-6 space-y-3 transition-colors hover:border-[var(--border-hover)]">
-                <h3 className="font-serif text-xl text-[var(--foreground)]">FocusFlow Web Workspace</h3>
-                <p className="text-xs text-[var(--foreground-secondary)] leading-relaxed">
-                  The comprehensive command center for planning your daily focus blocks, managing task checklists, reviewing 10-week analytics, mixing ambient sounds, and customizing your dashboard.
-                </p>
-                <div className="flex items-center gap-2 text-xs text-[var(--gold)] font-medium pt-2">
-                  <CheckCircle2 size={16} /> Accessible from any browser, installable as a standalone PWA.
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-6 space-y-3 transition-colors hover:border-[var(--border-hover)]">
-                <h3 className="font-serif text-xl text-[var(--foreground)]">
-                  FocusFlow Chrome Extension (MV3)
-                </h3>
-                <p className="text-xs text-[var(--foreground-secondary)] leading-relaxed">
-                  A compact popup control center that enforces website distraction blocking, syncs timer state with your web workspace, and wakes up background alarms when sessions end.
-                </p>
-                <div className="flex items-center gap-2 text-xs text-[var(--gold)] font-medium pt-2">
-                  <CheckCircle2 size={16} /> Native Manifest V3 background service worker with zero telemetry.
-                </div>
-              </div>
-            </div>
-          </Card>
-        </ScrollReveal>
-      </section>
-
-      {/* 6. Your FocusFlow. Your Way. Access Section */}
-      <section id="get-focusflow" className="relative z-10 mx-auto max-w-6xl px-6 py-16 scroll-mt-20">
-        <ScrollReveal>
-          <div className="text-center max-w-2xl mx-auto space-y-2 mb-10">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">
-              Access &amp; Downloads
-            </span>
-            <h2 className="font-serif text-3xl sm:text-4xl text-[var(--foreground)]">
-              Your FocusFlow. Your Way.
-            </h2>
-            <p className="text-xs sm:text-sm text-[var(--muted-foreground)]">
-              Use FocusFlow in your browser, install it on your device, or explore the source code.
-            </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {FEATURE_PILLARS.map((pillar, idx) => {
+              const Icon = pillar.icon;
+              return (
+                <ScrollReveal key={pillar.title} delayMs={(idx % 3) * 60}>
+                  <Card className="h-full p-6 space-y-4 border-[var(--border)] hover:border-[var(--border-hover)] transition-colors">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] text-[var(--gold)]">
+                        <Icon size={18} />
+                      </div>
+                      <h3 className="font-serif text-xl text-[var(--foreground)]">{pillar.title}</h3>
+                    </div>
+                    <ul className="space-y-2 text-xs sm:text-sm text-[var(--foreground-secondary)]">
+                      {pillar.items.map((item) => (
+                        <li key={item} className="flex items-start gap-2">
+                          <CheckCircle2
+                            size={14}
+                            className="shrink-0 mt-0.5 text-[var(--gold)]"
+                          />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </Card>
+                </ScrollReveal>
+              );
+            })}
           </div>
-        </ScrollReveal>
+        </section>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 text-left">
-          <ScrollReveal delayMs={0}>
-            <Card className="h-full p-6 flex flex-col justify-between space-y-4 transition-all duration-300 hover:-translate-y-1 hover:border-[var(--border-hover)]">
-              <div className="space-y-2.5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--primary)]">
-                  <Globe size={20} />
+        {/* 4. Chrome Extension Showcase */}
+        <section id="extension" className="mx-auto max-w-6xl px-6 py-16 scroll-mt-20">
+          <ScrollReveal>
+            <Card className="p-6 sm:p-10 border-[var(--border)]">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <div className="lg:col-span-7 space-y-5">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-[var(--gold-border)] bg-[var(--gold-soft)] px-3 py-1 text-[11px] font-semibold text-[var(--gold)]">
+                    <Puzzle size={13} />
+                    <span>Manifest V3 Extension · Available via Developer Mode</span>
+                  </div>
+
+                  <h2 className="font-serif text-3xl sm:text-4xl text-[var(--foreground)]">
+                    Stay Focused Without Leaving Your Browser.
+                  </h2>
+
+                  <p className="text-sm text-[var(--foreground-secondary)] leading-relaxed">
+                    Control your timer, manage today&apos;s tasks, block distracting websites on the
+                    active tab, and capture notes from any page—without switching away from your work.
+                  </p>
+
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-[var(--foreground-secondary)]">
+                    {EXTENSION_CAPABILITIES.map((cap) => (
+                      <li key={cap} className="flex items-start gap-2">
+                        <CheckCircle2 size={14} className="shrink-0 mt-0.5 text-[var(--gold)]" />
+                        <span>{cap}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="flex flex-wrap items-center gap-3 pt-2">
+                    <Button
+                      variant="gold"
+                      onClick={() => setInstallModalTab('extension')}
+                    >
+                      <Download size={14} /> Get Extension &amp; Install Guide
+                    </Button>
+                    <a
+                      href={GITHUB_REPO_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--foreground)] hover:border-[var(--border-hover)] hover:bg-[var(--hover-surface)] transition-colors"
+                    >
+                      <Github size={15} /> Source Code
+                    </a>
+                  </div>
                 </div>
-                <h3 className="font-serif text-lg text-[var(--foreground)]">Web App</h3>
-                <p className="text-xs text-[var(--muted-foreground)] leading-relaxed">
-                  No installation required. Runs directly in your browser with local-first persistence.
-                </p>
+
+                {/* Genuine Extension Popup Preview */}
+                <div className="lg:col-span-5 flex justify-center">
+                  <div className="w-full max-w-[340px] rounded-2xl border border-[var(--border)] bg-[var(--background)] p-4 shadow-xl space-y-3">
+                    <div className="flex items-center justify-between border-b border-[var(--border)] pb-2.5">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold text-[var(--foreground)]">
+                          FocusFlow
+                        </span>
+                        <span className="rounded-full border border-[var(--gold-border)] bg-[var(--gold-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--gold)]">
+                          Focusing
+                        </span>
+                      </div>
+                      <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-400">
+                        <Shield size={10} /> Shield ON
+                      </span>
+                    </div>
+
+                    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 text-center space-y-1">
+                      <div className="text-[10px] uppercase tracking-wider text-[var(--foreground-muted)]">
+                        Pomodoro · Deep Work
+                      </div>
+                      <div className="font-mono text-3xl font-bold tabular-nums text-[var(--foreground)]">
+                        24:18
+                      </div>
+                      <div className="text-[11px] text-[var(--foreground-secondary)]">
+                        Ship Q4 Product Architecture
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs">
+                        <span className="flex items-center gap-2 text-[var(--foreground)]">
+                          <CheckSquare size={13} className="text-[var(--gold)]" />
+                          Finalize release notes
+                        </span>
+                        <span className="text-[10px] text-[var(--foreground-muted)]">High</span>
+                      </div>
+                      <div className="flex items-center justify-between rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs">
+                        <span className="flex items-center gap-2 text-[var(--foreground-secondary)]">
+                          <Zap size={13} className="text-[var(--gold)]" />
+                          Right-click: Add to Notes
+                        </span>
+                        <span className="text-[10px] text-[var(--foreground-muted)]">MV3</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <Button variant="primary" onClick={onEnterApp} className="w-full text-xs py-2">
-                Open FocusFlow <ArrowRight size={13} />
-              </Button>
             </Card>
           </ScrollReveal>
+        </section>
 
-          <ScrollReveal delayMs={70}>
-            <Card className="h-full p-6 flex flex-col justify-between space-y-4 transition-all duration-300 hover:-translate-y-1 hover:border-[var(--border-hover)]">
-              <div className="space-y-2.5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--gold-soft)] text-[var(--gold)]">
-                  <Laptop size={20} />
-                </div>
-                <h3 className="font-serif text-lg text-[var(--foreground)]">Desktop &amp; Mobile App</h3>
-                <p className="text-xs text-[var(--muted-foreground)] leading-relaxed">
-                  Install FocusFlow as a PWA-powered experience for quick offline access from your device.
-                </p>
-              </div>
-              <Button
-                variant="subtle"
-                onClick={() => void handleInstallAppClick()}
-                className="w-full text-xs py-2"
-              >
-                <Download size={13} /> {isStandaloneInstalled ? 'Installed on Device' : 'Install FocusFlow'}
-              </Button>
-            </Card>
+        {/* 5. How FocusFlow Works */}
+        <section id="how-it-works" className="mx-auto max-w-6xl px-6 py-16 scroll-mt-20">
+          <ScrollReveal>
+            <div className="text-center max-w-2xl mx-auto space-y-2 mb-10">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--gold)]">
+                Workflow
+              </span>
+              <h2 className="font-serif text-3xl sm:text-4xl text-[var(--foreground)]">
+                How FocusFlow Works
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
+              {HOW_IT_WORKS_STEPS.map((item) => (
+                <Card key={item.step} className="p-5 space-y-2.5 border-[var(--border)]">
+                  <span className="font-mono text-xs font-semibold text-[var(--gold)]">
+                    STEP {item.step}
+                  </span>
+                  <h3 className="text-sm font-semibold text-[var(--foreground)]">{item.title}</h3>
+                  <p className="text-xs text-[var(--foreground-secondary)] leading-relaxed">
+                    {item.desc}
+                  </p>
+                </Card>
+              ))}
+            </div>
+
+            <Suspense fallback={<div className="h-40 rounded-2xl border border-[var(--border)] bg-[var(--surface)]" />}>
+              <InteractiveWalkthrough onStartWorkspace={onEnterApp} />
+            </Suspense>
           </ScrollReveal>
+        </section>
 
-          <ScrollReveal delayMs={140}>
-            <Card className="h-full p-6 flex flex-col justify-between space-y-4 transition-all duration-300 hover:-translate-y-1 hover:border-[var(--border-hover)]">
-              <div className="space-y-2.5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--primary)]">
-                  <Puzzle size={20} />
-                </div>
-                <h3 className="font-serif text-lg text-[var(--foreground)]">Browser Extension</h3>
-                <p className="text-xs text-[var(--muted-foreground)] leading-relaxed">
-                  Add FocusFlow to Chrome for quick timer access and Manifest V3 website distraction blocking.
-                </p>
-              </div>
-              <Button
-                variant="subtle"
-                onClick={() => setInstallModalTab('extension')}
-                className="w-full text-xs py-2"
-              >
-                <Puzzle size={13} /> Get Browser Extension
-              </Button>
-            </Card>
+        {/* 6. Why FocusFlow */}
+        <section id="why-focusflow" className="mx-auto max-w-6xl px-6 py-16 scroll-mt-20">
+          <ScrollReveal>
+            <div className="text-center max-w-2xl mx-auto space-y-2 mb-10">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--gold)]">
+                Why FocusFlow
+              </span>
+              <h2 className="font-serif text-3xl sm:text-4xl text-[var(--foreground)]">
+                Designed for calm, deliberate work.
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {WHY_FOCUSFLOW.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Card key={item.title} className="p-6 space-y-2.5 border-[var(--border)]">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] text-[var(--gold)]">
+                      <Icon size={16} />
+                    </div>
+                    <h3 className="text-sm font-semibold text-[var(--foreground)]">{item.title}</h3>
+                    <p className="text-xs text-[var(--foreground-secondary)] leading-relaxed">
+                      {item.desc}
+                    </p>
+                  </Card>
+                );
+              })}
+            </div>
           </ScrollReveal>
+        </section>
 
-          <ScrollReveal delayMs={210}>
-            <Card className="h-full p-6 flex flex-col justify-between space-y-4 transition-all duration-300 hover:-translate-y-1 hover:border-[var(--border-hover)]">
-              <div className="space-y-2.5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--background-secondary)] text-[var(--foreground)] border border-[var(--border)]">
-                  <Github size={20} />
-                </div>
-                <h3 className="font-serif text-lg text-[var(--foreground)]">Open Source</h3>
-                <p className="text-xs text-[var(--muted-foreground)] leading-relaxed">
-                  Explore the source code, report issues, and contribute to FocusFlow on GitHub.
-                </p>
-              </div>
-              <div className="space-y-2">
+        {/* 7. FAQ Section */}
+        <section id="faq" className="mx-auto max-w-4xl px-6 py-16 scroll-mt-20">
+          <ScrollReveal>
+            <div className="text-center space-y-2 mb-10">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--gold)]">
+                FAQ
+              </span>
+              <h2 className="font-serif text-3xl sm:text-4xl text-[var(--foreground)]">
+                Frequently Asked Questions
+              </h2>
+            </div>
+
+            <div className="space-y-3">
+              {FAQ_ITEMS.map((item, idx) => {
+                const open = openFaqIndex === idx;
+                return (
+                  <Card key={item.q} className="border-[var(--border)] overflow-hidden">
+                    <button
+                      type="button"
+                      aria-expanded={open}
+                      aria-controls={`faq-panel-${idx}`}
+                      onClick={() => setOpenFaqIndex(open ? null : idx)}
+                      className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-medium text-[var(--foreground)] hover:bg-[var(--hover-surface)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold)]"
+                    >
+                      <span>{item.q}</span>
+                      <ChevronDown
+                        size={16}
+                        className={cx(
+                          'shrink-0 text-[var(--foreground-muted)] transition-transform duration-200',
+                          open && 'rotate-180 text-[var(--gold)]',
+                        )}
+                      />
+                    </button>
+                    {open && (
+                      <div
+                        id={`faq-panel-${idx}`}
+                        className="border-t border-[var(--border)] px-5 py-3.5 text-xs sm:text-sm text-[var(--foreground-secondary)] leading-relaxed"
+                      >
+                        {item.a}
+                      </div>
+                    )}
+                  </Card>
+                );
+              })}
+            </div>
+          </ScrollReveal>
+        </section>
+
+        {/* 8. Final Call to Action */}
+        <section className="mx-auto max-w-5xl px-6 pt-8 pb-20">
+          <ScrollReveal>
+            <Card className="p-8 sm:p-12 text-center space-y-5 border-[var(--border)]">
+              <h2 className="font-serif text-3xl sm:text-5xl text-[var(--foreground)]">
+                Your Next Focus Session Starts Here.
+              </h2>
+              <p className="mx-auto max-w-xl text-sm sm:text-base text-[var(--foreground-secondary)]">
+                Bring your tasks, time and attention together with FocusFlow.
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                <Button
+                  variant="gold"
+                  onClick={handlePrimaryStart}
+                  className="h-11 px-6 text-sm font-semibold"
+                >
+                  Get Started <ArrowRight size={15} />
+                </Button>
                 <a
                   href={GITHUB_REPO_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-2 text-xs font-medium text-[var(--foreground)] hover:border-[var(--border-hover)] transition-colors"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 text-sm font-medium text-[var(--foreground)] hover:border-[var(--border-hover)] hover:bg-[var(--hover-surface)] transition-colors"
                 >
-                  <Github size={13} /> View Source Code <ExternalLink size={11} />
+                  <Github size={15} /> Explore the Project
                 </a>
-                <div className="flex items-center justify-between text-[11px] text-[var(--muted-foreground)] px-1">
-                  <a
-                    href={GITHUB_ISSUES_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:text-[var(--primary)] hover:underline"
-                  >
-                    Report a bug
-                  </a>
-                  <a
-                    href={GITHUB_REPO_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:text-[var(--primary)] hover:underline"
-                  >
-                    Contribute
-                  </a>
-                </div>
               </div>
             </Card>
           </ScrollReveal>
-        </div>
-      </section>
+        </section>
+      </main>
 
-      {/* 7. Call To Action Footer Banner */}
-      <section className="relative z-10 mx-auto max-w-6xl px-6 py-16 text-center">
-        <ScrollReveal>
-          <div className="rounded-3xl glass-panel border-[var(--border)] bg-[image:var(--grad-surface)] p-10 sm:p-14 space-y-6">
-            <h2 className="font-serif text-3xl sm:text-5xl text-[var(--foreground)]">
-              Ready to reclaim your concentration?
-            </h2>
-            <p className="text-sm sm:text-base text-[var(--foreground-secondary)] max-w-xl mx-auto leading-relaxed">
-              No forced accounts. No tracking. Completely free and runs offline on your machine.
-            </p>
-            <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
-              <Button variant="gradient" onClick={onEnterApp} className="px-8 py-3.5 text-sm font-semibold shadow-glow-indigo">
-                Launch Web Workspace <ArrowRight size={15} />
-              </Button>
-            </div>
-          </div>
-        </ScrollReveal>
-      </section>
-
-      {/* 8. Comprehensive Footer */}
       <PublicFooter
         theme={theme}
         onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
@@ -509,18 +608,21 @@ export function LandingPage({ onEnterApp, onOpenAuth }: LandingPageProps) {
         onOpenContact={() => setShowContact(true)}
       />
 
-      {/* Modals */}
-      {modalTab && <PublicPagesModal initialTab={modalTab} onClose={() => setModalTab(null)} />}
-      {showContact && <ContactModal onClose={() => setShowContact(false)} />}
-      <InstallAccessModal
-        open={installModalTab !== null}
-        initialTab={installModalTab ?? 'pwa'}
-        deferredPrompt={deferredPrompt}
-        isStandaloneInstalled={isStandaloneInstalled}
-        onTriggerNativeInstall={handleTriggerNativeInstall}
-        onEnterApp={onEnterApp}
-        onClose={() => setInstallModalTab(null)}
-      />
+      <Suspense fallback={null}>
+        {modalTab && <PublicPagesModal initialTab={modalTab} onClose={() => setModalTab(null)} />}
+        {showContact && <ContactModal onClose={() => setShowContact(false)} />}
+        {installModalTab && (
+          <InstallAccessModal
+            open={installModalTab !== null}
+            initialTab={installModalTab}
+            deferredPrompt={deferredPrompt}
+            isStandaloneInstalled={isStandaloneInstalled}
+            onTriggerNativeInstall={handleTriggerNativeInstall}
+            onEnterApp={onEnterApp}
+            onClose={() => setInstallModalTab(null)}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

@@ -569,6 +569,14 @@ export class LocalRepository implements FocusRepository {
       // Merge history cleanly without duplicates
       await this.importHistory(validRecords);
 
+      // Restore tasks if present
+      if (Array.isArray(b.tasks)) {
+        const validTasks: TaskItem[] = b.tasks.filter(
+          (t): t is TaskItem => Boolean(t && typeof t.id === 'string' && typeof t.title === 'string'),
+        );
+        await this.saveTasks(validTasks);
+      }
+
       return { success: true, restoredCount: validRecords.length };
     } catch (e) {
       return { success: false, error: e instanceof Error ? e.message : 'Failed to restore backup.' };

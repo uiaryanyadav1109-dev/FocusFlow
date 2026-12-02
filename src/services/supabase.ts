@@ -52,6 +52,109 @@ export const isSupabaseConfigured = Boolean(
 );
 
 const SESSION_STORAGE_KEY = 'focusflow_supabase_session';
+const ACTIVE_ACCOUNT_KEY = 'focusflow_active_account_id';
+const USER_SNAPSHOT_PREFIX = 'focusflow_user_snapshot_';
+const USER_SCOPED_STORAGE_KEYS = [
+  'focusflow_local_profile',
+  'focusflow_onboarding_completed',
+  'focusflow_last_sync_at',
+  'focusflow_sync_pending',
+  'focusflow_auto_snapshot_v1',
+  'focusflow_dashboard_widgets',
+  'focusflow_startup_route',
+  'focusflow_audio_favorites',
+  'focusflow_audio_custom_mixes',
+  'focusflow_audio_history',
+  'focusflow_audio_timer_prefs',
+];
+
+function localUserIdForEmail(email: string): string {
+  return `local_${email.trim().toLowerCase()}`;
+}
+
+async function clearActiveLocalWorkspace(): Promise<void> {
+  try {
+    const { repo } = await import('./repository');
+    await repo.clearAllData();
+  } catch {
+    /* ignore in non-DOM test contexts */
+  }
+  if (typeof localStorage !== 'undefined') {
+    for (const key of USER_SCOPED_STORAGE_KEYS) {
+      try {
+        localStorage.removeItem(key);
+      } catch {
+        /* noop */
+      }
+    }
+  }
+}
+
+async function snapshotOfflineWorkspace(userId: string): Promise<void> {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    const { repo } = await import('./repository');
+    const backup = await repo.createBackup();
+    const scopedKeys: Record<string, string> = {};
+    for (const k of USER_SCOPED_STORAGE_KEYS) {
+      const val = localStorage.getItem(k);
+      if (val !== null) scopedKeys[k] = val;
+    }
+    localStorage.setItem(
+      `${USER_SNAPSHOT_PREFIX}${userId}`,
+      JSON.stringify({ backup, scopedKeys }),
+    );
+  } catch {
+    /* ignore quota or test-env errors */
+  }
+}
+
+async function restoreOfflineWorkspace(userId: string): Promise<void> {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    const raw = localStorage.getItem(`${USER_SNAPSHOT_PREFIX}${userId}`);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as {
+      backup?: unknown;
+      scopedKeys?: Record<string, string>;
+    };
+    if (parsed.backup) {
+      const { repo } = await import('./repository');
+      await repo.restoreBackup(parsed.backup);
+    }
+    if (parsed.scopedKeys) {
+      for (const [k, v] of Object.entries(parsed.scopedKeys)) {
+        if (USER_SCOPED_STORAGE_KEYS.includes(k)) {
+          localStorage.setItem(k, v);
+        }
+      }
+    }
+  } catch {
+    /* ignore corrupted offline snapshot */
+  }
+}
+
+async function prepareWorkspaceForUser(nextUserId: string): Promise<void> {
+  if (typeof localStorage === 'undefined') return;
+  const prevUserId = localStorage.getItem(ACTIVE_ACCOUNT_KEY);
+  if (prevUserId && prevUserId !== nextUserId) {
+    if (!isSupabaseConfigured) {
+      await snapshotOfflineWorkspace(prevUserId);
+    }
+    await clearActiveLocalWorkspace();
+    if (!isSupabaseConfigured) {
+      await restoreOfflineWorkspace(nextUserId);
+    }
+  } else if (!prevUserId && !isSupabaseConfigured) {
+    // Switching from guest/logged-out state into an existing offline user
+    await restoreOfflineWorkspace(nextUserId);
+  }
+  try {
+    localStorage.setItem(ACTIVE_ACCOUNT_KEY, nextUserId);
+  } catch {
+    /* noop */
+  }
+}
 
 class SupabaseAuthService {
   private currentSession: SupabaseSession | null = null;
@@ -207,8 +310,10 @@ class SupabaseAuthService {
     const safeDisplayName = displayName?.trim() || safeFullName.split(' ')[0] || '';
     if (!isSupabaseConfigured) {
       // Local-first simulated auth resolution
+      const userId = localUserIdForEmail(email);
+      await prepareWorkspaceForUser(userId);
       const user: SupabaseUser = {
-        id: `usr_${Date.now()}`,
+        id: userId,
         email,
         user_metadata: {
           full_name: safeFullName,
@@ -268,6 +373,7 @@ class SupabaseAuthService {
         expires_at: Math.floor(Date.now() / 1000) + (rawSession.expires_in || 3600),
         user: rawSession.user || data.user,
       };
+      await prepareWorkspaceForUser(session.user.id);
       this.saveSession(session);
       return { user: session.user, session };
     } catch (e) {
@@ -278,8 +384,10 @@ class SupabaseAuthService {
   // 2. Email & Password Sign In
   async signInWithPassword(email: string, password: string): Promise<AuthResponse> {
     if (!isSupabaseConfigured) {
+      const userId = localUserIdForEmail(email);
+      await prepareWorkspaceForUser(userId);
       const user: SupabaseUser = {
-        id: `usr_${Date.now()}`,
+        id: userId,
         email,
         user_metadata: {
           onboarding_completed: true,
@@ -315,6 +423,7 @@ class SupabaseAuthService {
         expires_in: data.expires_in,
         user: data.user,
       };
+      await prepareWorkspaceForUser(session.user.id);
       this.saveSession(session);
       return { user: data.user, session };
     } catch (e) {
@@ -348,6 +457,7 @@ class SupabaseAuthService {
 
   // 4. Sign Out
   async signOut(scope: 'local' | 'global' = 'local'): Promise<void> {
+    const prevUserId = this.currentSession?.user?.id;
     if (isSupabaseConfigured && this.currentSession?.access_token) {
       try {
         await fetch(`${supabaseUrl}/auth/v1/logout?scope=${scope}`, {
@@ -359,6 +469,19 @@ class SupabaseAuthService {
         });
       } catch {
         /* noop */
+      }
+    }
+    if (prevUserId) {
+      if (!isSupabaseConfigured) {
+        await snapshotOfflineWorkspace(prevUserId);
+      }
+      await clearActiveLocalWorkspace();
+      if (typeof localStorage !== 'undefined') {
+        try {
+          localStorage.removeItem(ACTIVE_ACCOUNT_KEY);
+        } catch {
+          /* noop */
+        }
       }
     }
     this.saveSession(null);
@@ -496,6 +619,13 @@ class SupabaseAuthService {
         }
       });
     });
+  }
+
+  onAuthChange(listener: (session: SupabaseSession | null) => void): () => void {
+    this.authListeners.push(listener);
+    return () => {
+      this.authListeners = this.authListeners.filter((l) => l !== listener);
+    };
   }
 }
 

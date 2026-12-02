@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "FocusFlow",
   "version": "1.0.0",
-  "description": "A gentle, context-aware focus companion. Set an intention, and get a kind check-in when you drift.",
+  "description": "A gentle, context-aware focus companion. Manage tasks, start focus timers, capture distractions, and block sites from Chrome.",
   "action": {
     "default_popup": "popup.html",
     "default_title": "FocusFlow",
@@ -29,7 +29,7 @@
       "all_frames": false
     }
   ],
-  "permissions": ["storage", "alarms", "notifications"],
+  "permissions": ["storage", "alarms", "notifications", "contextMenus", "activeTab"],
   "externally_connectable": {
     "matches": [
       "http://localhost:*/*",

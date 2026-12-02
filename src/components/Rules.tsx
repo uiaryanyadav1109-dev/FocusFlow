@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   Calendar,
@@ -19,6 +19,14 @@ import {
 import { normalizeDomain, isValidDomain, PRESET_PACKS } from '../shared/domains';
 import { repo } from '../shared/repository';
 import { send } from '../shared/client';
+import {
+  checkExtensionConnection,
+  getSavedExtensionId,
+  pullExtensionStateToWebsite,
+  pushWebsiteStateToExtension,
+  saveExtensionId,
+  type ExtensionConnectionStatus,
+} from '../services/extensionBridge';
 import {
   CATEGORIES,
   type BlockingAction,
@@ -74,10 +82,33 @@ function isScheduleCurrentlyActive(schedule?: ScheduleWindow): boolean {
 }
 
 export function Rules({ settings, sessionActive = false }: RulesProps) {
-  const [extStatus, setExtStatus] = useState(() => detectExtensionStatus());
+  const [extStatus, setExtStatus] = useState<ExtensionConnectionStatus>(() =>
+    detectExtensionStatus().connected
+      ? {
+          connected: true,
+          mode: 'internal',
+          version: detectExtensionStatus().version,
+          extensionId: null,
+        }
+      : { connected: false, mode: 'none', version: null, extensionId: null },
+  );
+  const [extIdInput, setExtIdInput] = useState<string>(() => getSavedExtensionId());
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(() =>
     detectExtensionStatus().connected ? Date.now() : null,
   );
+
+  useEffect(() => {
+    let alive = true;
+    void checkExtensionConnection().then((res) => {
+      if (!alive) return;
+      setExtStatus(res);
+      if (res.connected) setLastSyncedAt(Date.now());
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // Quick-add modal state
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -112,21 +143,50 @@ export function Rules({ settings, sessionActive = false }: RulesProps) {
   const scheduleActiveNow = isScheduleCurrentlyActive(schedule);
 
   const saveSettings = (updated: Partial<Settings>) => {
-    void repo.saveSettings({ ...settings, ...updated });
-    if (extStatus.connected) {
-      setLastSyncedAt(Date.now());
-    }
+    void repo.saveSettings({ ...settings, ...updated }).then(async () => {
+      if (extStatus.connected && extStatus.mode === 'external') {
+        const res = await pushWebsiteStateToExtension();
+        if (res.ok) setLastSyncedAt(res.syncedAt ?? Date.now());
+      } else if (extStatus.connected) {
+        setLastSyncedAt(Date.now());
+      }
+    });
   };
 
   const setRules = (rules: Rule[]) => {
     saveSettings({ rules });
   };
 
-  const handleRecheckExtension = () => {
-    const next = detectExtensionStatus();
+  const handleRecheckExtension = async () => {
+    saveExtensionId(extIdInput);
+    setSyncMessage(null);
+    const next = await checkExtensionConnection(extIdInput);
     setExtStatus(next);
     if (next.connected) {
       setLastSyncedAt(Date.now());
+      setSyncMessage('Extension connection verified.');
+    } else if (next.error) {
+      setSyncMessage(next.error);
+    }
+  };
+
+  const handlePushSync = async () => {
+    const res = await pushWebsiteStateToExtension();
+    if (res.ok) {
+      setLastSyncedAt(res.syncedAt ?? Date.now());
+      setSyncMessage('Pushed rules and tasks to Chrome extension.');
+    } else {
+      setSyncMessage(res.error || 'Push sync failed.');
+    }
+  };
+
+  const handlePullSync = async () => {
+    const res = await pullExtensionStateToWebsite();
+    if (res.ok) {
+      setLastSyncedAt(res.syncedAt ?? Date.now());
+      setSyncMessage('Pulled latest rules and tasks from Chrome extension.');
+    } else {
+      setSyncMessage(res.error || 'Pull sync failed.');
     }
   };
 
@@ -410,10 +470,39 @@ export function Rules({ settings, sessionActive = false }: RulesProps) {
             </div>
           </div>
 
-          <Button variant="secondary" size="sm" onClick={handleRecheckExtension} className="shrink-0">
-            <RefreshCw size={13} /> Retry Check
-          </Button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {extStatus.mode !== 'internal' && (
+              <>
+                <input
+                  type="text"
+                  value={extIdInput}
+                  onChange={(e) => setExtIdInput(e.target.value)}
+                  placeholder="Chrome Extension ID"
+                  aria-label="Chrome Extension ID"
+                  className="w-44 rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-2.5 py-1.5 text-xs text-[var(--foreground)] placeholder:text-[var(--foreground-muted)] focus:border-[var(--gold)] focus:outline-none"
+                />
+                {extStatus.connected && (
+                  <>
+                    <Button variant="secondary" size="sm" onClick={() => void handlePushSync()}>
+                      Push Sync
+                    </Button>
+                    <Button variant="secondary" size="sm" onClick={() => void handlePullSync()}>
+                      Pull Sync
+                    </Button>
+                  </>
+                )}
+              </>
+            )}
+            <Button variant="secondary" size="sm" onClick={() => void handleRecheckExtension()}>
+              <RefreshCw size={13} /> {extStatus.mode === 'internal' ? 'Retry Check' : 'Pair & Ping'}
+            </Button>
+          </div>
         </div>
+        {syncMessage && (
+          <div className="text-xs text-[var(--muted-foreground)] border-t border-[var(--border)] pt-2">
+            {syncMessage}
+          </div>
+        )}
       </Card>
 
       {/* 4. Schedule & Temporary Access Controls */}

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { LandingPage } from './pages/LandingPage';
 import { Dashboard } from '../dashboard/Dashboard';
 import { OnboardingModal } from '../components/OnboardingModal';
@@ -6,7 +6,8 @@ import { AuthPortalModal, type AuthPortalMode } from '../components/AuthPortalMo
 import { PublicPagesModal } from '../components/PublicPagesModal';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { FocusCursor } from '../components/FocusCursor';
-import { authService } from '../services/supabase';
+import { SplashLoader } from '../components/SplashLoader';
+import { authService, isSupabaseConfigured } from '../services/supabase';
 import { applyTheme, getInitialTheme } from '../utils/theme';
 
 function isAppUrl(): boolean {
@@ -18,17 +19,84 @@ function isAppUrl(): boolean {
   );
 }
 
+function getPreferredStartupRoute(): string {
+  try {
+    return localStorage.getItem('focusflow_startup_route') || 'overview';
+  } catch {
+    return 'overview';
+  }
+}
+
+function sessionNeedsRefresh(): boolean {
+  const session = authService.getSession();
+  if (!session || !isSupabaseConfigured) return false;
+  const nowSec = Math.floor(Date.now() / 1000);
+  return (session.expires_at ?? 0) <= nowSec + 60;
+}
+
 export function App() {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [authMode, setAuthMode] = useState<AuthPortalMode | null>(null);
   const [legalTab, setLegalTab] = useState<'privacy' | 'terms' | null>(null);
 
+  const [initializing, setInitializing] = useState<boolean>(() => sessionNeedsRefresh());
+  const [splashExiting, setSplashExiting] = useState(false);
+  const [initError, setInitError] = useState<string | null>(null);
+  const didValidateRef = useRef(false);
+
+  const [view, setView] = useState<'landing' | 'app'>(() => {
+    if (isAppUrl()) return 'app';
+    if (authService.getSession()) return 'app';
+    return 'landing';
+  });
+
   useEffect(() => {
     applyTheme(getInitialTheme());
   }, []);
-  const [view, setView] = useState<'landing' | 'app'>(() =>
-    isAppUrl() ? 'app' : 'landing',
-  );
+
+  const finishSplash = useCallback(() => {
+    setSplashExiting(true);
+    window.setTimeout(() => {
+      setInitializing(false);
+      setSplashExiting(false);
+    }, 260);
+  }, []);
+
+  const validateSession = useCallback(async () => {
+    setInitError(null);
+    try {
+      const refreshed = await authService.refreshSession();
+      if (refreshed) {
+        setView('app');
+        if (!isAppUrl()) {
+          window.location.hash = `#app/${getPreferredStartupRoute()}`;
+        }
+      } else if (!isAppUrl()) {
+        setView('landing');
+      }
+      finishSplash();
+    } catch (err) {
+      setInitError(
+        err instanceof Error
+          ? err.message
+          : 'Could not validate your session. Check your connection or continue locally.',
+      );
+    }
+  }, [finishSplash]);
+
+  // Run async session validation only when an authenticated token actually needs refresh
+  useEffect(() => {
+    if (!initializing || didValidateRef.current) return;
+    didValidateRef.current = true;
+    void validateSession();
+  }, [initializing, validateSession]);
+
+  // Ensure authenticated returning users arriving at '/' land on their preferred route
+  useEffect(() => {
+    if (!initializing && view === 'app' && !isAppUrl()) {
+      window.location.hash = `#app/${getPreferredStartupRoute()}`;
+    }
+  }, [initializing, view]);
 
   useEffect(() => {
     if (view === 'app') {
@@ -52,7 +120,8 @@ export function App() {
 
   const handleEnterApp = (targetRoute?: string) => {
     setView('app');
-    window.location.hash = targetRoute ? `#app/${targetRoute}` : '#app/overview';
+    const resolvedRoute = targetRoute || getPreferredStartupRoute();
+    window.location.hash = `#app/${resolvedRoute}`;
     try {
       localStorage.setItem('focusflow_last_view', 'app');
     } catch {
@@ -87,45 +156,75 @@ export function App() {
     };
   }, []);
 
-  if (view === 'landing') {
+  if (initializing && !splashExiting) {
     return (
-      <>
-        <FocusCursor />
-        <LandingPage onEnterApp={handleEnterApp} onOpenAuth={handleOpenAuth} />
-        <AuthPortalModal
-          open={authMode !== null}
-          initialMode={authMode ?? 'signup'}
-          onClose={() => setAuthMode(null)}
-          onAuthenticated={(needsOnboarding) => {
-            setAuthMode(null);
-            if (!needsOnboarding) {
-              try {
-                localStorage.setItem('focusflow_onboarding_completed', '1');
-              } catch {
-                /* noop */
-              }
-            }
-            setShowOnboarding(needsOnboarding);
-            handleEnterApp();
-          }}
-          onContinueAsGuest={() => {
-            setAuthMode(null);
-            handleEnterApp();
-          }}
-          onOpenLegal={(tab) => setLegalTab(tab)}
-        />
-        {legalTab && <PublicPagesModal initialTab={legalTab} onClose={() => setLegalTab(null)} />}
-      </>
+      <SplashLoader
+        label="Preparing your workspace..."
+        error={initError}
+        onRetry={() => void validateSession()}
+        onContinueOffline={() => {
+          setInitError(null);
+          setView('app');
+          finishSplash();
+        }}
+      />
     );
   }
 
   return (
-    <ErrorBoundary>
-      <FocusCursor />
-      <div className="relative min-h-screen bg-canvas">
-        {showOnboarding && <OnboardingModal onComplete={() => setShowOnboarding(false)} />}
-        <Dashboard onReturnToLanding={handleReturnToLanding} />
-      </div>
-    </ErrorBoundary>
+    <>
+      {view === 'landing' ? (
+        <>
+          <FocusCursor />
+          <LandingPage onEnterApp={handleEnterApp} onOpenAuth={handleOpenAuth} />
+          <AuthPortalModal
+            open={authMode !== null}
+            initialMode={authMode ?? 'signup'}
+            onClose={() => setAuthMode(null)}
+            onAuthenticated={(needsOnboarding) => {
+              setAuthMode(null);
+              if (!needsOnboarding) {
+                try {
+                  localStorage.setItem('focusflow_onboarding_completed', '1');
+                } catch {
+                  /* noop */
+                }
+              }
+              setShowOnboarding(needsOnboarding);
+              handleEnterApp();
+            }}
+            onContinueAsGuest={() => {
+              setAuthMode(null);
+              handleEnterApp();
+            }}
+            onOpenLegal={(tab) => setLegalTab(tab)}
+          />
+          {legalTab && <PublicPagesModal initialTab={legalTab} onClose={() => setLegalTab(null)} />}
+        </>
+      ) : (
+        <ErrorBoundary>
+          <FocusCursor />
+          <Dashboard onReturnToLanding={handleReturnToLanding} />
+          {showOnboarding && (
+            <OnboardingModal
+              onComplete={() => {
+                setShowOnboarding(false);
+                try {
+                  localStorage.setItem('focusflow_onboarding_completed', '1');
+                } catch {
+                  /* noop */
+                }
+              }}
+            />
+          )}
+        </ErrorBoundary>
+      )}
+
+      {initializing && splashExiting && (
+        <div className="fixed inset-0 z-50">
+          <SplashLoader label="Preparing your workspace..." exiting />
+        </div>
+      )}
+    </>
   );
 }

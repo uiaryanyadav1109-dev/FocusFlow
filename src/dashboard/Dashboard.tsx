@@ -40,7 +40,7 @@ import {
   ChevronDown,
   User,
 } from 'lucide-react';
-import { useFocus } from '../hooks';
+import { useFocusWorkspace } from '../hooks';
 import { RouteErrorBoundary } from '../components/ErrorBoundary';
 import { ActiveSession } from '../components/ActiveSession';
 import { SessionSetup } from '../components/SessionSetup';
@@ -235,7 +235,7 @@ interface DashboardProps {
 }
 
 export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
-  const state = useFocus();
+  const { state, error: workspaceError, retry: retryWorkspace } = useFocusWorkspace();
   const [route, setRoute] = useState<RouteId>(() => getRouteFromHash());
   const prevRouteRef = useRef<RouteId>(route);
   const [savedLayout, setSavedLayout] = useState<DashboardLayoutConfig>(() => loadDashboardLayout());
@@ -663,7 +663,7 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
     };
   }, [state?.history.length, dashboardTasks, state?.settings.dailyGoalMinutes]);
 
-  if (!state) return <SplashLoader />;
+  if (!state) return <SplashLoader error={workspaceError} onRetry={retryWorkspace} />;
   const { session, history, settings } = state;
 
   const now = Date.now();

@@ -1,17 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
-  ChevronDown,
-  HelpCircle,
+  LayoutDashboard,
   Menu,
-  MessageSquare,
   Moon,
-  Shield,
   Sun,
+  User,
   X,
 } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 import { cx } from './ui';
+import { authService, type SupabaseUser } from '../services/supabase';
 import type { ThemeMode } from '../utils/theme';
 
 interface PublicNavbarProps {
@@ -20,10 +19,10 @@ interface PublicNavbarProps {
   onEnterApp: () => void;
   onOpenAuth?: (mode: 'signup' | 'login') => void;
   onOpenModal: (tab: 'faq' | 'help' | 'privacy' | 'terms') => void;
-  onOpenContact: () => void;
+  onOpenContact?: () => void;
 }
 
-const SECTION_IDS = ['showcase', 'walkthrough', 'features'] as const;
+const SECTION_IDS = ['features', 'how-it-works', 'extension', 'faq'] as const;
 
 export function PublicNavbar({
   theme,
@@ -31,33 +30,32 @@ export function PublicNavbar({
   onEnterApp,
   onOpenAuth,
   onOpenModal,
-  onOpenContact,
 }: PublicNavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<string>('');
-  const [resourcesOpen, setResourcesOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [authUser, setAuthUser] = useState<SupabaseUser | null>(() => authService.getUser());
 
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  const resourcesButtonRef = useRef<HTMLButtonElement>(null);
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
   const mobileCloseButtonRef = useRef<HTMLButtonElement>(null);
 
-  // Scroll-aware header state (fixed height prevents layout shifts)
+  useEffect(() => {
+    return authService.onAuthChange((session) => {
+      setAuthUser(session?.user ?? null);
+    });
+  }, []);
+
   useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY;
       setScrolled(y > 16);
-      if (y < 120) {
-        setActiveSection('');
-      }
+      if (y < 100) setActiveSection('');
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Active section tracking
   useEffect(() => {
     const els = SECTION_IDS.map((id) => document.getElementById(id)).filter(
       (el): el is HTMLElement => Boolean(el),
@@ -66,21 +64,20 @@ export function PublicNavbar({
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (window.scrollY < 120) return;
+        if (window.scrollY < 100) return;
         for (const entry of entries) {
           if (entry.isIntersecting) {
             setActiveSection(entry.target.id);
           }
         }
       },
-      { rootMargin: '-32% 0px -52% 0px', threshold: 0 },
+      { rootMargin: '-28% 0px -56% 0px', threshold: 0 },
     );
 
     els.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, []);
 
-  // Lock body scroll and manage focus when mobile drawer opens/closes
   useEffect(() => {
     if (!mobileOpen) return;
     const prevOverflow = document.body.style.overflow;
@@ -88,41 +85,22 @@ export function PublicNavbar({
     const focusTimer = window.setTimeout(() => {
       mobileCloseButtonRef.current?.focus();
     }, 20);
-
     return () => {
       window.clearTimeout(focusTimer);
       document.body.style.overflow = prevOverflow;
     };
   }, [mobileOpen]);
 
-  // Escape key & outside click handling
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (resourcesOpen) {
-          setResourcesOpen(false);
-          resourcesButtonRef.current?.focus();
-        }
-        if (mobileOpen) {
-          setMobileOpen(false);
-          mobileMenuButtonRef.current?.focus();
-        }
+      if (e.key === 'Escape' && mobileOpen) {
+        setMobileOpen(false);
+        mobileMenuButtonRef.current?.focus();
       }
     };
-
-    const onPointerDown = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setResourcesOpen(false);
-      }
-    };
-
     window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('mousedown', onPointerDown);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('mousedown', onPointerDown);
-    };
-  }, [resourcesOpen, mobileOpen]);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen]);
 
   const closeMobileMenu = (restoreFocus = false) => {
     setMobileOpen(false);
@@ -133,7 +111,6 @@ export function PublicNavbar({
 
   const scrollTo = (id: string) => {
     setMobileOpen(false);
-    setResourcesOpen(false);
     if (id === 'top') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       setActiveSection('');
@@ -142,30 +119,44 @@ export function PublicNavbar({
     const el = document.getElementById(id);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setActiveSection(id);
     }
   };
 
   const navItemClass = (isActive: boolean) =>
     cx(
-      'relative inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-all duration-150 motion-reduce:transition-none',
-      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--background)]',
+      'relative inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors duration-150 motion-reduce:transition-none',
+      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold)]',
       isActive
-        ? 'bg-[var(--accent-soft)] text-[var(--primary)]'
+        ? 'bg-[var(--gold-soft)] text-[var(--gold)]'
         : 'text-[var(--foreground-secondary)] hover:text-[var(--foreground)] hover:bg-[var(--hover-surface)]',
     );
+
+  const navLinks = [
+    { id: 'features', label: 'Features' },
+    { id: 'how-it-works', label: 'How It Works' },
+    { id: 'extension', label: 'Chrome Extension' },
+    { id: 'faq', label: 'FAQ' },
+  ] as const;
+
+  const userDisplayName =
+    authUser?.user_metadata?.display_name ||
+    authUser?.user_metadata?.full_name ||
+    authUser?.email?.split('@')[0] ||
+    'Account';
 
   return (
     <>
       <header
         className={cx(
-          'sticky top-0 z-40 h-16 w-full border-b transition-all duration-200 animate-navbar-enter motion-reduce:transition-none motion-reduce:animate-none',
+          'sticky top-0 z-40 h-16 w-full border-b transition-all duration-200 motion-reduce:transition-none',
           scrolled
-            ? 'border-[var(--border)] bg-[var(--surface-elevated)] backdrop-blur-xl shadow-[0_6px_24px_-12px_rgba(0,0,0,0.22)]'
+            ? 'border-[var(--border)] bg-[var(--background)]/90 backdrop-blur-xl shadow-sm'
             : 'border-transparent bg-transparent',
         )}
       >
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-          {/* Brand Logo */}
+          {/* Brand */}
           <a
             href="#top"
             onClick={(e) => {
@@ -173,218 +164,85 @@ export function PublicNavbar({
               scrollTo('top');
             }}
             aria-label="FocusFlow Home"
-            className="group inline-flex shrink-0 items-center rounded-xl py-1 pr-2 transition-transform duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)]"
+            className="inline-flex shrink-0 items-center rounded-xl py-1 pr-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold)]"
           >
-            <BrandLogo
-              size="md"
-              interactive={false}
-              className="gap-2.5 [&_img]:transition-transform [&_img]:duration-200 group-hover:[&_img]:scale-[1.06]"
-            />
+            <BrandLogo size="md" interactive={false} />
           </a>
 
           {/* Desktop Navigation */}
-          <nav
-            aria-label="Primary"
-            className={cx(
-              'hidden md:flex items-center gap-1 rounded-2xl px-1.5 py-1 transition-colors duration-200',
-              scrolled
-                ? 'bg-transparent'
-                : 'border border-[var(--border)] bg-[var(--surface)] backdrop-blur-md',
-            )}
-          >
-            <a
-              href="#features"
-              onClick={(e) => {
-                e.preventDefault();
-                scrollTo('features');
-              }}
-              aria-current={activeSection === 'features' ? 'location' : undefined}
-              className={navItemClass(activeSection === 'features')}
-            >
-              Features
-              {activeSection === 'features' && (
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-x-3 -bottom-[3px] h-[2px] rounded-full bg-[var(--primary)]"
-                />
-              )}
-            </a>
-
-            <a
-              href="#showcase"
-              onClick={(e) => {
-                e.preventDefault();
-                scrollTo('showcase');
-              }}
-              aria-current={activeSection === 'showcase' ? 'location' : undefined}
-              className={navItemClass(activeSection === 'showcase')}
-            >
-              Showcase
-              {activeSection === 'showcase' && (
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-x-3 -bottom-[3px] h-[2px] rounded-full bg-[var(--primary)]"
-                />
-              )}
-            </a>
-
-            <a
-              href="#walkthrough"
-              onClick={(e) => {
-                e.preventDefault();
-                scrollTo('walkthrough');
-              }}
-              aria-current={activeSection === 'walkthrough' ? 'location' : undefined}
-              className={navItemClass(activeSection === 'walkthrough')}
-            >
-              How It Works
-              {activeSection === 'walkthrough' && (
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-x-3 -bottom-[3px] h-[2px] rounded-full bg-[var(--primary)]"
-                />
-              )}
-            </a>
-
+          <nav aria-label="Primary" className="hidden lg:flex items-center gap-1">
+            {navLinks.map((item) => {
+              const active = activeSection === item.id;
+              return (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollTo(item.id);
+                  }}
+                  aria-current={active ? 'location' : undefined}
+                  className={navItemClass(active)}
+                >
+                  {item.label}
+                </a>
+              );
+            })}
             <button
               type="button"
-              onClick={() => onOpenModal('faq')}
+              onClick={() => onOpenModal('help')}
               className={navItemClass(false)}
             >
-              FAQ
+              Help
             </button>
-
-            {/* Resources Dropdown */}
-            <div ref={dropdownRef} className="relative">
-              <button
-                ref={resourcesButtonRef}
-                type="button"
-                aria-expanded={resourcesOpen}
-                aria-haspopup="menu"
-                onClick={() => setResourcesOpen((v) => !v)}
-                className={navItemClass(resourcesOpen)}
-              >
-                Resources
-                <ChevronDown
-                  size={13}
-                  className={cx(
-                    'transition-transform duration-150 motion-reduce:transition-none',
-                    resourcesOpen && 'rotate-180',
-                  )}
-                />
-              </button>
-
-              {resourcesOpen && (
-                <div
-                  role="menu"
-                  aria-label="Resources"
-                  className="absolute right-0 mt-2.5 w-64 origin-top-right rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-1.5 shadow-[var(--shadow-panel)] animate-fade-in motion-reduce:animate-none"
-                >
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setResourcesOpen(false);
-                      onOpenModal('help');
-                    }}
-                    className="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-[var(--hover-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
-                  >
-                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--primary)]">
-                      <HelpCircle size={14} />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-xs font-semibold text-[var(--foreground)]">
-                        Help Center
-                      </span>
-                      <span className="block text-[11px] text-[var(--muted)]">
-                        Guides for timers, audio &amp; sync
-                      </span>
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setResourcesOpen(false);
-                      onOpenModal('privacy');
-                    }}
-                    className="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-[var(--hover-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
-                  >
-                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--primary)]">
-                      <Shield size={14} />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-xs font-semibold text-[var(--foreground)]">
-                        Privacy &amp; Terms
-                      </span>
-                      <span className="block text-[11px] text-[var(--muted)]">
-                        Local-first architecture &amp; policies
-                      </span>
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setResourcesOpen(false);
-                      onOpenContact();
-                    }}
-                    className="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-[var(--hover-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
-                  >
-                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--primary)]">
-                      <MessageSquare size={14} />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-xs font-semibold text-[var(--foreground)]">
-                        Contact &amp; Feedback
-                      </span>
-                      <span className="block text-[11px] text-[var(--muted)]">
-                        Share suggestions or report issues
-                      </span>
-                    </span>
-                  </button>
-                </div>
-              )}
-            </div>
           </nav>
 
-          {/* Right Actions */}
+          {/* Right Actions (Auth-aware) */}
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={onToggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground-secondary)] transition-all duration-150 hover:border-[var(--border-hover)] hover:bg-[var(--surface)] hover:text-[var(--foreground)] active:scale-95 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--foreground)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold)]"
             >
-              {theme === 'dark' ? (
-                <Sun size={15} className="text-amber-400" />
-              ) : (
-                <Moon size={15} className="text-[var(--primary)]" />
-              )}
+              {theme === 'dark' ? <Sun size={15} className="text-[var(--gold)]" /> : <Moon size={15} />}
             </button>
 
-            <button
-              type="button"
-              onClick={() => (onOpenAuth ? onOpenAuth('login') : onEnterApp())}
-              className="hidden sm:inline-flex h-9 items-center justify-center rounded-xl px-3.5 text-[13px] font-medium text-[var(--foreground-secondary)] transition-all duration-150 hover:bg-[var(--hover-surface)] hover:text-[var(--foreground)] active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
-            >
-              Sign In
-            </button>
-
-            <button
-              type="button"
-              onClick={() => (onOpenAuth ? onOpenAuth('signup') : onEnterApp())}
-              className="group hidden md:inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-[var(--primary)] px-4 text-[13px] font-semibold text-[var(--primary-foreground)] shadow-sm transition-all duration-150 hover:bg-[var(--primary-hover)] hover:shadow-[0_6px_20px_-4px_rgba(99,102,241,0.45)] active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)]"
-            >
-              Get Started
-              <ArrowRight
-                size={14}
-                className="transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none"
-              />
-            </button>
+            {authUser ? (
+              <>
+                <span className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs text-[var(--foreground-secondary)]">
+                  <User size={13} className="text-[var(--gold)]" />
+                  <span className="max-w-[120px] truncate">{userDisplayName}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={onEnterApp}
+                  className="hidden md:inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-[var(--gold)] px-4 text-[13px] font-semibold text-[var(--gold-foreground)] hover:brightness-105 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold)]"
+                >
+                  <LayoutDashboard size={14} />
+                  Dashboard
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => (onOpenAuth ? onOpenAuth('login') : onEnterApp())}
+                  className="hidden sm:inline-flex h-9 items-center justify-center rounded-xl px-3.5 text-[13px] font-medium text-[var(--foreground-secondary)] hover:bg-[var(--hover-surface)] hover:text-[var(--foreground)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold)]"
+                >
+                  Login
+                </button>
+                <button
+                  type="button"
+                  onClick={() => (onOpenAuth ? onOpenAuth('signup') : onEnterApp())}
+                  className="hidden md:inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-[var(--gold)] px-4 text-[13px] font-semibold text-[var(--gold-foreground)] hover:brightness-105 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold)]"
+                >
+                  Get Started
+                  <ArrowRight size={14} />
+                </button>
+              </>
+            )}
 
             {/* Mobile Menu Trigger */}
             <button
@@ -394,7 +252,7 @@ export function PublicNavbar({
               aria-expanded={mobileOpen}
               aria-controls="mobile-public-menu"
               onClick={() => setMobileOpen((v) => !v)}
-              className="inline-flex md:hidden h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] transition-colors hover:border-[var(--border-hover)] hover:bg-[var(--surface)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+              className="inline-flex lg:hidden h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] hover:border-[var(--border-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold)]"
             >
               {mobileOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
@@ -409,128 +267,92 @@ export function PublicNavbar({
           role="dialog"
           aria-modal="true"
           aria-label="Mobile navigation"
-          className="fixed inset-0 z-50 md:hidden bg-black/55 backdrop-blur-sm animate-fade-in motion-reduce:animate-none"
+          className="fixed inset-0 z-50 lg:hidden bg-black/60 backdrop-blur-sm"
           onClick={() => closeMobileMenu(true)}
         >
           <div
-            className="ml-auto flex h-full w-full max-w-xs flex-col justify-between border-l border-[var(--border)] bg-[var(--surface)] p-6 shadow-2xl"
+            className="ml-auto flex h-full w-full max-w-xs flex-col justify-between border-l border-[var(--border)] bg-[var(--background)] p-5 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="space-y-6">
-              <div className="flex items-center justify-between border-b border-[var(--border)] pb-4">
-                <a
-                  href="#top"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    scrollTo('top');
-                  }}
-                  aria-label="FocusFlow Home"
-                  className="rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
-                >
-                  <BrandLogo size="sm" interactive={false} />
-                </a>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
+                <BrandLogo size="sm" interactive={false} />
                 <button
                   ref={mobileCloseButtonRef}
                   type="button"
-                  aria-label="Close navigation menu"
                   onClick={() => closeMobileMenu(true)}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-[var(--foreground-secondary)] transition-colors hover:bg-[var(--hover-surface)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                  aria-label="Close navigation menu"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)]"
                 >
-                  <X size={18} />
+                  <X size={16} />
                 </button>
               </div>
 
-              <nav aria-label="Mobile Navigation" className="flex flex-col gap-1">
-                <button
-                  type="button"
-                  onClick={() => scrollTo('features')}
-                  className={cx(
-                    'flex min-h-[44px] items-center justify-between rounded-xl px-3.5 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
-                    activeSection === 'features'
-                      ? 'bg-[var(--accent-soft)] text-[var(--primary)]'
-                      : 'text-[var(--foreground)] hover:bg-[var(--hover-surface)]',
-                  )}
-                >
-                  <span>Features</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollTo('showcase')}
-                  className={cx(
-                    'flex min-h-[44px] items-center justify-between rounded-xl px-3.5 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
-                    activeSection === 'showcase'
-                      ? 'bg-[var(--accent-soft)] text-[var(--primary)]'
-                      : 'text-[var(--foreground)] hover:bg-[var(--hover-surface)]',
-                  )}
-                >
-                  <span>Showcase</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollTo('walkthrough')}
-                  className={cx(
-                    'flex min-h-[44px] items-center justify-between rounded-xl px-3.5 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
-                    activeSection === 'walkthrough'
-                      ? 'bg-[var(--accent-soft)] text-[var(--primary)]'
-                      : 'text-[var(--foreground)] hover:bg-[var(--hover-surface)]',
-                  )}
-                >
-                  <span>How It Works</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    closeMobileMenu(false);
-                    onOpenModal('faq');
-                  }}
-                  className="flex min-h-[44px] items-center rounded-xl px-3.5 text-left text-sm font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--hover-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
-                >
-                  FAQ
-                </button>
+              <nav className="flex flex-col gap-1" aria-label="Mobile">
+                {navLinks.map((item) => (
+                  <a
+                    key={item.id}
+                    href={`#${item.id}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      scrollTo(item.id);
+                    }}
+                    className="rounded-xl px-3 py-2.5 text-sm font-medium text-[var(--foreground-secondary)] hover:bg-[var(--hover-surface)] hover:text-[var(--foreground)]"
+                  >
+                    {item.label}
+                  </a>
+                ))}
                 <button
                   type="button"
                   onClick={() => {
                     closeMobileMenu(false);
                     onOpenModal('help');
                   }}
-                  className="flex min-h-[44px] items-center rounded-xl px-3.5 text-left text-sm font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--hover-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                  className="rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[var(--foreground-secondary)] hover:bg-[var(--hover-surface)] hover:text-[var(--foreground)]"
                 >
-                  Help Center
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    closeMobileMenu(false);
-                    onOpenContact();
-                  }}
-                  className="flex min-h-[44px] items-center rounded-xl px-3.5 text-left text-sm font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--hover-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
-                >
-                  Contact &amp; Feedback
+                  Help &amp; Support
                 </button>
               </nav>
             </div>
 
-            <div className="space-y-2.5 border-t border-[var(--border)] pt-5">
-              <button
-                type="button"
-                onClick={() => {
-                  closeMobileMenu(false);
-                  onEnterApp();
-                }}
-                className="flex min-h-[44px] w-full items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--subtle-fill)] px-4 text-sm font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--hover-surface)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  closeMobileMenu(false);
-                  onEnterApp();
-                }}
-                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-[var(--primary-foreground)] shadow-sm transition-all hover:bg-[var(--primary-hover)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
-              >
-                Start Focusing <ArrowRight size={15} />
-              </button>
+            <div className="space-y-2.5 border-t border-[var(--border)] pt-4">
+              {authUser ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    closeMobileMenu(false);
+                    onEnterApp();
+                  }}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--gold)] py-2.5 text-sm font-semibold text-[var(--gold-foreground)]"
+                >
+                  <LayoutDashboard size={15} /> Open Dashboard
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeMobileMenu(false);
+                      if (onOpenAuth) onOpenAuth('signup');
+                      else onEnterApp();
+                    }}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--gold)] py-2.5 text-sm font-semibold text-[var(--gold-foreground)]"
+                  >
+                    Get Started <ArrowRight size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeMobileMenu(false);
+                      if (onOpenAuth) onOpenAuth('login');
+                      else onEnterApp();
+                    }}
+                    className="flex w-full items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] py-2.5 text-sm font-medium text-[var(--foreground)]"
+                  >
+                    Login
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>

@@ -6,6 +6,8 @@ import {
   parseCSVRows,
   validateAndMapRows,
 } from '../src/shared/taskImport';
+import { MemoryKV, setKV } from '../src/services/storage';
+import { repo } from '../src/services/repository';
 import type { TaskItem } from '../src/types';
 
 console.log('--- 1. Command Registry & Fuzzy Search tests ---');
@@ -41,6 +43,66 @@ console.log('--- 2. Task Import CSV, Validation, Security & Duplicate tests ---'
   assert.equal(parsed[0].isDuplicate, true);
   assert.equal(parsed[1].valid, false);
   assert.ok(parsed[1].errors.length >= 2);
+}
+
+console.log('--- 3. Account Isolation & Offline Snapshot tests ---');
+{
+  const store = new Map<string, string>();
+  (globalThis as unknown as { localStorage: Storage }).localStorage = {
+    get length() {
+      return store.size;
+    },
+    clear: () => store.clear(),
+    getItem: (k: string) => (store.has(k) ? store.get(k)! : null),
+    key: (i: number) => Array.from(store.keys())[i] ?? null,
+    removeItem: (k: string) => {
+      store.delete(k);
+    },
+    setItem: (k: string, v: string) => {
+      store.set(k, String(v));
+    },
+  };
+  setKV(new MemoryKV());
+
+  const { authService } = await import('../src/services/supabase');
+
+  await authService.signUp('alice@example.com', 'secret123', 'Alice');
+  await repo.saveTasks([{ id: 'alice-1', title: 'Alice Secret Task', completed: false }]);
+  assert.equal((await repo.getTasks()).length, 1);
+
+  await authService.signOut();
+  assert.equal((await repo.getTasks()).length, 0, 'Sign out clears active local workspace');
+
+  await authService.signInWithPassword('bob@example.com', 'secret123');
+  assert.equal((await repo.getTasks()).length, 0, 'User B cannot see User A tasks');
+  await repo.saveTasks([{ id: 'bob-1', title: 'Bob Task', completed: false }]);
+
+  await authService.signOut();
+  await authService.signInWithPassword('alice@example.com', 'secret123');
+  const aliceTasks = await repo.getTasks();
+  assert.equal(aliceTasks.length, 1);
+  assert.equal(aliceTasks[0].title, 'Alice Secret Task', 'User A offline workspace restored');
+}
+
+console.log('--- 4. Extension Bridge Connection & Honest Sync tests ---');
+{
+  const {
+    checkExtensionConnection,
+    getSavedExtensionId,
+    pushWebsiteStateToExtension,
+    saveExtensionId,
+  } = await import('../src/services/extensionBridge');
+
+  saveExtensionId('');
+  assert.equal(getSavedExtensionId(), '');
+  const disconnected = await checkExtensionConnection();
+  assert.equal(disconnected.connected, false, 'Must not report connected when unpaired');
+
+  saveExtensionId('abcdefghijklmnopabcdefghijklmnop');
+  assert.equal(getSavedExtensionId(), 'abcdefghijklmnopabcdefghijklmnop');
+  const pushRes = await pushWebsiteStateToExtension();
+  assert.equal(pushRes.ok, false, 'Must not fake sync success without chrome.runtime');
+  saveExtensionId('');
 }
 
 console.log('ALL FINAL AUDIT TESTS PASSED!');
