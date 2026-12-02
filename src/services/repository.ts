@@ -71,6 +71,20 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultSoundPreset: 'none',
   defaultVolume: 60,
   recordDistractionsOptIn: true,
+  longBreakDuration: 15,
+  sessionsBeforeLongBreak: 4,
+  preferredTimerMode: 'pomodoro',
+  productivityGoals: [],
+  timeFormat: '12h',
+  dateFormat: 'long',
+  greetingPreferences: {
+    personalizedEnabled: true,
+    activityMessagesEnabled: true,
+    animationsEnabled: true,
+    tone: 'motivational',
+    preferredDisplayName: '',
+  },
+  onboardingCompleted: false,
 };
 
 const WATCHED_KEYS = [

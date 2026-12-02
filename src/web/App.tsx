@@ -2,8 +2,11 @@ import { useState, useEffect } from 'react';
 import { LandingPage } from './pages/LandingPage';
 import { Dashboard } from '../dashboard/Dashboard';
 import { OnboardingModal } from '../components/OnboardingModal';
+import { AuthPortalModal, type AuthPortalMode } from '../components/AuthPortalModal';
+import { PublicPagesModal } from '../components/PublicPagesModal';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { FocusCursor } from '../components/FocusCursor';
+import { authService } from '../services/supabase';
 import { applyTheme, getInitialTheme } from '../utils/theme';
 
 function isAppUrl(): boolean {
@@ -17,6 +20,8 @@ function isAppUrl(): boolean {
 
 export function App() {
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [authMode, setAuthMode] = useState<AuthPortalMode | null>(null);
+  const [legalTab, setLegalTab] = useState<'privacy' | 'terms' | null>(null);
 
   useEffect(() => {
     applyTheme(getInitialTheme());
@@ -28,11 +33,22 @@ export function App() {
   useEffect(() => {
     if (view === 'app') {
       const completed = localStorage.getItem('focusflow_onboarding_completed');
-      if (!completed) {
+      const user = authService.getUser();
+      if (!completed && !user?.user_metadata?.onboarding_completed) {
         setShowOnboarding(true);
+      } else {
+        setShowOnboarding(false);
       }
     }
   }, [view]);
+
+  const handleOpenAuth = (mode: 'signup' | 'login') => {
+    if (authService.getUser()) {
+      handleEnterApp();
+      return;
+    }
+    setAuthMode(mode);
+  };
 
   const handleEnterApp = (targetRoute?: string) => {
     setView('app');
@@ -75,7 +91,30 @@ export function App() {
     return (
       <>
         <FocusCursor />
-        <LandingPage onEnterApp={handleEnterApp} />
+        <LandingPage onEnterApp={handleEnterApp} onOpenAuth={handleOpenAuth} />
+        <AuthPortalModal
+          open={authMode !== null}
+          initialMode={authMode ?? 'signup'}
+          onClose={() => setAuthMode(null)}
+          onAuthenticated={(needsOnboarding) => {
+            setAuthMode(null);
+            if (!needsOnboarding) {
+              try {
+                localStorage.setItem('focusflow_onboarding_completed', '1');
+              } catch {
+                /* noop */
+              }
+            }
+            setShowOnboarding(needsOnboarding);
+            handleEnterApp();
+          }}
+          onContinueAsGuest={() => {
+            setAuthMode(null);
+            handleEnterApp();
+          }}
+          onOpenLegal={(tab) => setLegalTab(tab)}
+        />
+        {legalTab && <PublicPagesModal initialTab={legalTab} onClose={() => setLegalTab(null)} />}
       </>
     );
   }

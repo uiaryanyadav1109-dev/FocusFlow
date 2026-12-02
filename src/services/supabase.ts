@@ -10,7 +10,13 @@ export interface SupabaseUser {
   email: string;
   user_metadata?: {
     full_name?: string;
+    display_name?: string;
     avatar_url?: string;
+    bio?: string;
+    timezone?: string;
+    onboarding_completed?: boolean;
+    productivity_goals?: string[];
+    last_login_at?: string;
   };
   created_at?: string;
 }
@@ -191,13 +197,25 @@ class SupabaseAuthService {
   }
 
   // 1. Email & Password Registration
-  async signUp(email: string, password: string, displayName?: string): Promise<AuthResponse> {
+  async signUp(
+    email: string,
+    password: string,
+    fullName?: string,
+    displayName?: string,
+  ): Promise<AuthResponse> {
+    const safeFullName = fullName?.trim() || '';
+    const safeDisplayName = displayName?.trim() || safeFullName.split(' ')[0] || '';
     if (!isSupabaseConfigured) {
       // Local-first simulated auth resolution
       const user: SupabaseUser = {
         id: `usr_${Date.now()}`,
         email,
-        user_metadata: { full_name: displayName || email.split('@')[0] },
+        user_metadata: {
+          full_name: safeFullName,
+          display_name: safeDisplayName,
+          onboarding_completed: false,
+          last_login_at: new Date().toISOString(),
+        },
         created_at: new Date().toISOString(),
       };
       const session: SupabaseSession = {
@@ -220,7 +238,11 @@ class SupabaseAuthService {
         body: JSON.stringify({
           email,
           password,
-          data: { full_name: displayName },
+          data: {
+            full_name: safeFullName,
+            display_name: safeDisplayName,
+            onboarding_completed: false,
+          },
         }),
       });
       const data = await res.json();
@@ -259,7 +281,10 @@ class SupabaseAuthService {
       const user: SupabaseUser = {
         id: `usr_${Date.now()}`,
         email,
-        user_metadata: { full_name: email.split('@')[0] },
+        user_metadata: {
+          onboarding_completed: true,
+          last_login_at: new Date().toISOString(),
+        },
       };
       const session: SupabaseSession = {
         access_token: `token_${Date.now()}`,
@@ -342,8 +367,13 @@ class SupabaseAuthService {
   // 4b. Update Profile Metadata
   async updateUserProfile(metadata: {
     full_name?: string;
+    display_name?: string;
     avatar_url?: string;
+    bio?: string;
     timezone?: string;
+    onboarding_completed?: boolean;
+    productivity_goals?: string[];
+    last_login_at?: string;
   }): Promise<{ ok: boolean; error?: string }> {
     if (!this.currentSession) return { ok: false, error: 'Not signed in.' };
     if (!isSupabaseConfigured) {

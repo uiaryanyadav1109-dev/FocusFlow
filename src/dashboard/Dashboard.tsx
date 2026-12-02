@@ -47,7 +47,10 @@ import { WeeklyActivityChart } from '../components/WeeklyActivityChart';
 import { FocusEnvironmentCard } from '../components/FocusEnvironmentCard';
 import { DashboardTodayTasks } from '../components/DashboardTodayTasks';
 import { DashboardScheduleReflectionCard } from '../components/DashboardScheduleReflectionCard';
-import { DashboardLiveGreeting } from '../components/DashboardLiveGreeting';
+import {
+  DashboardLiveGreeting,
+  resolveSafeDisplayName,
+} from '../components/DashboardLiveGreeting';
 import { DashboardMotivationCard } from '../components/DashboardMotivationCard';
 import { HabitDashboardWidget } from '../components/HabitDashboardWidget';
 import { DashboardCustomizePanel } from '../components/DashboardCustomizePanel';
@@ -112,7 +115,7 @@ import { generateDueReminders } from '../shared/notifications';
 import { dur } from '../shared/time';
 import { send } from '../shared/client';
 import { repo } from '../shared/repository';
-import { authService } from '../services/supabase';
+import { authService, type SupabaseUser } from '../services/supabase';
 import {
   clearStorageHealthIssue,
   getStorageHealth,
@@ -222,11 +225,16 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
   const [canvasDraggedIdx, setCanvasDraggedIdx] = useState<number | null>(null);
   const [canvasDropIdx, setCanvasDropIdx] = useState<number | null>(null);
   const [storageHealth, setStorageHealth] = useState<StorageHealthStatus>(() => getStorageHealth());
+  const [authUser, setAuthUser] = useState<SupabaseUser | null>(() => authService.getUser());
 
   const activeLayout = draftLayout ?? savedLayout;
   const isCustomizing = draftLayout !== null;
 
   const activeRouteLabel = ALL_NAV.find((n) => n.id === route)?.label ?? 'Dashboard';
+
+  useEffect(() => {
+    return authService.onAuthStateChange((s) => setAuthUser(s?.user ?? null));
+  }, []);
 
   useEffect(() => {
     return subscribeStorageHealth(setStorageHealth);
@@ -598,9 +606,15 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
   const tasksCompletedCount = dashboardTasks.filter((t) => t.completed).length;
   const pendingTasks = dashboardTasks.filter((t) => !t.completed);
 
-  const user = authService.getUser();
-  const displayName =
-    user?.user_metadata?.full_name || user?.email?.split('@')[0] || '';
+  const displayName = resolveSafeDisplayName(authUser, settings.greetingPreferences);
+  const lastSessionTs = history.reduce(
+    (max, r) => Math.max(max, r.endedAt || r.startedAt || 0),
+    0,
+  );
+  const daysSinceLastSession =
+    lastSessionTs > 0 && todaySummary.sessions === 0
+      ? Math.floor((Date.now() - lastSessionTs) / 86_400_000)
+      : 0;
 
   const handleQuickStart = (minutes: number, tag: 'Deep Work', goal: string) => {
     void send({
@@ -685,7 +699,14 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
 
       {/* Mobile Top Bar */}
       <div className="sticky top-0 z-40 flex items-center justify-between border-b border-[var(--ff-border)] bg-surface/90 px-4 py-3 backdrop-blur-xl lg:hidden">
-        <BrandLogo size="sm" />
+        <button
+          type="button"
+          onClick={() => handleNavigate('overview')}
+          aria-label="FocusFlow Overview"
+          className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+        >
+          <BrandLogo size="sm" />
+        </button>
         <div className="flex items-center gap-2">
           <SaveStatusIndicator compact />
           <button
@@ -766,7 +787,14 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
             <div className="space-y-3.5">
             {/* Brand + Collapse Toggle */}
             <div className={cx('flex items-center', sidebarCollapsed ? 'justify-center' : 'justify-between px-1')}>
-              <BrandLogo size="md" showText={!sidebarCollapsed} />
+              <button
+                type="button"
+                onClick={() => handleNavigate('overview')}
+                aria-label="FocusFlow Overview"
+                className="rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+              >
+                <BrandLogo size="md" showText={!sidebarCollapsed} />
+              </button>
               {!sidebarCollapsed && (
                 <button
                   type="button"
@@ -961,6 +989,20 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
           <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-3xl glass-panel bg-[image:var(--grad-surface)] p-6">
             <DashboardLiveGreeting
               displayName={displayName}
+              use24Hour={settings.timeFormat === '24h'}
+              dateFormat={settings.dateFormat ?? 'long'}
+              greetingPreferences={settings.greetingPreferences}
+              activityContext={{
+                todaySessions: todaySummary.sessions,
+                totalLifetimeSessions: history.length,
+                pendingTasksCount: pendingTasks.length,
+                completedTasksCount: tasksCompletedCount,
+                totalTasksCount: dashboardTasks.length,
+                streakDays: streak.currentStreak,
+                dailyGoalReached: goalProgressPct >= 100,
+                daysSinceLastSession,
+                activeSessionGoal: session?.goal ?? null,
+              }}
               summaryText={
                 session
                   ? `Active focus block in progress: "${session.goal}".`

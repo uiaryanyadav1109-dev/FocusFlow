@@ -17,8 +17,8 @@ export function SplashLoader({ compact = false, label = 'Preparing workspace...'
       )}
     >
       <div className="relative flex flex-col items-center gap-4">
-        <div className="relative">
-          <div className="pointer-events-none absolute -inset-3 rounded-3xl bg-[var(--primary)] opacity-15 blur-xl animate-pulse-glow" />
+        <div className="relative animate-float-gentle motion-reduce:animate-none">
+          <div className="pointer-events-none absolute -inset-3 rounded-3xl bg-[var(--primary)] opacity-15 blur-xl animate-pulse-glow motion-reduce:animate-none" />
           <BrandLogo size={compact ? 'lg' : 'xl'} showText={false} interactive={false} />
         </div>
         <div className="text-center space-y-1">

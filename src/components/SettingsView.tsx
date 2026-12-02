@@ -22,7 +22,6 @@ import {
 import type { SessionRecord, Settings, TaskPriority } from '../types';
 import { repo } from '../services/repository';
 import { getStorageHealth } from '../services/storage';
-import { CloudSyncManager } from './CloudSyncManager';
 import { AccountManager } from './AccountManager';
 import { DataExport } from './DataExport';
 import { LaunchReadinessModal } from './LaunchReadinessModal';
@@ -298,6 +297,7 @@ export function SettingsView({
 
       {/* 2. APPEARANCE */}
       {effectiveTab === 'appearance' && (
+        <>
         <Card className="p-6 space-y-5">
           <h3 className="text-sm font-semibold text-ink-100">Appearance & Accessibility</h3>
           <div className="divide-y divide-ink-800 space-y-4">
@@ -421,6 +421,167 @@ export function SettingsView({
             </div>
           </div>
         </Card>
+
+        <Card className="p-6 space-y-5 mt-5">
+          <h3 className="text-sm font-semibold text-ink-100">Smart Greeting &amp; Personalization</h3>
+          <div className="divide-y divide-ink-800 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2">
+              <div>
+                <div className="text-xs font-medium text-ink-100">Preferred Display Name</div>
+                <div className="text-[11px] text-ink-400">
+                  Used in your dashboard greeting (never falls back to email).
+                </div>
+              </div>
+              <input
+                type="text"
+                value={settings.greetingPreferences?.preferredDisplayName ?? ''}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  save({
+                    greetingPreferences: {
+                      personalizedEnabled: settings.greetingPreferences?.personalizedEnabled ?? true,
+                      activityMessagesEnabled:
+                        settings.greetingPreferences?.activityMessagesEnabled ?? true,
+                      animationsEnabled: settings.greetingPreferences?.animationsEnabled ?? true,
+                      tone: settings.greetingPreferences?.tone ?? 'motivational',
+                      preferredDisplayName: val,
+                    },
+                  });
+                }}
+                placeholder="Your preferred name"
+                className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-xs text-ink-200 focus:outline-none w-full sm:w-52"
+              />
+            </div>
+
+            <div className="flex items-center justify-between pt-4">
+              <div>
+                <div className="text-xs font-medium text-ink-100">Personalized Greetings</div>
+                <div className="text-[11px] text-ink-400">Include your name in the daily welcome.</div>
+              </div>
+              <Toggle
+                checked={settings.greetingPreferences?.personalizedEnabled ?? true}
+                onChange={(v) =>
+                  save({
+                    greetingPreferences: {
+                      personalizedEnabled: v,
+                      activityMessagesEnabled:
+                        settings.greetingPreferences?.activityMessagesEnabled ?? true,
+                      animationsEnabled: settings.greetingPreferences?.animationsEnabled ?? true,
+                      tone: settings.greetingPreferences?.tone ?? 'motivational',
+                      preferredDisplayName: settings.greetingPreferences?.preferredDisplayName ?? '',
+                    },
+                  })
+                }
+                label="Personalized greetings"
+              />
+            </div>
+
+            <div className="flex items-center justify-between pt-4">
+              <div>
+                <div className="text-xs font-medium text-ink-100">Activity-Based Messages</div>
+                <div className="text-[11px] text-ink-400">
+                  Show context-aware messages from your real sessions, tasks, and streaks.
+                </div>
+              </div>
+              <Toggle
+                checked={settings.greetingPreferences?.activityMessagesEnabled ?? true}
+                onChange={(v) =>
+                  save({
+                    greetingPreferences: {
+                      personalizedEnabled: settings.greetingPreferences?.personalizedEnabled ?? true,
+                      activityMessagesEnabled: v,
+                      animationsEnabled: settings.greetingPreferences?.animationsEnabled ?? true,
+                      tone: settings.greetingPreferences?.tone ?? 'motivational',
+                      preferredDisplayName: settings.greetingPreferences?.preferredDisplayName ?? '',
+                    },
+                  })
+                }
+                label="Activity-based greeting messages"
+              />
+            </div>
+
+            <div className="flex items-center justify-between pt-4">
+              <div>
+                <div className="text-xs font-medium text-ink-100">Greeting Animations</div>
+                <div className="text-[11px] text-ink-400">Smooth text entrance on dashboard load.</div>
+              </div>
+              <Toggle
+                checked={settings.greetingPreferences?.animationsEnabled ?? true}
+                onChange={(v) =>
+                  save({
+                    greetingPreferences: {
+                      personalizedEnabled: settings.greetingPreferences?.personalizedEnabled ?? true,
+                      activityMessagesEnabled:
+                        settings.greetingPreferences?.activityMessagesEnabled ?? true,
+                      animationsEnabled: v,
+                      tone: settings.greetingPreferences?.tone ?? 'motivational',
+                      preferredDisplayName: settings.greetingPreferences?.preferredDisplayName ?? '',
+                    },
+                  })
+                }
+                label="Greeting animations"
+              />
+            </div>
+
+            <div className="flex items-center justify-between pt-4">
+              <div>
+                <div className="text-xs font-medium text-ink-100">Message Tone</div>
+                <div className="text-[11px] text-ink-400">Choose concise or motivational prompts.</div>
+              </div>
+              <select
+                value={settings.greetingPreferences?.tone ?? 'motivational'}
+                onChange={(e) =>
+                  save({
+                    greetingPreferences: {
+                      personalizedEnabled: settings.greetingPreferences?.personalizedEnabled ?? true,
+                      activityMessagesEnabled:
+                        settings.greetingPreferences?.activityMessagesEnabled ?? true,
+                      animationsEnabled: settings.greetingPreferences?.animationsEnabled ?? true,
+                      tone: e.target.value as 'concise' | 'motivational',
+                      preferredDisplayName: settings.greetingPreferences?.preferredDisplayName ?? '',
+                    },
+                  })
+                }
+                aria-label="Greeting Message Tone"
+                className="rounded-lg border border-ink-700 bg-ink-800 px-3 py-1.5 text-xs text-ink-200 focus:outline-none"
+              >
+                <option value="motivational">Motivational</option>
+                <option value="concise">Concise</option>
+              </select>
+            </div>
+
+            <div className="flex items-center justify-between pt-4">
+              <div>
+                <div className="text-xs font-medium text-ink-100">Clock &amp; Date Format</div>
+                <div className="text-[11px] text-ink-400">Customize live dashboard header clock &amp; date.</div>
+              </div>
+              <div className="flex items-center gap-2">
+                <select
+                  value={settings.timeFormat ?? '12h'}
+                  onChange={(e) => save({ timeFormat: e.target.value as '12h' | '24h' })}
+                  aria-label="Time Format"
+                  className="rounded-lg border border-ink-700 bg-ink-800 px-2.5 py-1.5 text-xs text-ink-200 focus:outline-none"
+                >
+                  <option value="12h">12h</option>
+                  <option value="24h">24h</option>
+                </select>
+                <select
+                  value={settings.dateFormat ?? 'long'}
+                  onChange={(e) =>
+                    save({ dateFormat: e.target.value as 'long' | 'short' | 'iso' })
+                  }
+                  aria-label="Date Format"
+                  className="rounded-lg border border-ink-700 bg-ink-800 px-2.5 py-1.5 text-xs text-ink-200 focus:outline-none"
+                >
+                  <option value="long">Long</option>
+                  <option value="short">Short</option>
+                  <option value="iso">ISO</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </Card>
+        </>
       )}
 
       {/* 3. FOCUS */}
@@ -866,10 +1027,8 @@ export function SettingsView({
       {/* 9. DATA MANAGEMENT */}
       {effectiveTab === 'data' && (
         <Card className="p-6 space-y-6">
-          <CloudSyncManager />
-
           {(storageHealth.quotaExceeded || storageHealth.corruptedKeys.length > 0) && (
-            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300">
               <strong>Storage Health Warning:</strong> {storageHealth.lastError}
             </div>
           )}

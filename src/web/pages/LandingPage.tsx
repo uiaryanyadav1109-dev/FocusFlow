@@ -37,6 +37,7 @@ const GITHUB_ISSUES_URL = 'https://github.com/uiaryanyadav1109-dev/FocusFlow/iss
 
 interface LandingPageProps {
   onEnterApp: () => void;
+  onOpenAuth?: (mode: 'signup' | 'login') => void;
 }
 
 const FEATURE_CARDS = [
@@ -114,7 +115,7 @@ const FEATURE_CARDS = [
   },
 ] as const;
 
-export function LandingPage({ onEnterApp }: LandingPageProps) {
+export function LandingPage({ onEnterApp, onOpenAuth }: LandingPageProps) {
   const [modalTab, setModalTab] = useState<'faq' | 'help' | 'privacy' | 'terms' | null>(null);
   const [showContact, setShowContact] = useState(false);
   const [installModalTab, setInstallModalTab] = useState<'pwa' | 'extension' | null>(null);
@@ -183,6 +184,7 @@ export function LandingPage({ onEnterApp }: LandingPageProps) {
         theme={theme}
         onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
         onEnterApp={onEnterApp}
+        onOpenAuth={onOpenAuth}
         onOpenModal={(tab) => setModalTab(tab)}
         onOpenContact={() => setShowContact(true)}
       />

@@ -21,7 +21,15 @@ import { sanitizeSessionRecords, summarize } from '../src/utils/analytics';
 import { calculateLevel, generateSessionXPTransactions } from '../src/utils/gamification';
 import { generateDueReminders, isWithinQuietHours } from '../src/shared/notifications';
 import { filterAvailableCommands, searchCommands } from '../src/shared/commandRegistry';
-import { formatLocalClock, getDynamicGreeting } from '../src/components/DashboardLiveGreeting';
+import {
+  formatLocalClock,
+  getDayPeriod,
+  getDynamicGreeting,
+  resolveSafeDisplayName,
+  selectActivityMessage,
+  selectSecondaryMessage,
+} from '../src/components/DashboardLiveGreeting';
+import { evaluatePasswordStrength } from '../src/components/AuthPortalModal';
 import {
   ALL_WIDGET_IDS,
   applyLayoutPreset,
@@ -367,6 +375,67 @@ async function testAutoSaveSyncAndRecovery() {
   assert.equal(merged.tasks[0].completed, true);
 }
 
+async function testSmartGreetingAndAuthValidation() {
+  // 1. Safe display name never leaks email, null, undefined, or technical IDs
+  assert.equal(
+    resolveSafeDisplayName(
+      { id: 'usr_123', email: 'aryan@example.com', user_metadata: { display_name: 'Aryan' } },
+      { personalizedEnabled: true, activityMessagesEnabled: true, animationsEnabled: true, tone: 'motivational', preferredDisplayName: 'Ari' },
+    ),
+    'Ari',
+  );
+  assert.equal(
+    resolveSafeDisplayName({ id: 'usr_123', email: 'aryan@example.com', user_metadata: { full_name: 'aryan@example.com' } }),
+    '',
+  );
+  assert.equal(
+    resolveSafeDisplayName({ id: 'usr_123', email: 'aryan@example.com', user_metadata: { full_name: 'usr_999' } }),
+    '',
+  );
+  assert.equal(resolveSafeDisplayName(null), '');
+
+  // 2. Time-based & returning-user greetings
+  assert.equal(getDayPeriod(6), 'morning');
+  assert.equal(getDayPeriod(14), 'afternoon');
+  assert.equal(getDayPeriod(19), 'evening');
+  assert.equal(getDayPeriod(23), 'night');
+  assert.equal(getDynamicGreeting(9, 4), 'Welcome back');
+
+  // 3. Controlled secondary & real activity-based messages
+  assert.ok(selectSecondaryMessage('morning', 'motivational', 1).length > 0);
+  assert.ok(selectSecondaryMessage('night', 'concise', 2).length > 0);
+  assert.equal(
+    selectActivityMessage({
+      todaySessions: 1,
+      totalLifetimeSessions: 1,
+      pendingTasksCount: 0,
+      completedTasksCount: 0,
+      totalTasksCount: 0,
+      streakDays: 1,
+      dailyGoalReached: false,
+      daysSinceLastSession: 0,
+    }),
+    'Your first focus session is complete. A great start!',
+  );
+  assert.equal(
+    selectActivityMessage({
+      todaySessions: 0,
+      totalLifetimeSessions: 0,
+      pendingTasksCount: 2,
+      completedTasksCount: 0,
+      totalTasksCount: 2,
+      streakDays: 0,
+      dailyGoalReached: false,
+      daysSinceLastSession: 0,
+    }),
+    "You still have 2 tasks waiting. Let's tackle them.",
+  );
+
+  // 4. Password strength evaluation
+  assert.equal(evaluatePasswordStrength('short').label, 'Too short');
+  assert.equal(evaluatePasswordStrength('Abcd1234!').label, 'Strong');
+}
+
 async function run() {
   testStorageHealthAndRecovery();
   await testConsolidatedSettingsAndMemoryKV();
@@ -374,6 +443,7 @@ async function run() {
   testAnalyticsGamificationAndNotifications();
   testDashboardLayoutSystem();
   await testAutoSaveSyncAndRecovery();
+  await testSmartGreetingAndAuthValidation();
   console.log('reliability.test.ts: all checks passed');
 }
 

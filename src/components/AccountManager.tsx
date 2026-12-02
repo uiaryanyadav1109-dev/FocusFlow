@@ -35,7 +35,7 @@ export function AccountManager() {
       /* noop */
     }
     return {
-      displayName: user?.user_metadata?.full_name || '',
+      displayName: user?.user_metadata?.display_name || user?.user_metadata?.full_name || '',
       avatarUrl: user?.user_metadata?.avatar_url || '',
       timezone: defaultTz,
     };
@@ -64,6 +64,7 @@ export function AccountManager() {
     if (user) {
       const res = await authService.updateUserProfile({
         full_name: localProfile.displayName.trim(),
+        display_name: localProfile.displayName.trim(),
         avatar_url: localProfile.avatarUrl.trim() || undefined,
         timezone: localProfile.timezone,
       });

@@ -81,6 +81,29 @@ export interface AccessibilitySettings {
   fontScale: 'normal' | 'large' | 'xlarge';
 }
 
+export interface GreetingPreferences {
+  personalizedEnabled: boolean;
+  activityMessagesEnabled: boolean;
+  animationsEnabled: boolean;
+  tone: 'concise' | 'motivational';
+  preferredDisplayName?: string;
+}
+
+export interface UserProfile {
+  id: string;
+  fullName: string;
+  displayName: string;
+  email: string;
+  avatarUrl?: string;
+  bio?: string;
+  createdAt?: string;
+  lastLoginAt?: string;
+  onboardingCompleted: boolean;
+  productivityGoals: string[];
+  timeFormat?: '12h' | '24h';
+  dateFormat?: 'long' | 'short' | 'iso';
+}
+
 export interface Settings {
   schemaVersion?: number;
   rules: Rule[];
@@ -114,6 +137,14 @@ export interface Settings {
   defaultSoundPreset?: 'none' | 'rain' | 'brown_noise' | 'lofi_chime';
   defaultVolume?: number;
   recordDistractionsOptIn?: boolean;
+  longBreakDuration?: number;
+  sessionsBeforeLongBreak?: number;
+  preferredTimerMode?: FocusMode;
+  productivityGoals?: string[];
+  timeFormat?: '12h' | '24h';
+  dateFormat?: 'long' | 'short' | 'iso';
+  greetingPreferences?: GreetingPreferences;
+  onboardingCompleted?: boolean;
 }
 
 export type SessionStatus = 'active' | 'paused' | 'break' | 'reflect';

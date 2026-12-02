@@ -18,6 +18,7 @@ interface PublicNavbarProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
   onEnterApp: () => void;
+  onOpenAuth?: (mode: 'signup' | 'login') => void;
   onOpenModal: (tab: 'faq' | 'help' | 'privacy' | 'terms') => void;
   onOpenContact: () => void;
 }
@@ -28,6 +29,7 @@ export function PublicNavbar({
   theme,
   onToggleTheme,
   onEnterApp,
+  onOpenAuth,
   onOpenModal,
   onOpenContact,
 }: PublicNavbarProps) {
@@ -366,7 +368,7 @@ export function PublicNavbar({
 
             <button
               type="button"
-              onClick={onEnterApp}
+              onClick={() => (onOpenAuth ? onOpenAuth('login') : onEnterApp())}
               className="hidden sm:inline-flex h-9 items-center justify-center rounded-xl px-3.5 text-[13px] font-medium text-[var(--foreground-secondary)] transition-all duration-150 hover:bg-[var(--hover-surface)] hover:text-[var(--foreground)] active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
             >
               Sign In
@@ -374,10 +376,10 @@ export function PublicNavbar({
 
             <button
               type="button"
-              onClick={onEnterApp}
-              className="group hidden md:inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-[var(--primary)] px-4 text-[13px] font-semibold text-[var(--primary-foreground)] shadow-sm transition-all duration-150 hover:bg-[var(--primary-hover)] hover:shadow-[0_6px_20px_-4px_rgba(16,185,129,0.42)] active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)]"
+              onClick={() => (onOpenAuth ? onOpenAuth('signup') : onEnterApp())}
+              className="group hidden md:inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-[var(--primary)] px-4 text-[13px] font-semibold text-[var(--primary-foreground)] shadow-sm transition-all duration-150 hover:bg-[var(--primary-hover)] hover:shadow-[0_6px_20px_-4px_rgba(99,102,241,0.45)] active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)]"
             >
-              Start Focusing
+              Get Started
               <ArrowRight
                 size={14}
                 className="transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none"

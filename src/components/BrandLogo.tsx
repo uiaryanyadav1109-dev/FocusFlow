@@ -9,6 +9,13 @@ const SIZE_CLASSES: Record<LogoSize, string> = {
   xl: 'h-16 w-16 rounded-2xl',
 };
 
+const SIZE_PX: Record<LogoSize, number> = {
+  sm: 28,
+  md: 36,
+  lg: 48,
+  xl: 64,
+};
+
 const TEXT_CLASSES: Record<LogoSize, string> = {
   sm: 'text-lg',
   md: 'text-xl',
@@ -35,9 +42,11 @@ export function BrandLogo({
         src="/logo.png"
         alt={showText ? '' : 'FocusFlow'}
         aria-hidden={showText ? true : undefined}
+        width={SIZE_PX[size]}
+        height={SIZE_PX[size]}
         decoding="async"
         className={cx(
-          'shrink-0 object-contain transition-transform duration-200',
+          'shrink-0 object-contain ring-1 ring-[var(--border)] bg-[#070B14]/90 p-0.5 shadow-sm transition-transform duration-200 motion-reduce:transition-none',
           interactive && 'hover:scale-[1.04]',
           SIZE_CLASSES[size],
         )}
