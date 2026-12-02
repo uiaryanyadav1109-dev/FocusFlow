@@ -449,7 +449,7 @@ export function TimeBlockingCalendar({
                   onDrop={() => handleDropOnHour(hr, selectedDate)}
                   className={cx(
                     'relative flex min-h-[56px] gap-3 rounded-xl border border-transparent px-2 py-1.5 transition-colors',
-                    draggedBlockId && 'hover:border-dashed hover:border-[var(--primary)] hover:bg-[var(--accent-soft)]/30',
+                    draggedBlockId && 'hover:border-dashed hover:border-[var(--primary)] hover:bg-[var(--accent-soft)]',
                   )}
                 >
                   <div className="w-16 shrink-0 pt-1 font-mono text-[11px] text-[var(--muted)]">

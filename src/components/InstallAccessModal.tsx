@@ -151,7 +151,7 @@ export function InstallAccessModal({
         </div>
 
         {/* Mode Tabs */}
-        <div className="flex gap-2 border-b border-[var(--border)] px-6 py-2.5 bg-[var(--background-secondary)]/50" role="tablist">
+        <div className="flex gap-2 border-b border-[var(--border)] px-6 py-2.5 bg-[var(--background-secondary)]" role="tablist">
           <button
             type="button"
             role="tab"
@@ -202,7 +202,7 @@ export function InstallAccessModal({
                   </Button>
                 </div>
               ) : (
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/60 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="space-y-1">
                     <div className="text-sm font-semibold text-[var(--foreground)]">
                       Install FocusFlow on Your Device
@@ -252,7 +252,7 @@ export function InstallAccessModal({
                   {PWA_STEPS.map((step, idx) => (
                     <li
                       key={step}
-                      className="flex items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)]/40 p-3"
+                      className="flex items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-3"
                     >
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[11px] font-semibold text-[var(--primary)]">
                         {idx + 1}
@@ -265,7 +265,7 @@ export function InstallAccessModal({
             </>
           ) : (
             <>
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/60 p-4 flex items-start gap-3 text-xs">
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-4 flex items-start gap-3 text-xs">
                 <Info size={16} className="shrink-0 mt-0.5 text-[var(--primary)]" />
                 <div className="space-y-1">
                   <div className="font-semibold text-[var(--foreground)]">
@@ -289,7 +289,7 @@ export function InstallAccessModal({
                   {EXTENSION_STEPS.map((step, idx) => (
                     <li
                       key={step}
-                      className="flex items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)]/40 p-3"
+                      className="flex items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-3"
                     >
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[11px] font-semibold text-[var(--primary)]">
                         {idx + 1}
@@ -311,7 +311,7 @@ export function InstallAccessModal({
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--border)] bg-[var(--background-secondary)]/40 px-6 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--border)] bg-[var(--background-secondary)] px-6 py-3.5">
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="subtle" className="text-xs py-1.5 px-3" onClick={() => void handleCopySteps()}>
               {copied ? <Check size={13} /> : <Copy size={13} />}

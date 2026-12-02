@@ -331,7 +331,7 @@ export function DashboardMotivationCard({ encouragement }: DashboardMotivationCa
             {/* Modal Body */}
             <div className="flex-1 overflow-y-auto p-6 space-y-3">
               {libraryTab === 'saved' && savedQuotes.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--background-secondary)]/60 p-8 text-center space-y-3">
+                <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--background-secondary)] p-8 text-center space-y-3">
                   <Bookmark size={22} className="mx-auto text-[var(--muted)]" />
                   <div className="text-sm font-medium text-[var(--foreground)]">
                     No saved quotes yet
@@ -354,7 +354,7 @@ export function DashboardMotivationCard({ encouragement }: DashboardMotivationCa
                   return (
                     <div
                       key={quote.id}
-                      className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/70 p-4 space-y-3 transition-colors hover:border-[var(--border-hover)]"
+                      className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-4 space-y-3 transition-colors hover:border-[var(--border-hover)]"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-[10px] font-semibold text-[var(--primary)]">

@@ -54,14 +54,14 @@ export function HeroWorkspacePreview({ onEnterApp }: { onEnterApp: () => void })
   return (
     <div className="relative mx-auto max-w-3xl mt-12">
       {/* Subtle floating pills on desktop */}
-      <div className="hidden md:flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)]/95 px-3.5 py-1.5 text-[11px] font-medium text-[var(--foreground)] shadow-[var(--shadow-card)] absolute -left-5 top-10 z-20 animate-float-gentle">
+      <div className="hidden md:flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-[11px] font-medium text-[var(--foreground)] shadow-[var(--shadow-card)] absolute -left-5 top-10 z-20 animate-float-gentle">
         <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
         <Shield size={13} className="text-[var(--primary)]" />
         <span>Website Shield Armed</span>
       </div>
 
       <div
-        className="hidden md:flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)]/95 px-3.5 py-1.5 text-[11px] font-medium text-[var(--foreground)] shadow-[var(--shadow-card)] absolute -right-5 bottom-12 z-20 animate-float-gentle"
+        className="hidden md:flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-1.5 text-[11px] font-medium text-[var(--foreground)] shadow-[var(--shadow-card)] absolute -right-5 bottom-12 z-20 animate-float-gentle"
         style={{ animationDelay: '1.2s' }}
       >
         <Headphones size={13} className="text-brand-teal" />
@@ -125,13 +125,13 @@ export function HeroWorkspacePreview({ onEnterApp }: { onEnterApp: () => void })
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 text-xs">
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--background-secondary)]/70 px-3 py-2">
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-2">
                 <div className="text-[10px] text-[var(--foreground-secondary)]">Active Preset</div>
                 <div className="font-semibold text-[var(--foreground)] mt-0.5">
                   {PRESETS[presetIdx].label}
                 </div>
               </div>
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--background-secondary)]/70 px-3 py-2">
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-2">
                 <div className="text-[10px] text-[var(--foreground-secondary)]">Storage Engine</div>
                 <div className="font-semibold text-[var(--foreground)] mt-0.5">
                   Local-First (Zero Telemetry)
@@ -232,7 +232,7 @@ export function LandingProductShowcase({ onEnterApp }: { onEnterApp: () => void 
               className={cx(
                 'inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-medium transition-all duration-200',
                 active
-                  ? 'border-[var(--primary)]/50 bg-[var(--accent-soft)] text-[var(--primary)] shadow-sm'
+                  ? 'border-[var(--primary)] bg-[var(--accent-soft)] text-[var(--primary)] shadow-sm'
                   : 'border-[var(--border)] bg-[var(--surface)] text-[var(--foreground-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--foreground)]',
               )}
             >
@@ -262,7 +262,7 @@ export function LandingProductShowcase({ onEnterApp }: { onEnterApp: () => void 
                 Launch Focus Timer <ArrowRight size={13} />
               </Button>
             </div>
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/70 p-6 flex flex-col items-center gap-4">
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-6 flex flex-col items-center gap-4">
               <Ring progress={0.64} size={160} stroke={10}>
                 <div className="text-center">
                   <div className="font-mono text-2xl font-semibold text-[var(--foreground)] tabular-nums">
@@ -323,8 +323,8 @@ export function LandingProductShowcase({ onEnterApp }: { onEnterApp: () => void 
                   className={cx(
                     'w-full flex items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition-all duration-200',
                     task.done
-                      ? 'border-[var(--primary)]/35 bg-[var(--accent-soft)]/60'
-                      : 'border-[var(--border)] bg-[var(--background-secondary)]/70 hover:border-[var(--border-hover)]',
+                      ? 'border-[var(--primary)] bg-[var(--accent-soft)]'
+                      : 'border-[var(--border)] bg-[var(--background-secondary)] hover:border-[var(--border-hover)]',
                   )}
                 >
                   <div className="flex items-center gap-3 min-w-0">
@@ -378,7 +378,7 @@ export function LandingProductShowcase({ onEnterApp }: { onEnterApp: () => void 
               </Button>
             </div>
 
-            <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/70 p-5 space-y-4">
+            <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-5 space-y-4">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-semibold text-[var(--foreground)]">Last 7 Days Focus</span>
                 <span className="font-mono text-[var(--primary)]">Sample Workspace View</span>
@@ -388,7 +388,7 @@ export function LandingProductShowcase({ onEnterApp }: { onEnterApp: () => void 
                   <div key={bar.day} className="flex flex-col items-center gap-1.5 h-full justify-end">
                     <div className="w-full flex-1 flex items-end">
                       <div
-                        className="w-full rounded-t-lg bg-[var(--primary)]/85 transition-all duration-500 ease-out"
+                        className="w-full rounded-t-lg bg-[var(--primary)] transition-all duration-500 ease-out"
                         style={{
                           height: barsReady ? `${bar.pct}%` : '8%',
                           transitionDelay: `${idx * 45}ms`,

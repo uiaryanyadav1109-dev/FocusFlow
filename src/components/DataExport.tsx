@@ -269,7 +269,7 @@ export function DataExport({ history, settings }: { history: SessionRecord[]; se
         </div>
       </div>
 
-      <div className="flex items-start gap-2 rounded-xl border border-[var(--border)] bg-[var(--background-secondary)]/70 p-3 text-xs text-[var(--foreground-secondary)]">
+      <div className="flex items-start gap-2 rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] p-3 text-xs text-[var(--foreground-secondary)]">
         <Lock size={14} className="shrink-0 text-[var(--primary)] mt-0.5" />
         <span>
           Backups never contain API keys, passwords, or authentication tokens—only your local productivity records.
@@ -340,7 +340,7 @@ export function DataExport({ history, settings }: { history: SessionRecord[]; se
 
       {/* Import Preview & Merge/Replace Confirmation */}
       {preview?.valid && (
-        <div className="rounded-2xl border border-[var(--border-hover)] bg-[var(--accent-soft)]/35 p-4 space-y-3 text-xs">
+        <div className="rounded-2xl border border-[var(--border-hover)] bg-[var(--accent-soft)] p-4 space-y-3 text-xs">
           <div className="font-semibold text-[var(--foreground)]">
             Backup Preview (Schema v{preview.version})
           </div>
@@ -394,7 +394,7 @@ export function DataExport({ history, settings }: { history: SessionRecord[]; se
       )}
 
       {/* Sync Status, Auto-Snapshot Recovery & Safe Preference Reset */}
-      <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/60 p-4 space-y-3 text-xs">
+      <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-4 space-y-3 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 font-semibold text-[var(--foreground)]">
             <ShieldCheck size={15} className="text-[var(--primary)]" />

@@ -189,7 +189,7 @@ export function FocusRecoveryModal({
 
           {/* Optional 2-Minute Guided Reset */}
           {resetActive ? (
-            <div className="rounded-2xl border border-[var(--border-hover)] bg-[var(--accent-soft)]/50 p-6 text-center space-y-3">
+            <div className="rounded-2xl border border-[var(--border-hover)] bg-[var(--accent-soft)] p-6 text-center space-y-3">
               <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">
                 <Wind size={14} /> 2-Minute Reset
               </div>
@@ -213,7 +213,7 @@ export function FocusRecoveryModal({
                 <button
                   type="button"
                   onClick={() => void handleResumeOriginal()}
-                  className="flex items-center justify-between rounded-2xl border border-[var(--border-hover)] bg-[var(--accent-soft)]/60 p-3.5 text-left transition-all hover:bg-[var(--accent-soft)]"
+                  className="flex items-center justify-between rounded-2xl border border-[var(--border-hover)] bg-[var(--accent-soft)] p-3.5 text-left transition-all hover:bg-[var(--accent-soft)]"
                 >
                   <div>
                     <div className="text-xs font-semibold text-[var(--primary)]">1. Resume my task</div>
@@ -278,7 +278,7 @@ export function FocusRecoveryModal({
 
               {/* Smaller Task Switcher */}
               {showTaskSwitch && (
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/70 p-3.5 space-y-2">
+                <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-3.5 space-y-2">
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
                     Pick a smaller task
                   </div>
@@ -305,7 +305,7 @@ export function FocusRecoveryModal({
               )}
 
               {/* 4. Record What Distracted Me */}
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/50 p-4 space-y-2.5">
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-4 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-[var(--foreground)]">
                     4. Record what distracted me (optional)

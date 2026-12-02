@@ -139,7 +139,7 @@ export function Popup() {
                 aria-selected={tab === item.id}
                 onClick={() => setTab(item.id)}
                 className={cx(
-                  'flex flex-col items-center justify-center gap-0.5 rounded-md py-1.5 font-medium transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]/60',
+                  'flex flex-col items-center justify-center gap-0.5 rounded-md py-1.5 font-medium transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
                   tab === item.id
                     ? 'bg-ink-800 text-ink-100 font-semibold shadow-sm'
                     : 'text-ink-400 hover:text-ink-200 hover:bg-white/5',

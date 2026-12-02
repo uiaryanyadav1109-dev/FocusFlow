@@ -111,7 +111,7 @@ export function QuickCaptureInbox({
         </div>
 
         {/* Inbox Zero Progress Bar */}
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/70 p-4 space-y-2">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-4 space-y-2">
           <div className="flex items-center justify-between text-xs">
             <span className="font-medium text-[var(--foreground)]">
               Inbox Zero Progress

@@ -37,7 +37,7 @@ export function Button({
     gradient:
       'bg-gradient-to-r from-indigo-500 via-violet-500 to-cyan-500 text-white font-semibold hover:brightness-110 shadow-[0_8px_24px_-6px_rgba(99,102,241,0.55)] active:scale-[0.98]',
     subtle:
-      'bg-[var(--surface)]/80 backdrop-blur-md text-[var(--foreground)] hover:bg-[var(--hover-surface)] border border-[var(--border)] hover:border-[var(--border-hover)] shadow-sm active:scale-[0.98]',
+      'bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--hover-surface)] border border-[var(--border)] hover:border-[var(--border-hover)] shadow-sm active:scale-[0.98]',
     ghost:
       'text-[var(--foreground-secondary)] hover:text-[var(--foreground)] hover:bg-[var(--hover-surface)] active:scale-[0.98]',
     amber:
@@ -54,7 +54,7 @@ export function Button({
       disabled={isDisabled}
       aria-busy={loading || undefined}
       className={cx(
-        'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]/60 focus-visible:ring-offset-1 focus-visible:ring-offset-transparent disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100',
+        'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-1 focus-visible:ring-offset-transparent disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100',
         styles[variant],
         className,
       )}
@@ -88,10 +88,10 @@ export function Chip({
       aria-pressed={active}
       onClick={onClick}
       className={cx(
-        'rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]/60',
+        'rounded-full px-3.5 py-1.5 text-xs font-medium transition-all duration-150 ease-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
         active
           ? 'bg-[var(--accent-soft)] text-[var(--primary)] border border-[var(--border-hover)] shadow-sm'
-          : 'bg-[var(--surface)]/70 text-[var(--foreground-secondary)] hover:text-[var(--foreground)] border border-[var(--border)] hover:border-[var(--border-hover)]',
+          : 'bg-[var(--surface)] text-[var(--foreground-secondary)] hover:text-[var(--foreground)] border border-[var(--border)] hover:border-[var(--border-hover)]',
         className,
       )}
     >
@@ -138,7 +138,7 @@ export function Card({
       className={cx(
         'rounded-2xl glass-card p-5 text-ink-200',
         isInteractive &&
-          'glass-card-interactive cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]/60',
+          'glass-card-interactive cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
         className,
       )}
     >
@@ -198,7 +198,7 @@ export function Toggle({
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cx(
-        'relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 border border-[var(--ff-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]/60 disabled:opacity-45 disabled:cursor-not-allowed',
+        'relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200 border border-[var(--ff-border)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] disabled:opacity-45 disabled:cursor-not-allowed',
         checked ? 'bg-[var(--primary)]' : 'bg-[var(--background-secondary)]',
       )}
     >
@@ -363,7 +363,7 @@ export function Modal({
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         className={cx(
-          'w-full max-h-[88vh] flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface-elevated)]/95 backdrop-blur-xl shadow-[var(--shadow-panel)] animate-modal-enter focus:outline-none',
+          'w-full max-h-[88vh] flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface-elevated)] shadow-[var(--shadow-panel)] animate-modal-enter focus:outline-none',
           maxWidthClass,
         )}
       >
@@ -385,7 +385,7 @@ export function Modal({
         </div>
         <div className="px-6 py-4 overflow-y-auto flex-1">{children}</div>
         {footer && (
-          <div className="flex flex-wrap items-center justify-end gap-2.5 px-6 py-3.5 border-t border-[var(--border)] bg-[var(--background-secondary)]/40">
+          <div className="flex flex-wrap items-center justify-end gap-2.5 px-6 py-3.5 border-t border-[var(--border)] bg-[var(--background-secondary)]">
             {footer}
           </div>
         )}

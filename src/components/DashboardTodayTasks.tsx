@@ -85,7 +85,7 @@ export function DashboardTodayTasks({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-emerald">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">
             <ListChecks size={14} /> Today&apos;s Tasks
           </div>
           <h3 className="font-serif text-xl text-ink-100 mt-0.5">
@@ -185,16 +185,17 @@ export function DashboardTodayTasks({
         ))}
       </div>
 
-      {/* Task List */}
-      <div className="space-y-2">
+      {/* Task List (Todoist / Linear hairline-divided rows) */}
+      <div>
         {filteredTasks.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[var(--ff-border)] py-8 px-4 text-center text-xs text-ink-400">
+          <div className="rounded-2xl border border-dashed border-[var(--border)] py-8 px-4 text-center text-xs text-[var(--muted-foreground)]">
             {tasks.length === 0
               ? 'No tasks added yet. Click "Add Task" above to plan your next objective.'
               : 'No tasks match the selected filter.'}
           </div>
         ) : (
-          filteredTasks.map((t) => {
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] divide-y divide-[var(--border)] overflow-hidden">
+          {filteredTasks.map((t) => {
             const subtasksTotal = t.subtasks?.length ?? 0;
             const subtasksDone = t.subtasks?.filter((s) => s.completed).length ?? 0;
             const isOverdue = Boolean(t.dueDate && t.dueDate < todayStr && !t.completed);
@@ -203,7 +204,7 @@ export function DashboardTodayTasks({
             return (
               <div
                 key={t.id}
-                className="group flex items-center justify-between gap-3 rounded-xl border border-[var(--ff-border)] bg-elevated/50 px-4 py-3 text-xs hover:border-[var(--ff-border-hover)] transition-all"
+                className="group flex items-center justify-between gap-3 px-4 py-3 text-xs hover:bg-[var(--hover-surface)] transition-colors"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <button
@@ -212,7 +213,7 @@ export function DashboardTodayTasks({
                     aria-label={t.completed ? `Mark "${t.title}" incomplete` : `Complete "${t.title}"`}
                     className={cx(
                       'shrink-0 transition-transform active:scale-90',
-                      t.completed ? 'text-brand-emerald' : 'text-ink-500 hover:text-brand-emerald',
+                      t.completed ? 'text-[var(--primary)]' : 'text-[var(--muted)] hover:text-[var(--primary)]',
                     )}
                   >
                     {t.completed ? <CheckCircle2 size={18} /> : <Circle size={18} />}
@@ -222,12 +223,12 @@ export function DashboardTodayTasks({
                     <div
                       className={cx(
                         'truncate font-medium transition-colors',
-                        t.completed ? 'line-through text-ink-500' : 'text-ink-100',
+                        t.completed ? 'line-through text-[var(--muted)]' : 'text-[var(--foreground)]',
                       )}
                     >
                       {t.title}
                     </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[10px] text-ink-400">
+                    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[10px] text-[var(--muted-foreground)]">
                       {t.dueDate && (
                         <span
                           className={cx(
@@ -262,7 +263,7 @@ export function DashboardTodayTasks({
                       type="button"
                       onClick={() => onStartTaskFocus(t)}
                       title={`Start focus session for "${t.title}"`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-brand-emerald/30 bg-brand-emerald/15 px-2.5 py-1 text-[11px] font-semibold text-brand-emerald opacity-80 group-hover:opacity-100 hover:bg-brand-emerald hover:text-ink-950 transition-all"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-hover)] bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--primary)] opacity-85 group-hover:opacity-100 hover:bg-[var(--primary)] hover:text-white transition-all"
                     >
                       <Play size={11} fill="currentColor" /> Focus
                     </button>
@@ -270,7 +271,8 @@ export function DashboardTodayTasks({
                 </div>
               </div>
             );
-          })
+          })}
+          </div>
         )}
       </div>
     </Card>

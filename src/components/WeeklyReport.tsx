@@ -180,7 +180,7 @@ export function WeeklyReport({
 
         {/* Core KPI Grid */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/70 p-4 space-y-1">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-4 space-y-1">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">
               Total Focused
             </div>
@@ -193,7 +193,7 @@ export function WeeklyReport({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/70 p-4 space-y-1">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-4 space-y-1">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">
               Sessions &amp; Rate
             </div>
@@ -205,7 +205,7 @@ export function WeeklyReport({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/70 p-4 space-y-1">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-4 space-y-1">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">
               Tasks &amp; Goal
             </div>
@@ -218,7 +218,7 @@ export function WeeklyReport({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/70 p-4 space-y-1">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-4 space-y-1">
             <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--muted)]">
               Recovery &amp; Shielding
             </div>

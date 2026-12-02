@@ -285,7 +285,7 @@ export function GamificationWidget({
           ].map((rec) => (
             <div
               key={rec.label}
-              className="rounded-xl border border-[var(--border)] bg-[var(--background-secondary)]/60 p-3 space-y-1"
+              className="rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] p-3 space-y-1"
             >
               <div className="text-[10px] uppercase tracking-wider text-[var(--muted)]">{rec.label}</div>
               <div className="font-mono text-base font-semibold text-[var(--foreground)]">{rec.value}</div>
@@ -361,8 +361,8 @@ export function GamificationWidget({
               className={cx(
                 'rounded-2xl border p-4 space-y-2.5',
                 item.completed
-                  ? 'border-[var(--border-hover)] bg-[var(--accent-soft)]/40'
-                  : 'border-[var(--border)] bg-[var(--background-secondary)]/50',
+                  ? 'border-[var(--border-hover)] bg-[var(--accent-soft)]'
+                  : 'border-[var(--border)] bg-[var(--background-secondary)]',
               )}
             >
               <div className="flex items-start justify-between gap-2">
@@ -486,7 +486,7 @@ export function GamificationWidget({
                   className={`flex flex-col items-start rounded-xl border p-3 transition-all ${
                     b.unlocked
                       ? 'border-focus/40 bg-focus/5 text-[var(--foreground)] shadow-sm'
-                      : 'border-[var(--border)] bg-[var(--background-secondary)]/50 opacity-50 text-[var(--muted)]'
+                      : 'border-[var(--border)] bg-[var(--background-secondary)] opacity-50 text-[var(--muted)]'
                   }`}
                 >
                   <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--background-secondary)] text-focus mb-1">

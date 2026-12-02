@@ -207,7 +207,7 @@ export function AuthPortalModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface-elevated)]/95 backdrop-blur-xl shadow-[var(--shadow-panel)] grid grid-cols-1 lg:grid-cols-12 animate-modal-enter"
+        className="w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface-elevated)] shadow-[var(--shadow-panel)] grid grid-cols-1 lg:grid-cols-12 animate-modal-enter"
       >
         {/* Left: Form */}
         <div className="lg:col-span-7 p-6 sm:p-8 space-y-5">
@@ -596,7 +596,7 @@ export function AuthPortalModal({
             </ul>
           </div>
 
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/75 p-4 text-[11px] text-[var(--foreground-secondary)] flex items-start gap-2.5">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-[11px] text-[var(--foreground-secondary)] flex items-start gap-2.5">
             <Shield size={15} className="text-[var(--primary)] shrink-0 mt-0.5" />
             <span>
               Passwords are handled securely by the authentication provider and never stored in plaintext in local profile records.

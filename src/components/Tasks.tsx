@@ -533,7 +533,7 @@ export function TaskManager({
               {allTemplates.map((tpl) => (
                 <div
                   key={tpl.id}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--background-secondary)]/60 p-3 text-xs"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] p-3 text-xs"
                 >
                   <div className="min-w-0">
                     <div className="font-semibold text-[var(--foreground)] truncate">{tpl.name}</div>
@@ -1081,7 +1081,7 @@ export function TaskManager({
               </div>
 
               {editingTask.recurrenceSeriesId && (
-                <div className="rounded-xl border border-[var(--border)] bg-[var(--background-secondary)]/70 p-3 space-y-2 text-xs">
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] p-3 space-y-2 text-xs">
                   <div className="font-semibold text-[var(--foreground)]">
                     This is a recurring task occurrence:
                   </div>

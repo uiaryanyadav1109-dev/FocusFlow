@@ -129,7 +129,7 @@ export function FocusCursor() {
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[9999] overflow-hidden">
       <div
         ref={ringRef}
-        className="fixed left-0 top-0 h-4 w-4 rounded-full border border-[var(--primary)]/45 transition-opacity duration-150 will-change-transform"
+        className="fixed left-0 top-0 h-4 w-4 rounded-full border border-[var(--primary)] transition-opacity duration-150 will-change-transform"
         style={{ opacity: 0 }}
       />
       <div

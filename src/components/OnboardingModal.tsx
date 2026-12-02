@@ -264,7 +264,7 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
       aria-modal="true"
       aria-label="FocusFlow Personalized Onboarding"
     >
-      <div className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface-elevated)]/95 backdrop-blur-xl p-6 sm:p-8 shadow-[var(--shadow-panel)] space-y-6 animate-modal-enter">
+      <div className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-3xl border border-[var(--border)] bg-[var(--surface-elevated)] p-6 sm:p-8 shadow-[var(--shadow-panel)] space-y-6 animate-modal-enter">
         {/* Header + Progress Bar */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
@@ -313,17 +313,17 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
               This takes less than a minute and can be updated anytime in Settings.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-xs">
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/70 p-4 space-y-1">
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-4 space-y-1">
                 <Target size={16} className="text-[var(--primary)]" />
                 <div className="font-semibold text-[var(--foreground)]">Goal-Aligned</div>
                 <div className="text-[var(--muted-foreground)]">Tailored focus suggestions &amp; presets.</div>
               </div>
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/70 p-4 space-y-1">
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-4 space-y-1">
                 <LayoutGrid size={16} className="text-brand-cyan" />
                 <div className="font-semibold text-[var(--foreground)]">Your Layout</div>
                 <div className="text-[var(--muted-foreground)]">Choose theme, time format, and widgets.</div>
               </div>
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/70 p-4 space-y-1">
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-4 space-y-1">
                 <CheckCircle2 size={16} className="text-emerald-400" />
                 <div className="font-semibold text-[var(--foreground)]">Auto-Saved</div>
                 <div className="text-[var(--muted-foreground)]">Progress persists automatically.</div>
@@ -415,7 +415,7 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
                       'flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left font-medium transition-all',
                       selected
                         ? 'border-[var(--primary)] bg-[var(--accent-soft)] text-[var(--primary)]'
-                        : 'border-[var(--border)] bg-[var(--background-secondary)]/60 text-[var(--foreground-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--foreground)]',
+                        : 'border-[var(--border)] bg-[var(--background-secondary)] text-[var(--foreground-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--foreground)]',
                     )}
                   >
                     <span>{g}</span>
@@ -447,7 +447,7 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
                     'rounded-xl border p-2.5 text-left transition-all',
                     draft.preferredTimerMode === m.id
                       ? 'border-[var(--primary)] bg-[var(--accent-soft)]'
-                      : 'border-[var(--border)] bg-[var(--background-secondary)]/60',
+                      : 'border-[var(--border)] bg-[var(--background-secondary)]',
                   )}
                 >
                   <div className="font-semibold text-[var(--foreground)]">{m.label}</div>
@@ -521,7 +521,7 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
                       'rounded-xl border py-2 font-mono font-semibold transition-all',
                       draft.dailyGoalMinutes === m
                         ? 'border-[var(--primary)] bg-[var(--accent-soft)] text-[var(--primary)]'
-                        : 'border-[var(--border)] bg-[var(--background-secondary)]/60 text-[var(--foreground-secondary)]',
+                        : 'border-[var(--border)] bg-[var(--background-secondary)] text-[var(--foreground-secondary)]',
                     )}
                   >
                     {m / 60}h ({m}m)
@@ -552,7 +552,7 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
                     'rounded-xl border py-2.5 capitalize font-semibold transition-all',
                     draft.theme === t
                       ? 'border-[var(--primary)] bg-[var(--accent-soft)] text-[var(--primary)]'
-                      : 'border-[var(--border)] bg-[var(--background-secondary)]/60 text-[var(--foreground-secondary)]',
+                      : 'border-[var(--border)] bg-[var(--background-secondary)] text-[var(--foreground-secondary)]',
                   )}
                 >
                   {t} Theme
@@ -572,7 +572,7 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
                       'rounded-xl border py-2 capitalize font-medium transition-all',
                       draft.layoutPreset === p
                         ? 'border-[var(--primary)] bg-[var(--accent-soft)] text-[var(--primary)]'
-                        : 'border-[var(--border)] bg-[var(--background-secondary)]/60 text-[var(--foreground-secondary)]',
+                        : 'border-[var(--border)] bg-[var(--background-secondary)] text-[var(--foreground-secondary)]',
                     )}
                   >
                     {p}
@@ -617,7 +617,7 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
                 {WIDGET_REGISTRY.map((w) => (
                   <div
                     key={w.id}
-                    className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--background-secondary)]/50 px-3 py-2"
+                    className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-2"
                   >
                     <span className="text-[var(--foreground)]">{w.label}</span>
                     <Toggle
@@ -648,7 +648,7 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
             </h2>
 
             <div className="space-y-2.5 text-xs">
-              <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--background-secondary)]/60 p-3.5">
+              <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] p-3.5">
                 <div>
                   <div className="font-semibold text-[var(--foreground)]">Focus Completion Alerts</div>
                   <div className="text-[var(--muted-foreground)]">Notify when a focus block finishes.</div>
@@ -659,7 +659,7 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
                   label="Focus completion alerts"
                 />
               </div>
-              <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--background-secondary)]/60 p-3.5">
+              <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] p-3.5">
                 <div>
                   <div className="font-semibold text-[var(--foreground)]">Break Reminders</div>
                   <div className="text-[var(--muted-foreground)]">Gentle cue when breaks begin and end.</div>
@@ -670,7 +670,7 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
                   label="Break reminders"
                 />
               </div>
-              <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--background-secondary)]/60 p-3.5">
+              <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] p-3.5">
                 <div>
                   <div className="font-semibold text-[var(--foreground)]">Daily Goal Milestones</div>
                   <div className="text-[var(--muted-foreground)]">Celebrate reaching your daily target.</div>
@@ -681,7 +681,7 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
                   label="Daily productivity reminders"
                 />
               </div>
-              <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--background-secondary)]/60 p-3.5">
+              <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] p-3.5">
                 <div className="flex items-center gap-2.5">
                   <Headphones size={16} className="text-[var(--primary)]" />
                   <div>
@@ -700,7 +700,7 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
             </div>
 
             {permissionState === 'default' && (
-              <div className="rounded-xl border border-[var(--border-hover)] bg-[var(--accent-soft)]/50 p-3.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="rounded-xl border border-[var(--border-hover)] bg-[var(--accent-soft)] p-3.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <span className="text-[var(--foreground-secondary)]">
                   FocusFlow uses browser notifications only to alert you when timers or breaks complete — never for marketing.
                 </span>
@@ -727,25 +727,25 @@ export function OnboardingModal({ onComplete }: { onComplete: () => void }) {
               Your workspace is ready{greetingName ? `, ${greetingName}` : ''}
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--background-secondary)]/60 p-3.5 space-y-1">
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] p-3.5 space-y-1">
                 <div className="text-[var(--muted-foreground)]">Profile &amp; Greeting</div>
                 <div className="font-semibold text-[var(--foreground)]">
                   {greetingName || 'Generic Greeting'}
                 </div>
               </div>
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--background-secondary)]/60 p-3.5 space-y-1">
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] p-3.5 space-y-1">
                 <div className="text-[var(--muted-foreground)]">Focus Rhythm</div>
                 <div className="font-semibold text-[var(--foreground)]">
                   {draft.focusMinutes}m focus &middot; {draft.shortBreakMinutes}m/{draft.longBreakMinutes}m breaks &middot; Goal {draft.dailyGoalMinutes}m
                 </div>
               </div>
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--background-secondary)]/60 p-3.5 space-y-1">
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] p-3.5 space-y-1">
                 <div className="text-[var(--muted-foreground)]">Workspace Look</div>
                 <div className="font-semibold text-[var(--foreground)] capitalize">
                   {draft.theme} theme &middot; {draft.layoutPreset} layout &middot; {draft.timeFormat}
                 </div>
               </div>
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--background-secondary)]/60 p-3.5 space-y-1">
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] p-3.5 space-y-1">
                 <div className="text-[var(--muted-foreground)]">Goals Selected</div>
                 <div className="font-semibold text-[var(--foreground)] truncate">
                   {draft.goals.length > 0 ? draft.goals.join(', ') : 'General productivity'}

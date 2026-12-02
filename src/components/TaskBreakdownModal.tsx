@@ -166,7 +166,7 @@ export function TaskBreakdownModal({
                 className={cx(
                   'flex flex-col sm:flex-row sm:items-center gap-2 rounded-xl border p-2.5 text-xs',
                   step.accepted
-                    ? 'border-[var(--border)] bg-[var(--background-secondary)]/80'
+                    ? 'border-[var(--border)] bg-[var(--background-secondary)]'
                     : 'border-[var(--border)] bg-transparent opacity-50',
                 )}
               >

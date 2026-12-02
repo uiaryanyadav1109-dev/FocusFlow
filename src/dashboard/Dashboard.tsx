@@ -658,7 +658,7 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
         aria-current={isActive ? 'page' : undefined}
         title={collapsed ? item.label : undefined}
         className={cx(
-          'group relative flex w-full items-center rounded-xl text-sm font-medium transition-all duration-150 ease-out active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]/60',
+          'group relative flex w-full items-center rounded-xl text-sm font-medium transition-all duration-150 ease-out active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
           collapsed ? 'justify-center p-2.5' : 'justify-between px-3 py-1.5',
           isActive
             ? 'bg-[var(--accent-soft)] text-[var(--primary)] font-semibold border border-[var(--border-hover)] shadow-sm'
@@ -934,7 +934,7 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                 onClick={() => setSearchOpen(true)}
                 aria-label="Global Search (Ctrl+K)"
                 title="Global Search (Ctrl+K)"
-                className="inline-flex h-8 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)]/80 px-3 text-xs text-[var(--foreground-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--foreground)] transition-colors"
+                className="inline-flex h-8 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs text-[var(--foreground-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--foreground)] transition-colors"
               >
                 <Search size={13} />
                 <span>Search</span>
@@ -959,7 +959,7 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                 onClick={() => setShortcutsOpen(true)}
                 aria-label="Keyboard Shortcuts (?)"
                 title="Keyboard Shortcuts (?)"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)]/80 text-[var(--foreground-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--foreground)] transition-colors"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--foreground)] transition-colors"
               >
                 <Keyboard size={14} />
               </button>
@@ -968,7 +968,7 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                 onClick={toggleTheme}
                 aria-label="Toggle color theme"
                 title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)]/80 text-[var(--foreground-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--foreground)] transition-colors"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--foreground)] transition-colors"
               >
                 {theme === 'dark' ? <Sun size={14} className="text-amber-400" /> : <Moon size={14} className="text-indigo-600" />}
               </button>
@@ -977,7 +977,7 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                 onClick={() => handleNavigate('settings')}
                 aria-label="Settings & Profile"
                 title="Settings & Profile"
-                className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)]/80 px-2.5 text-xs font-medium text-[var(--foreground)] hover:border-[var(--border-hover)] transition-colors"
+                className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs font-medium text-[var(--foreground)] hover:border-[var(--border-hover)] transition-colors"
               >
                 <Sliders size={13} className="text-[var(--primary)]" />
                 <span className="max-w-[110px] truncate">{displayName || 'Workspace'}</span>
@@ -986,7 +986,7 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
           </div>
 
           {/* Personalized Dashboard Header */}
-          <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-3xl glass-panel bg-[image:var(--grad-surface)] p-6">
+          <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-3xl glass-panel p-6">
             <DashboardLiveGreeting
               displayName={displayName}
               use24Hour={settings.timeFormat === '24h'}
@@ -1163,11 +1163,11 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                 'animate-page-enter transition-all',
                 activeLayout.compact ? 'space-y-4' : 'space-y-6',
                 isCustomizing &&
-                  'rounded-3xl ring-2 ring-[var(--primary)]/30 bg-[var(--primary)]/[0.02] p-3 sm:p-4 -m-3 sm:-m-4',
+                  'rounded-3xl ring-2 ring-[var(--primary)] bg-[var(--primary)]/[0.02] p-3 sm:p-4 -m-3 sm:-m-4',
               )}
             >
               {/* Context-Aware Bar + Customize Toggle */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/80 px-4 py-2.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-xs">
                 <div className="flex items-center gap-2 text-[var(--foreground-secondary)]">
                   {session ? (
                     <>
@@ -1231,7 +1231,7 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                     className={cx(
                       'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors',
                       isCustomizing
-                        ? 'border-[var(--primary)]/50 bg-[var(--primary)]/10 text-[var(--primary)]'
+                        ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary)]'
                         : 'border-[var(--border)] text-[var(--foreground-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--foreground)]',
                     )}
                   >
@@ -1716,7 +1716,7 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
                     )}
                   >
                     {isCustomizing && (
-                      <div className="mb-1.5 flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)]/90 px-3 py-1.5 text-[11px]">
+                      <div className="mb-1.5 flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-[11px]">
                         <div
                           draggable
                           onDragStart={(e) => {
@@ -2136,7 +2136,7 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
           </RouteErrorBoundary>
 
           {/* Lower Bar / Workspace Footer */}
-          <footer className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/60 px-5 py-3.5 text-[11px] text-[var(--muted-foreground)]">
+          <footer className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-3.5 text-[11px] text-[var(--muted-foreground)]">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-semibold text-[var(--foreground)]">FocusFlow</span>
               <span className="rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--primary)]">

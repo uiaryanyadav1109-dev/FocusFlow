@@ -206,31 +206,31 @@ export function FocusConsistencyMap({
 
       {/* Summary Stats */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/60 p-3">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-3">
           <div className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Current Streak</div>
           <div className="mt-1 flex items-center gap-1.5 font-mono text-lg font-semibold text-amber-400">
             <Flame size={15} /> {summary.currentStreak}d
           </div>
         </div>
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/60 p-3">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-3">
           <div className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Longest Streak</div>
           <div className="mt-1 font-mono text-lg font-semibold text-[var(--foreground)]">
             {summary.longestStreak}d
           </div>
         </div>
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/60 p-3">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-3">
           <div className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Total Focus</div>
           <div className="mt-1 font-mono text-lg font-semibold text-[var(--primary)]">
             {summary.totalFocusHours}h
           </div>
         </div>
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/60 p-3">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-3">
           <div className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Active Days</div>
           <div className="mt-1 font-mono text-lg font-semibold text-[var(--foreground)]">
             {summary.activeDays}
           </div>
         </div>
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/60 p-3">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-3">
           <div className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Weekly Trend</div>
           <div className="mt-1 flex items-center gap-1 font-mono text-sm font-semibold text-[var(--foreground)]">
             <TrendingUp size={13} className="text-[var(--primary)]" />
@@ -240,7 +240,7 @@ export function FocusConsistencyMap({
             </span>
           </div>
         </div>
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/60 p-3">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-3">
           <div className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Peak Rhythm</div>
           <div className="mt-1 truncate text-xs font-medium text-[var(--foreground)]">
             {summary.mostProductiveDayOfWeek || '—'} &middot;{' '}
@@ -399,7 +399,7 @@ export function FocusConsistencyMap({
       )}
 
       {/* Selected Day Detailed Activity Breakdown */}
-      <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/50 p-4 space-y-3">
+      <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-4 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
           <div>
             <div className="text-xs font-semibold text-[var(--foreground)]">

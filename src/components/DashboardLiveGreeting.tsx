@@ -243,7 +243,7 @@ export function DashboardLiveGreeting({
         <span>{dateText || '\u00A0'}</span>
         {now && (
           <>
-            <span aria-hidden="true" className="text-[var(--primary)]/60">
+            <span aria-hidden="true" className="text-[var(--primary)]">
               &middot;
             </span>
             <time
@@ -274,7 +274,7 @@ export function DashboardLiveGreeting({
 
       <p className="text-xs sm:text-sm text-[var(--foreground-secondary)] mt-1.5 leading-relaxed">
         {secondaryText ? `${secondaryText} ` : ''}
-        <span className="text-[var(--foreground)]/90">{activityMessage}</span>
+        <span className="text-[var(--foreground)]">{activityMessage}</span>
       </p>
 
       {activityContext && (activityContext.todaySessions > 0 || activityContext.pendingTasksCount > 0) && (

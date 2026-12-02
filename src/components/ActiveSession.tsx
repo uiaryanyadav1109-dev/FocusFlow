@@ -164,7 +164,7 @@ export function ActiveSession({ session, compact }: { session: Session; compact?
 
       {/* Gentle Recovery Trigger when paused */}
       {session.status === 'paused' && (
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-hover)] bg-[var(--accent-soft)]/50 px-4 py-2.5 text-xs">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-hover)] bg-[var(--accent-soft)] px-4 py-2.5 text-xs">
           <span className="text-[var(--foreground-secondary)]">
             Paused. Need a calm reset or a smaller step?
           </span>

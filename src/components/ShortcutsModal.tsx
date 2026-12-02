@@ -141,7 +141,7 @@ export function ShortcutsModal({
                       return (
                         <div
                           key={s.id}
-                          className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--background-secondary)]/60 px-3.5 py-2.5 text-xs"
+                          className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] px-3.5 py-2.5 text-xs"
                         >
                           <span className="text-[var(--foreground)]">{s.label}</span>
                           <button

@@ -275,7 +275,7 @@ export function FocusPlanning({
 
         {/* Workload vs Available Time + Daily Progress */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/70 p-4 space-y-2">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-4 space-y-2">
             <div className="flex items-center justify-between text-xs">
               <span className="font-medium text-[var(--foreground)]">Estimated Workload</span>
               <span
@@ -302,7 +302,7 @@ export function FocusPlanning({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/70 p-4 space-y-2">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-4 space-y-2">
             <div className="flex items-center justify-between text-xs">
               <span className="font-medium text-[var(--foreground)]">Daily Completion Progress</span>
               <span className="font-mono font-semibold text-[var(--primary)] tabular-nums">
@@ -382,7 +382,7 @@ export function FocusPlanning({
             {todaysFocusTasks.map((task) => (
               <div
                 key={task.id}
-                className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border-hover)] bg-[var(--accent-soft)]/50 p-4"
+                className="flex flex-col justify-between gap-3 rounded-2xl border border-[var(--border-hover)] bg-[var(--accent-soft)] p-4"
               >
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
@@ -690,7 +690,7 @@ export function FocusPlanning({
                     block.type === 'break'
                       ? 'border-dashed border-[var(--border)] bg-transparent text-[var(--muted)]'
                       : block.fitsInBudget
-                      ? 'border-[var(--border)] bg-[var(--background-secondary)]/70 text-[var(--foreground)]'
+                      ? 'border-[var(--border)] bg-[var(--background-secondary)] text-[var(--foreground)]'
                       : 'border-amber-500/30 bg-amber-500/5 text-amber-300',
                   )}
                 >

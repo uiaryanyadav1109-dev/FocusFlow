@@ -444,7 +444,7 @@ export function FocusRituals({
                   {launchingRitual.checklist.map((step, idx) => (
                     <label
                       key={idx}
-                      className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--background-secondary)]/60 px-3 py-2 text-xs cursor-pointer"
+                      className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-2 text-xs cursor-pointer"
                     >
                       <input
                         type="checkbox"

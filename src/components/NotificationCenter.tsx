@@ -259,8 +259,8 @@ export function NotificationCenter({
                           className={cx(
                             'rounded-2xl border p-3.5 text-xs space-y-1.5',
                             n.read
-                              ? 'border-[var(--border)] bg-[var(--background-secondary)]/40 opacity-75'
-                              : 'border-[var(--border-hover)] bg-[var(--accent-soft)]/35',
+                              ? 'border-[var(--border)] bg-[var(--background-secondary)] opacity-75'
+                              : 'border-[var(--border-hover)] bg-[var(--accent-soft)]',
                           )}
                         >
                           <div className="flex items-start justify-between gap-2">

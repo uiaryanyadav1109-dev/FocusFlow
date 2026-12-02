@@ -64,7 +64,7 @@ export function WeeklyActivityChart({
         <div className="relative pt-6 pb-2">
           {/* Daily Goal Reference Line */}
           <div
-            className="pointer-events-none absolute left-0 right-0 border-t border-dashed border-[var(--primary)]/40 z-0 flex justify-end"
+            className="pointer-events-none absolute left-0 right-0 border-t border-dashed border-[var(--primary)] z-0 flex justify-end"
             style={{ bottom: `calc(${goalLinePct * 0.72}% + 28px)` }}
           >
             <span className="-mt-4 rounded-md bg-[var(--surface-elevated)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--primary)] border border-[var(--border)] shadow-sm">

@@ -309,7 +309,7 @@ export function LaunchReadinessModal({ open, onClose }: Props) {
             {visibleItems.map((item) => (
               <div
                 key={item.id}
-                className="rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)]/60 p-3.5 space-y-2"
+                className="rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-3.5 space-y-2"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
@@ -347,7 +347,7 @@ export function LaunchReadinessModal({ open, onClose }: Props) {
                       onClick={() => updateItem(item.id, { status: 'pending' })}
                       className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium border ${
                         item.status === 'pending'
-                          ? 'bg-[var(--surface)] text-[var(--foreground)] border-[var(--primary)]/40'
+                          ? 'bg-[var(--surface)] text-[var(--foreground)] border-[var(--primary)]'
                           : 'border-[var(--border)] text-[var(--muted-foreground)]'
                       }`}
                     >
@@ -368,7 +368,7 @@ export function LaunchReadinessModal({ open, onClose }: Props) {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 border-t border-[var(--border)] bg-[var(--surface-elevated)]/40">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 border-t border-[var(--border)] bg-[var(--surface-elevated)]">
           {confirmReset ? (
             <div className="flex items-center gap-2 text-xs">
               <span className="text-rose-400">Reset all checklist statuses and notes?</span>

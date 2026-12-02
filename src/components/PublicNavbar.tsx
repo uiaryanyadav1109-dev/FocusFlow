@@ -160,7 +160,7 @@ export function PublicNavbar({
         className={cx(
           'sticky top-0 z-40 h-16 w-full border-b transition-all duration-200 animate-navbar-enter motion-reduce:transition-none motion-reduce:animate-none',
           scrolled
-            ? 'border-[var(--border)] bg-[var(--background)]/90 backdrop-blur-xl shadow-[0_6px_24px_-12px_rgba(0,0,0,0.22)]'
+            ? 'border-[var(--border)] bg-[var(--surface-elevated)] backdrop-blur-xl shadow-[0_6px_24px_-12px_rgba(0,0,0,0.22)]'
             : 'border-transparent bg-transparent',
         )}
       >
@@ -189,7 +189,7 @@ export function PublicNavbar({
               'hidden md:flex items-center gap-1 rounded-2xl px-1.5 py-1 transition-colors duration-200',
               scrolled
                 ? 'bg-transparent'
-                : 'border border-[var(--border)]/70 bg-[var(--surface)]/55 backdrop-blur-md',
+                : 'border border-[var(--border)] bg-[var(--surface)] backdrop-blur-md',
             )}
           >
             <a
@@ -357,7 +357,7 @@ export function PublicNavbar({
               onClick={onToggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)]/80 text-[var(--foreground-secondary)] transition-all duration-150 hover:border-[var(--border-hover)] hover:bg-[var(--surface)] hover:text-[var(--foreground)] active:scale-95 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground-secondary)] transition-all duration-150 hover:border-[var(--border-hover)] hover:bg-[var(--surface)] hover:text-[var(--foreground)] active:scale-95 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
             >
               {theme === 'dark' ? (
                 <Sun size={15} className="text-amber-400" />
@@ -394,7 +394,7 @@ export function PublicNavbar({
               aria-expanded={mobileOpen}
               aria-controls="mobile-public-menu"
               onClick={() => setMobileOpen((v) => !v)}
-              className="inline-flex md:hidden h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)]/85 text-[var(--foreground)] transition-colors hover:border-[var(--border-hover)] hover:bg-[var(--surface)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+              className="inline-flex md:hidden h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] transition-colors hover:border-[var(--border-hover)] hover:bg-[var(--surface)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
             >
               {mobileOpen ? <X size={18} /> : <Menu size={18} />}
             </button>

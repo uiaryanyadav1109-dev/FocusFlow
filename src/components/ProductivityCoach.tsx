@@ -117,7 +117,7 @@ export function ProductivityCoach({
                 <p className="text-xs leading-relaxed text-[var(--foreground-secondary)]">
                   {rec.message}
                 </p>
-                <div className="rounded-xl border border-[var(--border)] bg-[var(--background-secondary)]/70 p-2.5 text-[11px] text-[var(--muted)]">
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] p-2.5 text-[11px] text-[var(--muted)]">
                   <strong>Why:</strong> {rec.reasoning}
                 </div>
               </div>
@@ -192,7 +192,7 @@ export function ProductivityCoach({
         </div>
 
         {messages.length > 0 && (
-          <div className="space-y-2.5 max-h-64 overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/50 p-4">
+          <div className="space-y-2.5 max-h-64 overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-4">
             {messages.map((m) => (
               <div
                 key={m.id}

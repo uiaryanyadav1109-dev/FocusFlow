@@ -251,7 +251,7 @@ export function LandingPage({ onEnterApp, onOpenAuth }: LandingPageProps) {
             ].map((stat) => (
               <div
                 key={stat.label}
-                className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]/85 px-5 py-4 text-center sm:text-left transition-colors hover:border-[var(--border-hover)]"
+                className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-4 text-center sm:text-left transition-colors hover:border-[var(--border-hover)]"
               >
                 <div className="font-serif text-3xl text-[var(--primary)]">
                   <AnimatedCounter target={stat.value} suffix={stat.suffix} />
@@ -335,7 +335,7 @@ export function LandingPage({ onEnterApp, onOpenAuth }: LandingPageProps) {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-left">
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/70 p-6 space-y-3 transition-colors hover:border-[var(--border-hover)]">
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-6 space-y-3 transition-colors hover:border-[var(--border-hover)]">
                 <h3 className="font-serif text-xl text-[var(--foreground)]">FocusFlow Web Workspace</h3>
                 <p className="text-xs text-[var(--foreground-secondary)] leading-relaxed">
                   The comprehensive command center for planning your daily focus blocks, managing task checklists, reviewing 10-week analytics, mixing ambient sounds, and customizing your dashboard.
@@ -345,7 +345,7 @@ export function LandingPage({ onEnterApp, onOpenAuth }: LandingPageProps) {
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/70 p-6 space-y-3 transition-colors hover:border-[var(--border-hover)]">
+              <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-6 space-y-3 transition-colors hover:border-[var(--border-hover)]">
                 <h3 className="font-serif text-xl text-[var(--foreground)]">
                   FocusFlow Chrome Extension (MV3)
                 </h3>

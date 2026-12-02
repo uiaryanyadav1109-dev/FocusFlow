@@ -41,7 +41,7 @@ export function SaveStatusIndicator({ compact = false }: { compact?: boolean }) 
       <span
         title={formatTitle()}
         aria-live="polite"
-        className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)]/70 px-2.5 text-[11px] font-medium text-[var(--foreground-secondary)]"
+        className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[11px] font-medium text-[var(--foreground-secondary)]"
       >
         <Loader2 size={12} className="animate-spin text-[var(--primary)] shrink-0" />
         <span>Saving...</span>
@@ -54,7 +54,7 @@ export function SaveStatusIndicator({ compact = false }: { compact?: boolean }) 
       <span
         title={formatTitle()}
         aria-live="polite"
-        className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)]/70 px-2.5 text-[11px] font-medium text-[var(--primary)]"
+        className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[11px] font-medium text-[var(--primary)]"
       >
         <RefreshCw size={12} className="animate-spin shrink-0" />
         <span>Syncing...</span>
@@ -80,7 +80,7 @@ export function SaveStatusIndicator({ compact = false }: { compact?: boolean }) 
       title={formatTitle()}
       aria-live="polite"
       className={cx(
-        'inline-flex h-8 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)]/60 px-2.5 text-[11px] font-medium text-[var(--foreground-secondary)] transition-colors',
+        'inline-flex h-8 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[11px] font-medium text-[var(--foreground-secondary)] transition-colors',
       )}
     >
       <CheckCircle2 size={12} className="text-emerald-500 shrink-0" />

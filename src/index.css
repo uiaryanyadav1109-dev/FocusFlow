@@ -9,9 +9,9 @@
 [data-theme='dark'] {
   --background: #070b14;
   --background-secondary: #0c1222;
-  --sidebar: rgba(11, 17, 32, 0.78);
-  --surface: rgba(17, 25, 45, 0.74);
-  --surface-elevated: rgba(24, 34, 60, 0.86);
+  --sidebar: #0a0f1c;
+  --surface: #0e1424;
+  --surface-elevated: #141d34;
 
   --foreground: #f3f6fc;
   --foreground-secondary: #b4c0d8;
@@ -242,8 +242,6 @@ html.high-contrast.light {
    ========================================================================== */
 .glass-panel {
   background: var(--surface);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-panel);
   transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
@@ -251,25 +249,21 @@ html.high-contrast.light {
 
 .sidebar-panel {
   background: var(--sidebar);
-  backdrop-filter: blur(20px) saturate(150%);
-  -webkit-backdrop-filter: blur(20px) saturate(150%);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-card);
   transition: background-color 0.2s ease, border-color 0.2s ease, width 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .glass-nav {
-  background: var(--sidebar);
-  backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  background: var(--surface-elevated);
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-card);
 }
 
 .glass-card {
   background: var(--surface);
-  backdrop-filter: blur(14px) saturate(135%);
-  -webkit-backdrop-filter: blur(14px) saturate(135%);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-card);
   transition:

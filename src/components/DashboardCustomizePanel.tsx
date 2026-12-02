@@ -66,7 +66,7 @@ export function DashboardCustomizePanel({
   return (
     <Card
       aria-label="Customize Dashboard Panel"
-      className="p-5 sm:p-6 space-y-5 border-[var(--primary)]/40 bg-[var(--surface)] shadow-lg animate-fade-in"
+      className="p-5 sm:p-6 space-y-5 border-[var(--primary)] bg-[var(--surface)] shadow-lg animate-fade-in"
     >
       {/* Top Editing Toolbar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
@@ -208,8 +208,8 @@ export function DashboardCustomizePanel({
               className={cx(
                 'flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 text-xs transition-all',
                 isDropTarget
-                  ? 'border-[var(--primary)] bg-[var(--accent-soft)]/60 ring-2 ring-[var(--primary)]/30'
-                  : 'border-[var(--border)] bg-[var(--background-secondary)]/60',
+                  ? 'border-[var(--primary)] bg-[var(--accent-soft)] ring-2 ring-[var(--primary)]'
+                  : 'border-[var(--border)] bg-[var(--background-secondary)]',
                 !isVisible && 'opacity-65',
               )}
             >

@@ -105,7 +105,7 @@ export function DistractionAnalytics({
           </Button>
         </div>
 
-        <div className="flex items-start gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/70 p-3.5 text-xs text-[var(--foreground-secondary)]">
+        <div className="flex items-start gap-2.5 rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-3.5 text-xs text-[var(--foreground-secondary)]">
           <Lock size={15} className="shrink-0 text-[var(--primary)] mt-0.5" />
           <span>
             <strong>Privacy Guarantee:</strong> FocusFlow never secretly monitors your browsing history
@@ -116,7 +116,7 @@ export function DistractionAnalytics({
 
         {/* KPI Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/60 p-4 space-y-1">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-4 space-y-1">
             <div className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Weekly / Monthly</div>
             <div className="font-mono text-xl font-semibold text-[var(--foreground)]">
               {summary.weeklyCount} / {summary.monthlyCount}
@@ -124,7 +124,7 @@ export function DistractionAnalytics({
             <div className="text-[11px] text-[var(--muted)]">{summary.totalLogged} total logged</div>
           </div>
 
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/60 p-4 space-y-1">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-4 space-y-1">
             <div className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Recovery Rate</div>
             <div className="font-mono text-xl font-semibold text-[var(--primary)]">
               {summary.recoverySuccessRatePct}%
@@ -132,7 +132,7 @@ export function DistractionAnalytics({
             <div className="text-[11px] text-[var(--muted)]">Resumed after interruption</div>
           </div>
 
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/60 p-4 space-y-1">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-4 space-y-1">
             <div className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Per Session Avg</div>
             <div className="font-mono text-xl font-semibold text-[var(--foreground)]">
               {summary.interruptionFrequencyPerSession}
@@ -140,7 +140,7 @@ export function DistractionAnalytics({
             <div className="text-[11px] text-[var(--muted)]">Interruptions per session</div>
           </div>
 
-          <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)]/60 p-4 space-y-1">
+          <div className="rounded-2xl border border-[var(--border)] bg-[var(--background-secondary)] p-4 space-y-1">
             <div className="text-[10px] uppercase tracking-wider text-[var(--muted)]">Blocker Shield</div>
             <div className="font-mono text-xl font-semibold text-[var(--primary)]">
               {summary.blockerHeeded}/{summary.blockerCheckIns}
@@ -279,7 +279,7 @@ export function DistractionAnalytics({
             {events.map((ev) => (
               <div
                 key={ev.id}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--background-secondary)]/60 p-3 text-xs"
+                className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] p-3 text-xs"
               >
                 {editingId === ev.id ? (
                   <div className="flex flex-1 flex-wrap items-center gap-2">

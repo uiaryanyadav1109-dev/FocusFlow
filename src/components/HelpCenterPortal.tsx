@@ -264,7 +264,7 @@ export function HelpCenterPortal({
             return (
               <div
                 key={art.id}
-                className="rounded-xl border border-[var(--border)] bg-[var(--background-secondary)]/50 overflow-hidden"
+                className="rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] overflow-hidden"
               >
                 <button
                   type="button"

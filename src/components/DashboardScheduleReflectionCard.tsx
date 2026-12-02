@@ -78,7 +78,7 @@ export function DashboardScheduleReflectionCard({
         </div>
 
         {todayBlocks.length === 0 ? (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-dashed border-[var(--border)] bg-[var(--background-secondary)]/40 px-4 py-3 text-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-dashed border-[var(--border)] bg-[var(--background-secondary)] px-4 py-3 text-xs">
             <span className="text-[var(--muted-foreground)]">
               No time blocks scheduled for today yet. Map out your deep-work windows.
             </span>
@@ -97,7 +97,7 @@ export function DashboardScheduleReflectionCard({
                 key={b.id}
                 type="button"
                 onClick={onOpenCalendar}
-                className="flex flex-col justify-between rounded-xl border border-[var(--border)] bg-[var(--background-secondary)]/60 p-3 text-left hover:border-[var(--border-hover)] transition-colors"
+                className="flex flex-col justify-between rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] p-3 text-left hover:border-[var(--border-hover)] transition-colors"
               >
                 <div className="text-xs font-medium text-[var(--foreground)] truncate">{b.title}</div>
                 <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-[var(--muted-foreground)]">
