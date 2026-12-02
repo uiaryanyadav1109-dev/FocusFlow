@@ -408,6 +408,122 @@ html.light .text-sky-400 {
   animation: breatheAnimation 4s ease-in-out infinite;
 }
 
+/* Landing Page Motion System (GPU-friendly transform + opacity) */
+@keyframes heroFadeUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes navbarSlideDown {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ambientDriftA {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(28px, 18px, 0) scale(1.06);
+  }
+}
+
+@keyframes ambientDriftB {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(-24px, -16px, 0) scale(1.05);
+  }
+}
+
+@keyframes floatGentle {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+.animate-navbar-enter {
+  animation: navbarSlideDown 420ms var(--ease-out-expo) both;
+}
+
+.animate-hero-1 {
+  animation: heroFadeUp 580ms var(--ease-out-expo) 0ms both;
+}
+
+.animate-hero-2 {
+  animation: heroFadeUp 600ms var(--ease-out-expo) 80ms both;
+}
+
+.animate-hero-3 {
+  animation: heroFadeUp 620ms var(--ease-out-expo) 160ms both;
+}
+
+.animate-hero-4 {
+  animation: heroFadeUp 640ms var(--ease-out-expo) 240ms both;
+}
+
+.animate-hero-5 {
+  animation: heroFadeUp 660ms var(--ease-out-expo) 320ms both;
+}
+
+.animate-ambient-a {
+  animation: ambientDriftA 20s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.animate-ambient-b {
+  animation: ambientDriftB 24s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.animate-float-gentle {
+  animation: floatGentle 4.8s ease-in-out infinite alternate;
+}
+
+.ff-reveal {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  transition:
+    opacity 560ms var(--ease-out-expo),
+    transform 560ms var(--ease-out-expo);
+  will-change: opacity, transform;
+}
+
+.ff-reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+html.reduce-motion .ff-reveal {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ff-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
 @keyframes backdropFadeIn {
   from { opacity: 0; }
   to { opacity: 1; }

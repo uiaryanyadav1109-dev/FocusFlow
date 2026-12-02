@@ -22,7 +22,7 @@ interface PublicNavbarProps {
   onOpenContact: () => void;
 }
 
-const SECTION_IDS = ['focus-experience', 'walkthrough', 'features'] as const;
+const SECTION_IDS = ['focus-experience', 'showcase', 'walkthrough', 'features'] as const;
 
 export function PublicNavbar({
   theme,
@@ -156,7 +156,7 @@ export function PublicNavbar({
     <>
       <header
         className={cx(
-          'sticky top-0 z-40 h-16 w-full border-b transition-all duration-200 motion-reduce:transition-none',
+          'sticky top-0 z-40 h-16 w-full border-b transition-all duration-200 animate-navbar-enter motion-reduce:transition-none motion-reduce:animate-none',
           scrolled
             ? 'border-[var(--border)] bg-[var(--background)]/90 backdrop-blur-xl shadow-[0_6px_24px_-12px_rgba(0,0,0,0.22)]'
             : 'border-transparent bg-transparent',
@@ -201,6 +201,24 @@ export function PublicNavbar({
             >
               Features
               {activeSection === 'features' && (
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-3 -bottom-[3px] h-[2px] rounded-full bg-[var(--primary)]"
+                />
+              )}
+            </a>
+
+            <a
+              href="#showcase"
+              onClick={(e) => {
+                e.preventDefault();
+                scrollTo('showcase');
+              }}
+              aria-current={activeSection === 'showcase' ? 'location' : undefined}
+              className={navItemClass(activeSection === 'showcase')}
+            >
+              Showcase
+              {activeSection === 'showcase' && (
                 <span
                   aria-hidden="true"
                   className="absolute inset-x-3 -bottom-[3px] h-[2px] rounded-full bg-[var(--primary)]"
@@ -450,6 +468,18 @@ export function PublicNavbar({
                   )}
                 >
                   <span>Features</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollTo('showcase')}
+                  className={cx(
+                    'flex min-h-[44px] items-center justify-between rounded-xl px-3.5 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]',
+                    activeSection === 'showcase'
+                      ? 'bg-[var(--accent-soft)] text-[var(--primary)]'
+                      : 'text-[var(--foreground)] hover:bg-[var(--hover-surface)]',
+                  )}
+                >
+                  <span>Showcase</span>
                 </button>
                 <button
                   type="button"
