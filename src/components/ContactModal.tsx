@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { Send, CheckCircle2, AlertCircle, X, MessageSquare } from 'lucide-react';
 import { Card, Button } from './ui';
 
+type ContactCategory = 'General' | 'Support' | 'Bug' | 'Feature' | 'Feedback';
+
 export function ContactModal({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [category, setCategory] = useState<'General' | 'Support' | 'Bug' | 'Feature' | 'Feedback'>('General');
+  const [category, setCategory] = useState<ContactCategory>('General');
   const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -95,7 +97,7 @@ export function ContactModal({ onClose }: { onClose: () => void }) {
               <label className="text-ink-400">Category</label>
               <select
                 value={category}
-                onChange={(e) => setCategory(e.target.value as any)}
+                onChange={(e) => setCategory(e.target.value as ContactCategory)}
                 className="w-full rounded-xl border border-white/10 bg-ink-900/90 px-3 py-2 text-white focus:border-[var(--border-hover)] focus:outline-none"
               >
                 <option value="General">General Inquiry</option>

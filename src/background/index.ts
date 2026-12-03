@@ -237,7 +237,16 @@ if (chrome.contextMenus?.onClicked) {
 
 // Web Application Sync Bridge (never exposes auth tokens or secrets)
 if (chrome.runtime?.onMessageExternal) {
-  chrome.runtime.onMessageExternal.addListener((msg, _sender, sendResponse) => {
+  chrome.runtime.onMessageExternal.addListener((msg, sender, sendResponse) => {
+    const senderUrl = sender?.url || sender?.origin || '';
+    const isAllowedOrigin =
+      senderUrl.startsWith('https://focusflow-focusly.vercel.app/') ||
+      senderUrl === 'https://focusflow-focusly.vercel.app' ||
+      /^http:\/\/localhost(:\d+)?(\/|$)/.test(senderUrl);
+    if (!isAllowedOrigin) {
+      sendResponse({ ok: false, error: 'Unauthorized external origin' });
+      return false;
+    }
     if (!msg || typeof msg !== 'object') {
       sendResponse({ ok: false, error: 'Invalid external message payload' });
       return false;
@@ -306,10 +315,17 @@ if (chrome.runtime?.onMessageExternal) {
       void (async () => {
         try {
           if (Array.isArray(payload.tasks)) {
-            const validTasks: TaskItem[] = payload.tasks.filter(
-              (t): t is TaskItem =>
-                Boolean(t && typeof t === 'object' && typeof (t as TaskItem).id === 'string' && typeof (t as TaskItem).title === 'string'),
-            );
+            const validTasks: TaskItem[] = payload.tasks
+              .slice(0, 2000)
+              .filter(
+                (t): t is TaskItem =>
+                  Boolean(
+                    t &&
+                      typeof t === 'object' &&
+                      typeof (t as TaskItem).id === 'string' &&
+                      typeof (t as TaskItem).title === 'string',
+                  ),
+              );
             await repo.saveTasks(validTasks);
           }
           const currentSettings = await repo.getSettings();
@@ -317,9 +333,12 @@ if (chrome.runtime?.onMessageExternal) {
           const nextSettings = { ...currentSettings };
 
           if (Array.isArray(payload.rules)) {
-            const validRules: Rule[] = payload.rules.filter(
-              (r): r is Rule => Boolean(r && typeof r === 'object' && typeof (r as Rule).domain === 'string'),
-            );
+            const validRules: Rule[] = payload.rules
+              .slice(0, 500)
+              .filter(
+                (r): r is Rule =>
+                  Boolean(r && typeof r === 'object' && typeof (r as Rule).domain === 'string'),
+              );
             nextSettings.rules = validRules;
             settingsChanged = true;
           }

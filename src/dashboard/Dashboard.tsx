@@ -42,6 +42,7 @@ import {
 } from 'lucide-react';
 import { useFocusWorkspace } from '../hooks';
 import { RouteErrorBoundary } from '../components/ErrorBoundary';
+import { ErrorStateView } from '../components/ErrorStateView';
 import { ActiveSession } from '../components/ActiveSession';
 import { SessionSetup } from '../components/SessionSetup';
 import { DashboardHeroTimer } from '../components/DashboardHeroTimer';
@@ -216,6 +217,15 @@ const SECONDARY_NAV: NavItem[] = [...PRODUCTIVITY_NAV, ...TOOLS_NAV, ...PREFEREN
 const ALL_NAV: NavItem[] = [...PRIMARY_NAV, ...SECONDARY_NAV];
 const VALID_ROUTE_IDS = new Set<RouteId>(ALL_NAV.map((n) => n.id));
 
+function isUnknownAppHash(): boolean {
+  if (typeof window === 'undefined') return false;
+  const hash = window.location.hash;
+  if (!hash || !hash.startsWith('#app/')) return false;
+  const match = hash.match(/^#app\/([a-z-]+)$/i);
+  const candidate = match?.[1] as RouteId | undefined;
+  return !candidate || !VALID_ROUTE_IDS.has(candidate);
+}
+
 function getRouteFromHash(): RouteId {
   if (typeof window === 'undefined') return 'overview';
   const match = window.location.hash.match(/^#app\/([a-z-]+)$/i);
@@ -237,6 +247,7 @@ interface DashboardProps {
 export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
   const { state, error: workspaceError, retry: retryWorkspace } = useFocusWorkspace();
   const [route, setRoute] = useState<RouteId>(() => getRouteFromHash());
+  const [invalidSubRoute, setInvalidSubRoute] = useState<boolean>(() => isUnknownAppHash());
   const prevRouteRef = useRef<RouteId>(route);
   const [savedLayout, setSavedLayout] = useState<DashboardLayoutConfig>(() => loadDashboardLayout());
   const [draftLayout, setDraftLayout] = useState<DashboardLayoutConfig | null>(null);
@@ -313,7 +324,7 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
     if (typeof document !== 'undefined') {
       document.title = `FocusFlow — ${activeRouteLabel}`;
     }
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && !invalidSubRoute) {
       const targetHash = `#app/${route}`;
       if (window.location.hash !== targetHash) {
         window.history.pushState(null, '', targetHash);
@@ -323,11 +334,12 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
         window.scrollTo({ top: 0, behavior: 'auto' });
       }
     }
-  }, [route, activeRouteLabel]);
+  }, [route, activeRouteLabel, invalidSubRoute]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const syncFromHash = () => {
+      setInvalidSubRoute(isUnknownAppHash());
       const next = getRouteFromHash();
       setRoute((prev) => (prev === next ? prev : next));
     };
@@ -663,7 +675,21 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
     };
   }, [state?.history.length, dashboardTasks, state?.settings.dailyGoalMinutes]);
 
-  if (!state) return <SplashLoader error={workspaceError} onRetry={retryWorkspace} />;
+  if (!state) {
+    if (workspaceError) {
+      return (
+        <ErrorStateView
+          variant="500"
+          title="Could not load your local workspace"
+          description={workspaceError}
+          isAuthenticated={Boolean(authUser)}
+          onRetry={retryWorkspace}
+          onGoHome={onReturnToLanding}
+        />
+      );
+    }
+    return <SplashLoader />;
+  }
   const { session, history, settings } = state;
 
   const now = Date.now();
@@ -723,6 +749,7 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
   };
 
   const handleNavigate = (id: RouteId) => {
+    setInvalidSubRoute(false);
     setRoute(id);
     setMobileMenuOpen(false);
   };
@@ -1409,8 +1436,24 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
             </div>
           )}
 
-          {/* ROUTE: OVERVIEW */}
-          {route === 'overview' && (
+          {invalidSubRoute ? (
+            <ErrorStateView
+              compact
+              variant="404"
+              isAuthenticated
+              onGoHome={onReturnToLanding}
+              onGoDashboard={() => {
+                setInvalidSubRoute(false);
+                setRoute('overview');
+                if (typeof window !== 'undefined') {
+                  window.history.pushState(null, '', '#app/overview');
+                }
+              }}
+            />
+          ) : (
+            <>
+              {/* ROUTE: OVERVIEW */}
+              {route === 'overview' && (
             <div
               className={cx(
                 'animate-page-enter transition-all',
@@ -2351,6 +2394,8 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
           )}
           </Suspense>
           </RouteErrorBoundary>
+            </>
+          )}
 
           {/* Lower Bar / Workspace Footer */}
           <footer className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-3.5 text-[11px] text-[var(--muted-foreground)]">

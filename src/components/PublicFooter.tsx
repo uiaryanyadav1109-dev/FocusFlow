@@ -128,6 +128,18 @@ export function PublicFooter({
               <ul className="space-y-2.5">
                 <li>
                   <a
+                    href="#updates"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      scrollTo('updates');
+                    }}
+                    className={linkClass}
+                  >
+                    What&apos;s New
+                  </a>
+                </li>
+                <li>
+                  <a
                     href="#how-it-works"
                     onClick={(e) => {
                       e.preventDefault();

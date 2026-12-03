@@ -1,80 +1,119 @@
 <div align="center">
 
-<img src="./public/logo.png" alt="FocusFlow Logo" width="84" height="84" />
+<a href="https://focusflow-focusly.vercel.app/">
+  <img src="./assets/readme/focusflow-banner.svg" alt="FocusFlow — Make Every Moment Count" width="880" />
+</a>
 
-# FocusFlow
+<br />
 
-**Focus on what matters. Make every session count.**
+<img src="./assets/readme/typing-tagline.svg" alt="Focus better. Manage your time. Track your progress. Build better habits. Stay productive with FocusFlow." width="680" />
 
-A local-first productivity workspace, PWA, and Chrome Extension (Manifest V3) for structured focus sessions, smart daily planning, distraction blocking, procedural ambient audio, and privacy-first analytics.
+<p>
+  <strong>A local-first productivity ecosystem, PWA, and Manifest V3 Chrome Extension</strong><br />
+  unifying wall-clock focus timers, task &amp; project management, time blocking, procedural ambient audio, distraction shielding, and optional cloud sync.
+</p>
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-10b981.svg)](./LICENSE)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.6-3178c6.svg)](https://www.typescriptlang.org/)
-[![React](https://img.shields.io/badge/React-18.3-61dafb.svg)](https://react.dev/)
-[![Vite](https://img.shields.io/badge/Vite-5.4-646cff.svg)](https://vitejs.dev/)
-[![Chrome Extension](https://img.shields.io/badge/Chrome%20Extension-Manifest%20V3-f59e0b.svg)](./public/manifest.json)
+<p>
+  <a href="https://github.com/uiaryanyadav1109-dev/FocusFlow/actions/workflows/ci.yml"><img src="https://github.com/uiaryanyadav1109-dev/FocusFlow/actions/workflows/ci.yml/badge.svg" alt="FocusFlow CI" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-c5a46d.svg?style=flat-square" alt="License: MIT" /></a>
+  <img src="https://img.shields.io/badge/TypeScript-5.6-3178c6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript 5.6" />
+  <img src="https://img.shields.io/badge/React-18.3-191919?style=flat-square&logo=react&logoColor=61dafb" alt="React 18.3" />
+  <img src="https://img.shields.io/badge/Vite-5.4-191919?style=flat-square&logo=vite&logoColor=ffd62e" alt="Vite 5.4" />
+  <img src="https://img.shields.io/badge/Chrome-Manifest%20V3-191919?style=flat-square&logo=googlechrome&logoColor=white" alt="Chrome Manifest V3" />
+</p>
 
-[Live Website](https://focusflow-focusly.vercel.app/) · [Features](#key-features) · [Getting Started](#getting-started) · [Chrome Extension](#chrome-extension-setup) · [Architecture](#architecture) · [Contributing](#contributing)
+<p>
+  <a href="https://focusflow-focusly.vercel.app/"><strong>Live Website</strong></a> ·
+  <a href="#feature-showcase"><strong>Features</strong></a> ·
+  <a href="#product-demonstrations"><strong>Product Views</strong></a> ·
+  <a href="#architecture"><strong>Architecture</strong></a> ·
+  <a href="#installation--setup"><strong>Setup</strong></a> ·
+  <a href="#chrome-extension"><strong>Extension</strong></a> ·
+  <a href="https://focusflow-focusly.vercel.app/privacy-policy"><strong>Privacy</strong></a> ·
+  <a href="https://focusflow-focusly.vercel.app/terms-of-service"><strong>Terms</strong></a>
+</p>
 
 </div>
 
----
+<p align="center">
+  <img src="./assets/readme/section-divider.svg" alt="" width="880" />
+</p>
 
 ## Overview
 
-FocusFlow unifies essential concentration tools into one **offline-capable, local-first** workspace without requiring an account or sending silent telemetry:
+Modern knowledge work fragments attention across separate timer apps, to-do lists, calendars, music players, and browser blockers. **FocusFlow** brings them together into one calm, **offline-capable, local-first** workspace.
 
-- **Plan** daily objectives, priorities, habits, and time blocks.
-- **Focus** with wall-clock-accurate Pomodoro, Sprint, Deep Flow, and Ultradian timers plus fullscreen Zen Mode.
-- **Protect** attention via the companion Manifest V3 Chrome Extension website blocker and Focus Recovery Mode.
-- **Immerse** in zero-download procedural Web Audio soundscapes.
-- **Reflect** with real-data analytics, 10-week consistency heatmaps, Focus Journal, and XP/milestone tracking.
+- **Built for makers, students, and deep-work professionals** who want zero-friction focus sessions without mandatory sign-ups or noisy telemetry.
+- **Instant local persistence**: Runs out of the box in Guest Mode using `IndexedDB` and `localStorage`.
+- **Optional cross-device sync**: Connect an account via Email/Password or Google Sign-In (Supabase Auth + PostgreSQL Row Level Security) whenever you want cloud backup.
 
 ---
 
-## Key Features
+## Feature Showcase
 
-### Focus & Deep Work
-- **Wall-Clock Focus Timer**: Uses `endsAt - Date.now()` timestamps (`src/engine/`) so inactive browser tabs, refreshes, or suspended service workers never cause timer drift.
-- **Session Presets**: 15m Sprint, 25m Pomodoro, 50m Deep Flow, 90m Ultradian, or custom durations with break transitions and reflection sign-off.
-- **Zen Mode**: Fullscreen distraction-free view with `Escape` exit, box-breathing guidance, ambient audio toggle, and an inline distraction scratchpad (`src/components/ZenMode.tsx`).
-- **Focus Recovery Mode**: Non-judgmental reset flow (`Resume`, `2m Reset`, `5m Recovery`, `Switch Task`, `Take Break`) when concentration breaks (`src/components/FocusRecoveryModal.tsx`).
+### Focus Management
+- **Wall-Clock Focus Timer**: Uses `endsAt - Date.now()` timestamps (`src/engine/`) so inactive tabs, refreshes, or suspended service workers never cause timer drift. Includes `15m Sprint`, `25m Pomodoro`, `50m Deep Flow`, `90m Ultradian`, and custom presets.
+- **Zen Mode & Focus Recovery**: Fullscreen distraction-free mode (`src/components/ZenMode.tsx`) with `Escape` exit, breathing guidance, and non-judgmental recovery flows (`src/components/FocusRecoveryModal.tsx`).
+- **Offline Ambient Audio Studio**: Six procedural Web Audio soundscapes (*Rainfall*, *Ocean Waves*, *Pink Noise*, *Deep Brown Noise*, *40Hz Gamma Beats*, *Forest Birds*) synthesized locally with zero streaming (`src/services/audio.ts`).
 
-### Tasks, Planning & Habits
-- **Task Manager**: Priorities (`high`, `medium`, `low`), deadlines, overdue detection, subtasks, recurring schedules, templates, and one-click Focus launch (`src/components/Tasks.tsx`).
-- **Smart Daily Planner & Time Blocking**: Daily workload balance, priority scheduling, and calendar time blocks (`src/components/FocusPlanning.tsx`, `src/components/TimeBlockingCalendar.tsx`).
-- **Habit Tracker & Focus Journal**: Daily/weekly habit streaks and check-ins (`src/components/HabitTracker.tsx`), plus a local Focus Journal with optional SHA-256 hashed PIN protection (`src/components/FocusJournal.tsx`).
+### Task Management
+- **Tasks, Subtasks & Kanban**: Create tasks with priorities (`high`, `medium`, `low`), deadlines, recurring schedules, templates, List/Kanban views, CSV/JSON import, and one-click timer launch (`src/components/Tasks.tsx`).
+- **Planning, Time Blocking & Habits**: Daily Planner, Time Blocking Calendar, Projects Manager, Habit Tracker, Quick Capture Inbox (`Ctrl+Shift+Space`), and an inline Distraction Scratchpad.
+- **Focus Journal**: Private local journal with optional SHA-256 hashed PIN lock (`src/components/FocusJournal.tsx`).
 
-### Distraction Management & Audio
-- **Website Distraction Shield**: Domain blocklists, category rules, temporary whitelist exceptions, and cooldowns enforced across tabs by the Chrome Extension (`src/content/`, `src/background/`).
-- **Procedural Ambient Mixer**: 6 synthesized soundscapes (*Rainfall*, *Ocean Waves*, *Pink Noise*, *Deep Brown Noise*, *40Hz Gamma Beats*, *Forest Birds*) generated via Web Audio API with anti-clipping compression and persisted volume/mute preferences (`src/services/audio.ts`).
+### Productivity Tracking
+- **Honest Analytics**: 7-day trends, 10-week consistency heatmap, Day Timeline, Weekly Reports, and Distraction Analytics calculated strictly from logged sessions (`src/utils/analytics.ts`).
+- **XP, Streaks & Achievements**: Earned experience points, streaks, and milestone badges (`src/utils/gamification.ts`).
 
-### Insights, UX & Cross-Device Sync
-- **Real-Data Analytics & Gamification**: 7-day trends, 10-week heatmap, distraction analytics, XP ledger, levels, streaks, and achievements derived strictly from logged sessions (`src/utils/analytics.ts`, `src/utils/gamification.ts`).
-- **Productivity UX**: Command Palette (`Ctrl+K` / `Cmd+K`), Quick Capture (`Ctrl+Shift+Space`), customizable keyboard shortcuts, 10-category searchable Settings Center, customizable dashboard widgets, live header clock, and Light/Dark/System themes.
-- **Optional Cloud Sync**: Offline-first IndexedDB / `chrome.storage.local` storage with optional Supabase Auth & Row-Level Security (RLS) synchronization (`src/services/cloudSync.ts`).
+### Distraction Control
+- **Website Blocker**: Domain/subdomain blocklists, schedules, and `gentle`, `moderate`, or `strict` intervention modes (`src/components/Rules.tsx`).
+- **Manifest V3 Chrome Extension**: Popup timer synced via Chrome Alarms, active-tab blocking, right-click context menu shortcuts, desktop notifications, and web app pairing (`src/background/index.ts`).
 
----
+### Personalization & Data
+- **Themes & Workspace Layout**: Obsidian Dark, Clean Light, and System themes, accent colors, customizable dashboard widgets, Global Search (`Ctrl+K`), and branded `404` / `500` / network / auth error recovery (`src/components/ErrorStateView.tsx`).
+- **Accounts, Export & Deletion**: Optional Email/Password and Google Sign-In, full JSON/CSV export, and self-service permanent account deletion.
 
-## Product Preview
+<p align="center">
+  <img src="./assets/readme/section-divider.svg" alt="" width="880" />
+</p>
 
-FocusFlow ships both a responsive **Web App / PWA** and a compact **Chrome Extension Popup** (`380px`). You can explore the live interface directly at **[focusflow-focusly.vercel.app](https://focusflow-focusly.vercel.app/)**.
+## Product Demonstrations
 
-*(Static screenshots are not bundled in the repository yet; see [Troubleshooting](#troubleshooting) or load the app locally to preview desktop, mobile, and extension views.)*
+Explore the live interactive workspace at **[focusflow-focusly.vercel.app](https://focusflow-focusly.vercel.app/)** (no account required).
 
----
+| View | Route / Entry | Implementation |
+|---|---|---|
+| **Main Dashboard** | [`/#app/overview`](https://focusflow-focusly.vercel.app/#app/overview) | Customizable widgets, live greeting, today's tasks & activity (`src/dashboard/Dashboard.tsx`) |
+| **Focus Timer & Zen Mode** | [`/#app/session`](https://focusflow-focusly.vercel.app/#app/session) | Timestamp-accurate countdown ring, presets & fullscreen Zen Mode (`src/components/ActiveSession.tsx`) |
+| **Task Manager** | [`/#app/tasks`](https://focusflow-focusly.vercel.app/#app/tasks) | List & Kanban views, subtasks, priorities & CSV/JSON import (`src/components/Tasks.tsx`) |
+| **Analytics Dashboard** | [`/#app/analytics`](https://focusflow-focusly.vercel.app/#app/analytics) | Real-session trends, 10-week heatmap & focus insights (`src/components/Analytics.tsx`) |
+| **Ambient Sound Studio** | [`/#app/audio`](https://focusflow-focusly.vercel.app/#app/audio) | Procedural Web Audio multi-track mixer (`src/components/AmbientPlayer.tsx`) |
+| **Website Blocker** | [`/#app/rules`](https://focusflow-focusly.vercel.app/#app/rules) | Domain blocklists, schedules & intervention modes (`src/components/Rules.tsx`) |
+| **Chrome Extension Popup** | `public/popup.html` | `380px` MV3 popup timer, quick tasks & active-tab shield (`src/popup/`) |
+| **Settings & Themes** | [`/#app/settings`](https://focusflow-focusly.vercel.app/#app/settings) | Obsidian Dark / Clean Light themes, Cloud Sync, JSON/CSV export & account deletion (`src/components/SettingsView.tsx`) |
+
+<div align="center">
+  <img src="./public/logo.png" alt="FocusFlow Web App Icon" width="56" height="56" />
+  &nbsp;&nbsp;&nbsp;
+  <img src="./public/icons/icon128.png" alt="FocusFlow Chrome Extension Icon" width="56" height="56" />
+  <br />
+  <sub>Note: Static screen-capture GIF/WebP recordings are not yet bundled in <code>assets/readme/</code>; launch the <a href="https://focusflow-focusly.vercel.app/">live workspace</a> to interact with every view directly.</sub>
+</div>
+
+<p align="center">
+  <img src="./assets/readme/section-divider.svg" alt="" width="880" />
+</p>
 
 ## Technology Stack
 
-| Layer | Technologies |
+| Category | Technologies |
 |---|---|
-| **Frontend** | React 18, TypeScript 5.6, Tailwind CSS 3.4, Lucide Icons |
-| **Build & Tooling** | Vite 5.4, PostCSS, Autoprefixer, `tsx` |
-| **Audio Engine** | Native Web Audio API (`AudioContext`, `DynamicsCompressorNode`, `AnalyserNode`) |
-| **Local Storage & PWA** | IndexedDB (`BroadcastChannel`), `localStorage`, Service Worker (`public/sw.js`), Web App Manifest |
-| **Browser Extension** | Chrome Extensions Manifest V3 (`storage`, `alarms`, `notifications`) |
-| **Optional Cloud Backend** | Supabase Auth & PostgREST with Row-Level Security (`supabase/migrations/`) |
-| **Hosting** | Vercel (`https://focusflow-focusly.vercel.app/`) |
+| **Frontend** | React `18.3`, TypeScript `5.6`, Tailwind CSS `3.4`, Lucide Icons, native Web Audio API |
+| **Database & Storage** | `IndexedDB` (`focusflow_db`), `localStorage`, `chrome.storage.local`, Supabase PostgreSQL (Row Level Security) |
+| **Authentication** | Supabase Auth (Email/Password + Google OAuth 2.0) |
+| **Browser Extension** | Chrome Extensions Manifest V3 (`storage`, `alarms`, `notifications`, `contextMenus`, `activeTab`) |
+| **Development Tools** | Vite `5.4`, PostCSS, Autoprefixer, `tsx`, GitHub Actions CI |
+| **Deployment** | Vercel (`https://focusflow-focusly.vercel.app/`) with clean-URL rewrites (`vercel.json`) |
 
 ---
 
@@ -82,195 +121,103 @@ FocusFlow ships both a responsive **Web App / PWA** and a compact **Chrome Exten
 
 ```mermaid
 flowchart LR
-  User["User (Web / Mobile / Desktop)"] --> WebApp["Web Workspace & PWA\n(src/web/, src/dashboard/)"]
+  User["User (Web / PWA / Mobile)"] --> WebApp["Web Workspace & Lazy-Loaded Dashboard\n(src/web/, src/dashboard/)"]
   User --> ExtPopup["Chrome Extension Popup\n(src/popup/)"]
   WebApp --> Client["Engine Client\n(src/services/client.ts)"]
   ExtPopup --> SW["MV3 Service Worker\n(src/background/index.ts)"]
   SW --> Engine["Authoritative Timer & Rules Engine\n(src/engine/engine.ts)"]
   Client --> Engine
-  Engine --> LocalKV["Storage Drivers\nIndexedDB / localStorage / chrome.storage.local"]
-  WebApp -. "Optional Opt-In Sync" .-> CloudSync["Supabase Auth & PostgREST (RLS)\n(src/services/cloudSync.ts)"]
+  Engine --> LocalKV["Local Storage Drivers\nIndexedDB / localStorage / chrome.storage.local"]
+  WebApp -. "Optional Opt-In Sync" .-> CloudSync["Supabase Auth & PostgreSQL (RLS)\n(src/services/cloudSync.ts)"]
+  WebApp -. "Optional OAuth" .-> GoogleOAuth["Google Sign-In\n(Supabase OAuth Callback)"]
 ```
 
-- **Single Authoritative Engine**: Both the Web App and Chrome Extension share the same state engine (`src/engine/`), storage abstraction (`src/services/storage.ts`), and analytics/gamification math (`src/utils/`).
-- **Multi-Tab & Extension Sync**: Web tabs synchronize via `BroadcastChannel('focusflow_idb_sync')`; extension surfaces route messages through the Manifest V3 service worker (`chrome.runtime.onMessage` / `onMessageExternal`).
+- **Shared Authoritative Engine**: Both the Web App and Chrome Extension run the same timer and blocking rules engine (`src/engine/`).
+- **Route-Level Code Splitting**: `Dashboard`, `AuthPortalModal`, `OnboardingModal`, `PublicPagesModal`, and heavy dashboard tabs are lazy-loaded via `React.lazy` + `Suspense`.
 
 ---
 
-## Project Structure
+## Live Project Links
 
-```text
-FocusFlow/
-├── public/                     # Static assets, icons, manifest.json (MV3), sw.js, theme-init.js
-├── src/
-│   ├── background/             # Chrome Extension MV3 service worker & message validation
-│   ├── components/             # UI primitives, Dashboard widgets, Modals, Settings, Audio
-│   ├── content/                # Content script & Shadow DOM distraction overlay
-│   ├── dashboard/              # Main workspace shell & lazy-loaded route router
-│   ├── engine/                 # Wall-clock timer, blocking rules & intervention engine
-│   ├── hooks/                  # React hooks (useFocus, useNow)
-│   ├── popup/                  # Chrome Extension popup entrypoint
-│   ├── services/               # Storage (IDB/Chrome/Web), repository, audio, Supabase & sync
-│   ├── shared/                 # Re-exported modules & domain logic (planner, habits, etc.)
-│   ├── state/                  # State helpers
-│   ├── types/                  # Centralized TypeScript interfaces & Msg union
-│   ├── utils/                  # Analytics, gamification, theme & domain normalization
-│   └── web/                    # Landing page, App router & PWA registration
-├── supabase/migrations/        # PostgreSQL + RLS migration for optional Cloud Sync
-├── tests/                      # Automated unit & integration test suites
-├── .env.example                # Public environment variable template
-├── package.json                # Dependencies & scripts
-├── vite.config.ts              # Multi-entry build (index, dashboard, popup, background)
-└── vite.content.config.ts      # Isolated IIFE build for extension content script
-```
+- **Live Website**: [https://focusflow-focusly.vercel.app/](https://focusflow-focusly.vercel.app/)
+- **GitHub Repository**: [https://github.com/uiaryanyadav1109-dev/FocusFlow](https://github.com/uiaryanyadav1109-dev/FocusFlow)
+- **Chrome Extension Source**: [`public/manifest.json`](./public/manifest.json) · [`src/background/index.ts`](./src/background/index.ts) · [`src/popup/`](./src/popup/)
+- **Privacy Policy**: [https://focusflow-focusly.vercel.app/privacy-policy](https://focusflow-focusly.vercel.app/privacy-policy)
+- **Terms of Service**: [https://focusflow-focusly.vercel.app/terms-of-service](https://focusflow-focusly.vercel.app/terms-of-service)
 
----
+<p align="center">
+  <img src="./assets/readme/section-divider.svg" alt="" width="880" />
+</p>
 
-## Getting Started
+## Installation & Setup
 
 ### Prerequisites
-
 - **Node.js** `18+` (tested on Node `24.x`)
-- **npm** (comes with Node.js)
+- **npm** (included with Node.js)
 - **Git**
 
 ### 1. Clone & Install
-
 ```bash
 git clone https://github.com/uiaryanyadav1109-dev/FocusFlow.git
 cd FocusFlow
 npm install
 ```
 
-### 2. Environment Configuration (Optional)
-
-FocusFlow runs **100% locally** without any environment variables. If you want to enable optional Supabase Authentication and Cloud Sync:
+### 2. Environment Variables (Optional)
+FocusFlow runs locally without environment variables. To enable optional Supabase Auth, Google Sign-In, and Cloud Sync:
 
 ```bash
 cp .env.example .env.local
 ```
 
-Edit `.env.local` with your **public** Supabase project details:
+Configure only **public** client variables in `.env.local` (never expose `service_role` keys):
 
 | Variable | Required | Description |
 |---|---|---|
-| `VITE_SUPABASE_URL` | Optional | Your Supabase project URL (e.g. `https://your-project.supabase.co`). |
-| `VITE_SUPABASE_ANON_KEY` | Optional | Public Supabase Anonymous/Publishable key (never use `service_role`). |
+| `VITE_SUPABASE_URL` | Optional | Your Supabase project URL |
+| `VITE_SUPABASE_ANON_KEY` | Optional | Your Supabase public anonymous key |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Optional | Alternative to `VITE_SUPABASE_ANON_KEY` for newer publishable keys |
+| `VITE_PUBLIC_APP_URL` | Optional | Public URL override (defaults to `https://focusflow-focusly.vercel.app/`) |
 
-> If enabling Cloud Sync on Supabase, run [`supabase/migrations/20261201000000_cloud_sync.sql`](./supabase/migrations/20261201000000_cloud_sync.sql) in your Supabase SQL Editor and add your app URL to **Authentication → URL Configuration → Redirect URLs**.
+### 3. Database & Google OAuth Setup (Optional)
+1. Run the SQL migrations in [`supabase/migrations/`](./supabase/migrations/) inside your Supabase SQL Editor (`20261130000000_init_schema.sql`, `20261201000000_cloud_sync.sql`, `20261203000000_indexes_and_audio_sync.sql`).
+2. Add your site URL to **Supabase → Authentication → URL Configuration → Redirect URLs**.
+3. For Google Sign-In, configure your Google Cloud OAuth Client with Authorized Redirect URI `https://<your-project-ref>.supabase.co/auth/v1/callback`.
 
-### 3. Run Locally
-
+### 4. Run Locally & Build
 ```bash
-npm run dev
+npm run dev      # Start Vite dev server at http://localhost:5173/
+npm run build    # Type-check + build web & Chrome extension into dist/
 ```
-
-Open `http://localhost:5173/` in your browser.
-
-### 4. Production Build
-
-```bash
-npm run build
-```
-
-This runs TypeScript type-checking (`tsc --noEmit`), builds the web/extension pages into `dist/`, and builds the content script bundle (`dist/content.js`).
 
 ---
 
-## Chrome Extension Setup
+## Chrome Extension
 
-The FocusFlow Chrome Extension is built from the same repository into `dist/` (it is not currently published on the Chrome Web Store).
+The FocusFlow Chrome Extension (Manifest V3) is not currently published on the Chrome Web Store and is loaded locally from `dist/`:
 
-1. Run `npm install && npm run build` to generate the `dist/` folder.
-2. Open Chrome and navigate to `chrome://extensions`.
-3. Enable **Developer mode** in the top-right corner.
-4. Click **Load unpacked** and select `FocusFlow/dist`.
-5. Pin **FocusFlow** to your Chrome toolbar.
-
-> Extension permissions requested in [`public/manifest.json`](./public/manifest.json): `storage`, `alarms`, `notifications` (no `tabs`, `history`, or `cookies` permissions).
+1. Run `npm install && npm run build`.
+2. Open `chrome://extensions` in Chrome and enable **Developer mode**.
+3. Click **Load unpacked** and select `FocusFlow/dist`.
+4. Pin **FocusFlow** to your Chrome toolbar.
 
 ---
 
-## Available Scripts
+## Testing & Continuous Integration
 
-| Command | Description |
+| Script | Purpose |
 |---|---|
-| `npm run dev` | Start Vite development server (`http://localhost:5173/`) |
-| `npm run build` | Run `tsc --noEmit`, build web + extension bundles, and build `content.js` |
-| `npm test` | Run core timer & state engine tests (`tsx tests/engine.test.ts`) |
-| `npm run zip` | Package `dist/` into `focusflow.zip` (Unix `zip` utility) |
+| `npm test` | Run core timer & state engine tests (`tests/engine.test.ts`) |
+| `npm run test:all` | Run all 10 unit, integration, error-handling, and security-hardening test suites |
+| `npm run build` | Type-check (`tsc --noEmit`) and build web + extension bundles |
+
+[`.github/workflows/ci.yml`](./.github/workflows/ci.yml) runs `npm ci`, `npx tsc --noEmit`, `npm run test:all`, `npm run build`, and static artifact checks on pushes and pull requests to `main` with read-only `GITHUB_TOKEN` permissions and no production secrets.
 
 ---
 
-## Testing
+## Contribution, Security & License
 
-Run the core engine test suite and feature/reliability suites with `tsx`:
-
-```bash
-npm test
-npx tsx tests/reliability.test.ts
-npx tsx tests/features.test.ts
-npx tsx tests/signature.test.ts
-npx tsx tests/advanced.test.ts
-npx tsx tests/ecosystem.test.ts
-npx tsx tests/final.test.ts
-npx tsx tests/final_audit.test.ts
-```
-
----
-
-## Data, Security & Privacy
-
-- **Local-First Storage**: Tasks, focus history, habits, journal entries, and settings are stored locally in IndexedDB, `localStorage`, or `chrome.storage.local`.
-- **No Silent Tracking**: No third-party ad trackers or silent browsing history collection.
-- **Data Portability**: Full JSON backup export/restore with schema validation (`src/shared/portability.ts`) and CSV export in **Settings → Data Management**.
-- **Documentation**:
-  - [Security Policy](./SECURITY.md)
-  - [Privacy Policy & Architecture](./PRIVACY.md)
-  - [Security Audit Report](./SECURITY_AUDIT_REPORT.md)
-  - [Sync Audit Report](./SYNC_AUDIT_REPORT.md)
-  - [Release Readiness Report](./RELEASE_READINESS_REPORT.md)
-
----
-
-## Troubleshooting
-
-- **Stale route/chunk errors after a deployment**: Hard-refresh (`Ctrl+Shift+R`) once so the updated Service Worker (`focusflow-pwa-v3` in `public/sw.js`) replaces older cached entry bundles.
-- **Chrome extension CSP error after editing HTML**: Ensure scripts in `index.html`, `dashboard.html`, and `popup.html` are external (`./theme-init.js`), rebuild with `npm run build`, then click **Clear all** and **Reload** in `chrome://extensions`.
-- **Supabase Sign-In / OAuth not connecting**: Verify `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are set in `.env.local` (or Vercel Environment Variables) and your site URL is whitelisted in Supabase Auth Redirect URLs.
-
----
-
-## Roadmap
-
-- [x] Wall-clock focus timer, breaks, and Zen Mode
-- [x] Task manager, Smart Daily Planner, Time Blocking, and Habit Tracker
-- [x] Manifest V3 Chrome Extension with website blocking & popup sync
-- [x] Web Audio API multi-track ambient sound mixer
-- [x] Real-data analytics, 10-week heatmap, XP ledger, and achievements
-- [x] Optional Supabase Cloud Sync with RLS & conflict resolution
-- [x] Consolidated 10-category Settings Center & Launch Readiness Checklist
-- [ ] Chrome Web Store publication
-- [ ] Automated end-to-end Playwright browser test suite
-
----
-
-## Contributing
-
-Contributions are welcome!
-
-1. Fork the repository.
-2. Create a feature branch:
-   ```bash
-   git checkout -b feature/your-feature-name
-   ```
-3. Make your changes and verify `npm run build` and relevant `tests/*.test.ts` pass.
-4. Commit your changes and open a Pull Request against `main`.
-
-Please report bugs or feature requests via [GitHub Issues](https://github.com/uiaryanyadav1109-dev/FocusFlow/issues).
-
----
-
-## License
-
-Licensed under the [MIT License](./LICENSE) — Copyright (c) 2026 Aryan Yadav.
+- **Contributing & Issues**: Open a pull request against `main` or report bugs/feature requests via [GitHub Issues](https://github.com/uiaryanyadav1109-dev/FocusFlow/issues).
+- **Security**: Do not open public issues for security vulnerabilities. Follow the private reporting steps in [`SECURITY.md`](./SECURITY.md).
+- **Privacy**: See [`PRIVACY.md`](./PRIVACY.md) and [focusflow-focusly.vercel.app/privacy-policy](https://focusflow-focusly.vercel.app/privacy-policy).
+- **License**: Licensed under the [MIT License](./LICENSE) — Copyright (c) 2026 Aryan Yadav.

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 42" width="680" height="42" role="img" aria-label="FocusFlow Taglines">
+  <style>
+    .line {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 15px;
+      font-weight: 500;
+      fill: #c5a46d;
+      opacity: 0;
+    }
+    .l1 { animation: cycle 15s linear infinite 0s; }
+    .l2 { animation: cycle 15s linear infinite 3s; }
+    .l3 { animation: cycle 15s linear infinite 6s; }
+    .l4 { animation: cycle 15s linear infinite 9s; }
+    .l5 { animation: cycle 15s linear infinite 12s; }
+    @keyframes cycle {
+      0% { opacity: 0; transform: translateY(4px); }
+      4% { opacity: 1; transform: translateY(0); }
+      18% { opacity: 1; transform: translateY(0); }
+      22% { opacity: 0; transform: translateY(-4px); }
+      100% { opacity: 0; }
+    }
+  </style>
+  <text x="340" y="26" text-anchor="middle" class="line l1">&gt; Focus better.</text>
+  <text x="340" y="26" text-anchor="middle" class="line l2">&gt; Manage your time.</text>
+  <text x="340" y="26" text-anchor="middle" class="line l3">&gt; Track your progress.</text>
+  <text x="340" y="26" text-anchor="middle" class="line l4">&gt; Build better habits.</text>
+  <text x="340" y="26" text-anchor="middle" class="line l5">&gt; Stay productive with FocusFlow.</text>
+</svg>

@@ -22,7 +22,7 @@ interface PublicNavbarProps {
   onOpenContact?: () => void;
 }
 
-const SECTION_IDS = ['features', 'how-it-works', 'extension', 'faq'] as const;
+const SECTION_IDS = ['features', 'updates', 'how-it-works', 'extension', 'faq'] as const;
 
 export function PublicNavbar({
   theme,
@@ -134,6 +134,7 @@ export function PublicNavbar({
 
   const navLinks = [
     { id: 'features', label: 'Features' },
+    { id: 'updates', label: "What's New" },
     { id: 'how-it-works', label: 'How It Works' },
     { id: 'extension', label: 'Chrome Extension' },
     { id: 'faq', label: 'FAQ' },

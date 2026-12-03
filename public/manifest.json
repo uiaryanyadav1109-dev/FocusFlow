@@ -33,8 +33,6 @@
   "externally_connectable": {
     "matches": [
       "http://localhost:*/*",
-      "https://*.focusflow.app/*",
-      "https://*.web.app/*",
       "https://focusflow-focusly.vercel.app/*"
     ]
   },

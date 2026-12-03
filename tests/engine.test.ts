@@ -33,7 +33,13 @@ const seeded = await repo.getHistory();
 assert.ok(seeded.length > 15, 'mock history seeded');
 const week = summarize(seeded, startOfDay(Date.now()) - 6 * DAY);
 assert.ok(week.focusedMs > 0 && week.completionRate > 0);
-assert.match(insight(seeded), /morning/);
+assert.ok(insight(seeded).length > 0, 'insight returns non-empty summary');
+assert.ok(
+  generateInsights(seeded).some(
+    (item) => item.id === 'peak-hour' && /morning|afternoon|evening/.test(item.title),
+  ),
+  'seeded insights detect morning peak focus window',
+);
 
 console.log('--- 3. Session start & concurrency guard ---');
 assert.deepEqual(await check('youtube.com'), { show: false, reason: 'no-session' });

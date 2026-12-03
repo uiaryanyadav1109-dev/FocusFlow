@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 220" width="900" height="220" role="img" aria-label="FocusFlow — Make Every Moment Count">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#090909" />
+      <stop offset="100%" stop-color="#161616" />
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#c5a46d" />
+      <stop offset="100%" stop-color="#e1ceb1" />
+    </linearGradient>
+    <style>
+      .ring-progress {
+        stroke-dasharray: 226;
+        stroke-dashoffset: 68;
+        animation: ringPulse 6s ease-in-out infinite;
+        transform-origin: 120px 110px;
+      }
+      .dot-pulse {
+        animation: dotGlow 2.8s ease-in-out infinite;
+      }
+      @keyframes ringPulse {
+        0%, 100% { stroke-dashoffset: 68; }
+        50% { stroke-dashoffset: 28; }
+      }
+      @keyframes dotGlow {
+        0%, 100% { opacity: 0.45; }
+        50% { opacity: 1; }
+      }
+    </style>
+  </defs>
+
+  <rect width="900" height="220" rx="18" fill="url(#bgGrad)" stroke="#292929" stroke-width="1.5" />
+
+  <!-- Subtle Focus Ring Emblem -->
+  <circle cx="120" cy="110" r="36" fill="#191919" stroke="#292929" stroke-width="4" />
+  <circle class="ring-progress" cx="120" cy="110" r="36" fill="none" stroke="url(#goldGrad)" stroke-width="4" stroke-linecap="round" transform="rotate(-90 120 110)" />
+  <text x="120" y="118" text-anchor="middle" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="24" font-weight="700">F</text>
+
+  <!-- Brand & Copy -->
+  <g transform="translate(188, 72)">
+    <rect x="0" y="-22" width="198" height="22" rx="11" fill="#c5a46d" fill-opacity="0.14" stroke="#c5a46d" stroke-opacity="0.35" />
+    <circle class="dot-pulse" cx="13" cy="-11" r="3.5" fill="#c5a46d" />
+    <text x="24" y="-7" fill="#c5a46d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="600" letter-spacing="0.6">LOCAL-FIRST · MV3 · SUPABASE</text>
+
+    <text x="0" y="34" fill="#ffffff" font-family="Georgia, 'Times New Roman', serif" font-size="40" font-weight="600" letter-spacing="-0.5">FocusFlow</text>
+    <text x="0" y="64" fill="#c7c7c7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="400">Make Every Moment Count — Timers, Tasks, Analytics &amp; Distraction Control.</text>
+    <text x="0" y="92" fill="#a0a0a0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12">https://focusflow-focusly.vercel.app/</text>
+  </g>
+</svg>

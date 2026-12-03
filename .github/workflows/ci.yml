@@ -1,0 +1,55 @@
+name: FocusFlow CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Typecheck, Test & Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies cleanly from lockfile
+        run: npm ci
+
+      - name: TypeScript type check
+        run: npx tsc --noEmit
+
+      - name: Run full unit, integration & security test suite
+        run: npm run test:all
+
+      - name: Build production web and Chrome extension bundles
+        run: npm run build
+
+      - name: Verify required static legal and error pages in dist/
+        run: |
+          test -f dist/index.html
+          test -f dist/404.html
+          test -f dist/privacy-policy.html
+          test -f dist/terms-of-service.html
+          test -f dist/background.js
+          test -f dist/content.js
+
+      - name: Dependency vulnerability check (advisory)
+        run: npm audit --audit-level=high
+        continue-on-error: true
