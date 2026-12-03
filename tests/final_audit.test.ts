@@ -143,4 +143,27 @@ console.log('--- 5. Google OAuth Callback & Cancellation tests ---');
   }
 }
 
+console.log('--- 6. Cloud Sync Audio Preferences & Conflict Merge tests ---');
+{
+  const { gatherLocalSnapshot, mergeWorkspaceSnapshots } = await import(
+    '../src/services/cloudSync'
+  );
+  localStorage.setItem('focusflow_audio_favorites', JSON.stringify(['rain', 'brown']));
+  const local = await gatherLocalSnapshot();
+  assert.deepEqual(local.audioPreferences?.favorites, ['rain', 'brown']);
+
+  const mergedNewerRemote = mergeWorkspaceSnapshots(
+    { ...local, updatedAt: 1000 },
+    {
+      updatedAt: 9_999_999_999_999,
+      audioPreferences: { favorites: ['lofi-beats'] },
+    },
+  );
+  assert.deepEqual(
+    mergedNewerRemote.audioPreferences?.favorites,
+    ['lofi-beats'],
+    'Newer remote audio preferences win without stale local overwrite',
+  );
+}
+
 console.log('ALL FINAL AUDIT TESTS PASSED!');

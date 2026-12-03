@@ -53,6 +53,11 @@ export interface WorkspaceSnapshot {
   xpLedger?: XPTransaction[];
   unlockedAchievements?: UnlockedAchievement[];
   favoriteQuoteIds?: string[];
+  audioPreferences?: {
+    favorites?: string[];
+    timerPrefs?: Record<string, unknown>;
+    customMixes?: unknown[];
+  };
 }
 
 /**
@@ -175,6 +180,10 @@ export function mergeWorkspaceSnapshots(
     xpLedger: mergedXp,
     unlockedAchievements: Array.from(achievementMap.values()),
     favoriteQuoteIds: mergedQuotes,
+    audioPreferences:
+      remoteIsNewer && remote.audioPreferences
+        ? remote.audioPreferences
+        : local.audioPreferences,
   };
 }
 
@@ -248,6 +257,22 @@ export async function gatherLocalSnapshot(): Promise<WorkspaceSnapshot> {
     /* noop */
   }
 
+  let audioPreferences: WorkspaceSnapshot['audioPreferences'];
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const favRaw = localStorage.getItem('focusflow_audio_favorites');
+      const timerRaw = localStorage.getItem('focusflow_audio_timer_prefs');
+      const mixesRaw = localStorage.getItem('focusflow_audio_custom_mixes');
+      audioPreferences = {
+        favorites: favRaw ? (JSON.parse(favRaw) as string[]) : undefined,
+        timerPrefs: timerRaw ? (JSON.parse(timerRaw) as Record<string, unknown>) : undefined,
+        customMixes: mixesRaw ? (JSON.parse(mixesRaw) as unknown[]) : undefined,
+      };
+    }
+  } catch {
+    /* noop */
+  }
+
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     updatedAt,
@@ -269,6 +294,7 @@ export async function gatherLocalSnapshot(): Promise<WorkspaceSnapshot> {
     xpLedger,
     unlockedAchievements,
     favoriteQuoteIds,
+    audioPreferences,
   };
 }
 
@@ -293,6 +319,30 @@ async function applyMergedSnapshotLocally(merged: WorkspaceSnapshot): Promise<vo
     if (merged.dashboardLayout) {
       saveDashboardLayout(merged.dashboardLayout, { silent: true });
     }
+    if (merged.audioPreferences && typeof localStorage !== 'undefined') {
+      try {
+        if (Array.isArray(merged.audioPreferences.favorites)) {
+          localStorage.setItem(
+            'focusflow_audio_favorites',
+            JSON.stringify(merged.audioPreferences.favorites),
+          );
+        }
+        if (merged.audioPreferences.timerPrefs) {
+          localStorage.setItem(
+            'focusflow_audio_timer_prefs',
+            JSON.stringify(merged.audioPreferences.timerPrefs),
+          );
+        }
+        if (Array.isArray(merged.audioPreferences.customMixes)) {
+          localStorage.setItem(
+            'focusflow_audio_custom_mixes',
+            JSON.stringify(merged.audioPreferences.customMixes),
+          );
+        }
+      } catch {
+        /* noop */
+      }
+    }
   });
 }
 
@@ -303,9 +353,22 @@ export interface SyncResult {
 }
 
 export async function performCloudSync(): Promise<SyncResult> {
-  const session: SupabaseSession | null = authService.getSession();
+  let session: SupabaseSession | null = authService.getSession();
   if (!session?.user) {
     return { status: 'offline', syncedAt: null, message: 'Not signed in. Running locally.' };
+  }
+
+  // Auto-refresh token if within 30s of expiry
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (isSupabaseConfigured && session.expires_at && session.expires_at <= nowSec + 30) {
+    session = await authService.refreshSession();
+    if (!session?.user) {
+      return {
+        status: 'error',
+        syncedAt: getLastSyncTimestamp(),
+        message: 'Session expired. Please sign in again to sync.',
+      };
+    }
   }
 
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
@@ -371,6 +434,19 @@ export async function performCloudSync(): Promise<SyncResult> {
         }),
       });
       if (!postRes.ok) throw new Error(`Remote write failed (${postRes.status})`);
+
+      // Keep normalized user_settings row synchronized
+      await fetch(`${url}/rest/v1/user_settings`, {
+        method: 'POST',
+        headers: { ...headers, Prefer: 'resolution=merge-duplicates' },
+        body: JSON.stringify({
+          user_id: session.user.id,
+          schema_version: CURRENT_SCHEMA_VERSION,
+          settings_json: combined.settings,
+          audio_prefs: combined.audioPreferences ?? {},
+        }),
+      }).catch(() => {});
+
       return combined;
     });
 
