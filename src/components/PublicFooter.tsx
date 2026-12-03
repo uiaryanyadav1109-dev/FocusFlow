@@ -161,7 +161,7 @@ export function PublicFooter({
                   </a>
                 </li>
                 <li>
-                  <a href="/terms.html" className={linkClass}>
+                  <a href="/terms-of-service" className={linkClass}>
                     Terms of Service
                   </a>
                 </li>
@@ -233,7 +233,7 @@ export function PublicFooter({
               Privacy Policy
             </a>
             <a
-              href="/terms.html"
+              href="/terms-of-service"
               className="hover:text-[var(--foreground)] transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold)]"
             >
               Terms of Service

@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Terms of Service — FocusFlow</title>
+  <meta name="description" content="FocusFlow Terms of Service: rules, account responsibilities, data ownership, Chrome extension terms, and service disclaimers for FocusFlow." />
+  <link rel="canonical" href="https://focusflow-focusly.vercel.app/terms-of-service" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="robots" content="index, follow" />
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #fbf9f5;
+      --surface: #ffffff;
+      --surface-alt: #f4efe6;
+      --fg: #1e1d1b;
+      --fg-muted: #57534e;
+      --border: #e5dfd3;
+      --accent: #b87d20;
+      --accent-soft: rgba(184, 125, 32, 0.12);
+      --shadow: 0 8px 30px rgba(30, 29, 27, 0.06);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121210;
+        --surface: #1b1a17;
+        --surface-alt: #24221d;
+        --fg: #f3f0ea;
+        --fg-muted: #b8b2a6;
+        --border: #2e2c26;
+        --accent: #e0a94c;
+        --accent-soft: rgba(224, 169, 76, 0.14);
+        --shadow: 0 10px 32px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--fg);
+      line-height: 1.7;
+      font-size: 16px;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(10px);
+      background-color: color-mix(in srgb, var(--bg) 88%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--fg);
+    }
+
+    .brand-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 0.92rem;
+    }
+
+    .nav-links a {
+      color: var(--fg-muted);
+      font-weight: 500;
+    }
+
+    .nav-links a:hover,
+    .nav-links a[aria-current="page"] {
+      color: var(--fg);
+    }
+
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 36px 20px 72px;
+    }
+
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+      box-shadow: var(--shadow);
+      margin-bottom: 28px;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.9rem, 3.4vw, 2.5rem);
+      line-height: 1.2;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      color: var(--fg-muted);
+      font-size: 0.92rem;
+      margin-top: 12px;
+    }
+
+    .toc {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 24px;
+      margin-bottom: 28px;
+    }
+
+    .toc h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .toc ol {
+      margin: 0;
+      padding-left: 20px;
+      columns: 2;
+      column-gap: 28px;
+      font-size: 0.93rem;
+    }
+
+    @media (max-width: 680px) {
+      .toc ol {
+        columns: 1;
+      }
+      .hero {
+        padding: 24px 20px;
+      }
+    }
+
+    .toc li {
+      margin-bottom: 6px;
+    }
+
+    section.card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 26px 28px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 680px) {
+      section.card {
+        padding: 22px 18px;
+      }
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.3rem;
+      line-height: 1.3;
+      color: var(--fg);
+      scroll-margin-top: 84px;
+    }
+
+    p {
+      margin: 0 0 12px;
+      color: var(--fg-muted);
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    ul {
+      margin: 8px 0 12px;
+      padding-left: 22px;
+      color: var(--fg-muted);
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    strong {
+      color: var(--fg);
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 6px;
+      color: var(--fg);
+    }
+
+    .callout {
+      background: var(--surface-alt);
+      border-left: 3px solid var(--accent);
+      padding: 12px 16px;
+      border-radius: 0 10px 10px 0;
+      margin-top: 12px;
+      font-size: 0.94rem;
+      color: var(--fg-muted);
+    }
+
+    footer {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px 20px 44px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.9rem;
+      color: var(--fg-muted);
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <span class="brand-badge" aria-hidden="true">F</span>
+        <span>FocusFlow</span>
+      </a>
+      <nav class="nav-links" aria-label="Legal and navigation">
+        <a href="/">Home</a>
+        <a href="/privacy-policy">Privacy Policy</a>
+        <a href="/terms-of-service" aria-current="page">Terms of Service</a>
+        <a href="https://github.com/uiaryanyadav1109-dev/FocusFlow/issues" target="_blank" rel="noopener noreferrer">Support</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero">
+      <span class="eyebrow">Legal &amp; Terms</span>
+      <h1>FocusFlow Terms of Service</h1>
+      <p>
+        These Terms of Service govern your use of the FocusFlow web application at
+        <a href="https://focusflow-focusly.vercel.app/">https://focusflow-focusly.vercel.app/</a>
+        and the companion FocusFlow Chrome extension.
+      </p>
+      <div class="meta-row">
+        <span><strong>Last Updated:</strong> December 3, 2026</span>
+        <span><strong>Effective Date:</strong> December 3, 2026</span>
+        <span><strong>Application URL:</strong> https://focusflow-focusly.vercel.app/</span>
+      </div>
+    </div>
+
+    <nav class="toc" aria-label="Table of contents">
+      <h2>Contents</h2>
+      <ol>
+        <li><a href="#acceptance">Acceptance of Terms</a></li>
+        <li><a href="#description">Description of FocusFlow</a></li>
+        <li><a href="#accounts">Accounts &amp; Google Sign-In</a></li>
+        <li><a href="#acceptable-use">Acceptable Use</a></li>
+        <li><a href="#data-ownership">Your Data &amp; Ownership</a></li>
+        <li><a href="#extension">Chrome Extension &amp; Local Storage</a></li>
+        <li><a href="#third-party">Third-Party Services</a></li>
+        <li><a href="#availability">Service Availability &amp; Changes</a></li>
+        <li><a href="#termination">Account Termination &amp; Deletion</a></li>
+        <li><a href="#disclaimers">Disclaimer of Warranties</a></li>
+        <li><a href="#liability">Limitation of Liability</a></li>
+        <li><a href="#updates">Updates to These Terms</a></li>
+        <li><a href="#contact">Contact Information</a></li>
+      </ol>
+    </nav>
+
+    <section class="card" id="acceptance">
+      <h2>1. Acceptance of Terms</h2>
+      <p>
+        By accessing or using FocusFlow (the web application, Progressive Web App, or companion Chrome extension), you agree to be bound by these Terms of Service and our
+        <a href="/privacy-policy">Privacy Policy</a>. If you do not agree to these terms, please discontinue use of FocusFlow.
+      </p>
+    </section>
+
+    <section class="card" id="description">
+      <h2>2. Description of FocusFlow</h2>
+      <p>
+        FocusFlow is a local-first productivity and deep-work workspace offering focus timers, task management, session history, progress tracking, ambient audio controls, optional cloud synchronization, and an optional Chrome extension for website blocking.
+      </p>
+    </section>
+
+    <section class="card" id="accounts">
+      <h2>3. Accounts &amp; Google Sign-In</h2>
+      <ul>
+        <li><strong>Guest Mode:</strong> You may use FocusFlow locally in your browser without creating an account.</li>
+        <li><strong>Registered Accounts:</strong> If you create an account using email/password or optional Google Sign-In, you are responsible for maintaining the security of your credentials and device access.</li>
+        <li><strong>Accurate Information:</strong> You agree to provide accurate account information and not to impersonate another person.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="acceptable-use">
+      <h2>4. Acceptable Use</h2>
+      <p>When using FocusFlow, you agree not to:</p>
+      <ul>
+        <li>Attempt unauthorized access to FocusFlow's backend, authentication systems, or other users' accounts or data.</li>
+        <li>Interfere with, disrupt, or overload the hosting, database, or authentication infrastructure.</li>
+        <li>Use FocusFlow for unlawful, abusive, or malicious activities.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="data-ownership">
+      <h2>5. Your Data &amp; Ownership</h2>
+      <p>
+        You retain full ownership of all tasks, focus sessions, journal notes, preferences, and productivity records you create in FocusFlow.
+      </p>
+      <p>
+        You can export your data at any time in JSON or CSV format from <em>Settings &rarr; Privacy &amp; Data</em>, or permanently delete your account and synced cloud records from <em>Settings &rarr; Account &amp; Security</em>. See the <a href="/privacy-policy">Privacy Policy</a> for full details on how data is stored and handled.
+      </p>
+    </section>
+
+    <section class="card" id="extension">
+      <h2>6. Chrome Extension &amp; Local Storage</h2>
+      <p>
+        The FocusFlow Chrome extension operates locally using <code>chrome.storage.local</code> to maintain timer state and website-blocking rules you configure. You are responsible for configuring your own distraction-blocking rules and maintaining local backups if you use Guest Mode.
+      </p>
+    </section>
+
+    <section class="card" id="third-party">
+      <h2>7. Third-Party Services</h2>
+      <p>
+        FocusFlow relies on third-party infrastructure providers — including Vercel (web hosting), Supabase (authentication and PostgreSQL database sync), and Google OAuth (optional sign-in) — to deliver the service. Your use of Google Sign-In is also subject to Google's applicable terms and policies.
+      </p>
+    </section>
+
+    <section class="card" id="availability">
+      <h2>8. Service Availability &amp; Changes</h2>
+      <p>
+        FocusFlow is maintained as an independent software project. Features may be added, modified, or discontinued over time, and temporary interruptions may occur for maintenance or infrastructure updates.
+      </p>
+    </section>
+
+    <section class="card" id="termination">
+      <h2>9. Account Termination &amp; Deletion</h2>
+      <p>
+        You may stop using FocusFlow or permanently delete your account at any time via <em>Settings &rarr; Account &amp; Security</em>. We reserve the right to suspend or terminate accounts that violate these Terms or attempt to abuse the service.
+      </p>
+    </section>
+
+    <section class="card" id="disclaimers">
+      <h2>10. Disclaimer of Warranties</h2>
+      <div class="callout">
+        FocusFlow is provided on an &ldquo;as is&rdquo; and &ldquo;as available&rdquo; basis, without warranties of any kind, express or implied, including implied warranties of merchantability, fitness for a particular purpose, or uninterrupted availability.
+      </div>
+    </section>
+
+    <section class="card" id="liability">
+      <h2>11. Limitation of Liability</h2>
+      <p>
+        To the maximum extent permitted by applicable law, the FocusFlow developer and contributors shall not be liable for any indirect, incidental, special, consequential, or data-loss damages arising out of your use of or inability to use FocusFlow.
+      </p>
+    </section>
+
+    <section class="card" id="updates">
+      <h2>12. Updates to These Terms</h2>
+      <p>
+        We may update these Terms of Service from time to time. When changes are made, the <strong>Last Updated</strong> date at the top of this page will be updated. Continued use of FocusFlow after updates take effect constitutes acceptance of the revised Terms.
+      </p>
+    </section>
+
+    <section class="card" id="contact">
+      <h2>13. Contact Information</h2>
+      <p>
+        Questions about these Terms of Service or FocusFlow's open-source license can be submitted through the official repository:
+      </p>
+      <ul>
+        <li><strong>Repository &amp; Issues:</strong> <a href="https://github.com/uiaryanyadav1109-dev/FocusFlow/issues" target="_blank" rel="noopener noreferrer">https://github.com/uiaryanyadav1109-dev/FocusFlow/issues</a></li>
+        <li><strong>Homepage:</strong> <a href="https://focusflow-focusly.vercel.app/">https://focusflow-focusly.vercel.app/</a></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <span>&copy; 2026 FocusFlow. All rights reserved.</span>
+    <div class="footer-links">
+      <a href="/">Home</a>
+      <a href="/privacy-policy">Privacy Policy</a>
+      <a href="/terms-of-service">Terms of Service</a>
+    </div>
+  </footer>
+</body>
+</html>

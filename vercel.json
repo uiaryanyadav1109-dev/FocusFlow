@@ -9,8 +9,12 @@
       "destination": "/privacy-policy.html"
     },
     {
+      "source": "/terms-of-service",
+      "destination": "/terms-of-service.html"
+    },
+    {
       "source": "/terms",
-      "destination": "/terms.html"
+      "destination": "/terms-of-service.html"
     }
   ]
 }

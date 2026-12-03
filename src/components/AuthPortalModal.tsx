@@ -636,7 +636,7 @@ export function AuthPortalModal({
             </a>{' '}
             and{' '}
             <a
-              href="/terms.html"
+              href="/terms-of-service"
               target="_blank"
               rel="noopener noreferrer"
               className="font-medium text-[var(--primary)] hover:underline"
