@@ -52,6 +52,7 @@ export const isSupabaseConfigured = Boolean(
 );
 
 const SESSION_STORAGE_KEY = 'focusflow_supabase_session';
+const OAUTH_RETURN_ROUTE_KEY = 'focusflow_oauth_return_route';
 const ACTIVE_ACCOUNT_KEY = 'focusflow_active_account_id';
 const USER_SNAPSHOT_PREFIX = 'focusflow_user_snapshot_';
 const USER_SCOPED_STORAGE_KEYS = [
@@ -159,24 +160,143 @@ async function prepareWorkspaceForUser(nextUserId: string): Promise<void> {
 class SupabaseAuthService {
   private currentSession: SupabaseSession | null = null;
   private authListeners: ((session: SupabaseSession | null) => void)[] = [];
+  private oauthPromise: Promise<{ handled: boolean; session: SupabaseSession | null; error?: string; returnRoute?: string }> | null = null;
+  private lastOAuthError: string | null = null;
 
   constructor() {
     this.restoreSession();
-    void this.consumeOAuthCallbackFromHash();
   }
 
-  private async consumeOAuthCallbackFromHash() {
-    if (typeof window === 'undefined' || !isSupabaseConfigured) return;
-    const hash = window.location.hash;
-    if (!hash || !hash.includes('access_token=')) return;
-    const params = new URLSearchParams(hash.replace(/^#/, ''));
-    const accessToken = params.get('access_token');
-    const refreshToken = params.get('refresh_token') || '';
-    const expiresIn = Number(params.get('expires_in') || 3600);
-    if (!accessToken) return;
+  hasPendingOAuthCallback(): boolean {
+    if (typeof window === 'undefined') return false;
+    const hash = window.location.hash || '';
+    const search = window.location.search || '';
+    return (
+      hash.includes('access_token=') ||
+      hash.includes('error=') ||
+      search.includes('error=')
+    );
+  }
 
-    // Clean OAuth tokens from the URL immediately
-    window.history.replaceState(null, '', `${window.location.pathname}#app/settings`);
+  consumeLastOAuthError(): string | null {
+    const err = this.lastOAuthError;
+    this.lastOAuthError = null;
+    return err;
+  }
+
+  private async ensureUserProfile(session: SupabaseSession): Promise<void> {
+    if (!isSupabaseConfigured || !session.access_token || !session.user?.id) return;
+    try {
+      const checkRes = await fetch(
+        `${supabaseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(session.user.id)}&select=id`,
+        {
+          headers: {
+            apikey: supabaseAnonKey,
+            Authorization: `Bearer ${session.access_token}`,
+          },
+        },
+      );
+      if (!checkRes.ok) return;
+      const rows = (await checkRes.json()) as { id: string }[];
+      if (Array.isArray(rows) && rows.length > 0) {
+        // Existing profile found — preserve it without overwriting
+        return;
+      }
+
+      const meta = session.user.user_metadata as Record<string, string | undefined> | undefined;
+      const displayName =
+        meta?.display_name ||
+        meta?.full_name ||
+        meta?.name ||
+        session.user.email?.split('@')[0] ||
+        'Focus User';
+      const avatarUrl = meta?.avatar_url || meta?.picture || null;
+
+      await fetch(`${supabaseUrl}/rest/v1/profiles`, {
+        method: 'POST',
+        headers: {
+          apikey: supabaseAnonKey,
+          Authorization: `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=ignore-duplicates',
+        },
+        body: JSON.stringify({
+          id: session.user.id,
+          email: session.user.email,
+          display_name: displayName,
+          avatar_url: avatarUrl,
+        }),
+      });
+    } catch {
+      /* non-fatal: local workspace continues cleanly */
+    }
+  }
+
+  async resolvePendingOAuth(): Promise<{
+    handled: boolean;
+    session: SupabaseSession | null;
+    error?: string;
+    returnRoute?: string;
+  }> {
+    if (this.oauthPromise) return this.oauthPromise;
+    this.oauthPromise = this.processOAuthCallbackInternal().finally(() => {
+      this.oauthPromise = null;
+    });
+    return this.oauthPromise;
+  }
+
+  private async processOAuthCallbackInternal(): Promise<{
+    handled: boolean;
+    session: SupabaseSession | null;
+    error?: string;
+    returnRoute?: string;
+  }> {
+    if (typeof window === 'undefined') return { handled: false, session: null };
+
+    const hash = window.location.hash || '';
+    const search = window.location.search || '';
+    const hashParams = new URLSearchParams(hash.replace(/^#/, ''));
+    const searchParams = new URLSearchParams(search.replace(/^\?/, ''));
+
+    const oauthError =
+      hashParams.get('error_description') ||
+      hashParams.get('error') ||
+      searchParams.get('error_description') ||
+      searchParams.get('error');
+
+    let returnRoute = 'overview';
+    try {
+      returnRoute = sessionStorage.getItem(OAUTH_RETURN_ROUTE_KEY) || 'overview';
+      sessionStorage.removeItem(OAUTH_RETURN_ROUTE_KEY);
+    } catch {
+      /* noop */
+    }
+
+    if (oauthError) {
+      const friendly =
+        oauthError === 'access_denied'
+          ? 'Google sign-in was cancelled.'
+          : decodeURIComponent(oauthError.replace(/\+/g, ' '));
+      this.lastOAuthError = friendly;
+      window.history.replaceState(null, '', window.location.pathname);
+      return { handled: true, session: null, error: friendly };
+    }
+
+    const accessToken = hashParams.get('access_token');
+    if (!accessToken) {
+      return { handled: false, session: null };
+    }
+
+    if (!isSupabaseConfigured) {
+      window.history.replaceState(null, '', window.location.pathname);
+      return { handled: true, session: null, error: 'Supabase is not configured.' };
+    }
+
+    const refreshToken = hashParams.get('refresh_token') || '';
+    const expiresIn = Number(hashParams.get('expires_in') || 3600);
+
+    // Strip OAuth tokens from URL immediately so tokens are never exposed in history/logs
+    window.history.replaceState(null, '', `${window.location.pathname}#app/${returnRoute}`);
 
     try {
       const res = await fetch(`${supabaseUrl}/auth/v1/user`, {
@@ -185,7 +305,11 @@ class SupabaseAuthService {
           Authorization: `Bearer ${accessToken}`,
         },
       });
-      if (!res.ok) return;
+      if (!res.ok) {
+        const msg = 'Unable to verify Google authentication session. Please try again.';
+        this.lastOAuthError = msg;
+        return { handled: true, session: null, error: msg };
+      }
       const user = (await res.json()) as SupabaseUser;
       const session: SupabaseSession = {
         access_token: accessToken,
@@ -194,9 +318,14 @@ class SupabaseAuthService {
         expires_at: Math.floor(Date.now() / 1000) + expiresIn,
         user,
       };
+      await prepareWorkspaceForUser(user.id);
       this.saveSession(session);
+      await this.ensureUserProfile(session);
+      return { handled: true, session, returnRoute };
     } catch {
-      /* ignore failed OAuth hash hydration */
+      const msg = 'Network error while completing Google sign-in.';
+      this.lastOAuthError = msg;
+      return { handled: true, session: null, error: msg };
     }
   }
 
@@ -558,7 +687,7 @@ class SupabaseAuthService {
   }
 
   // 5. Google Sign-In (Chrome Extension Identity OR Web Supabase OAuth)
-  async signInWithGoogle(): Promise<AuthResponse> {
+  async signInWithGoogle(returnRoute = 'overview'): Promise<AuthResponse> {
     if (typeof chrome !== 'undefined' && typeof chrome.identity?.getAuthToken === 'function') {
       return this.signInWithGoogleExtension();
     }
@@ -566,12 +695,18 @@ class SupabaseAuthService {
       return {
         user: null,
         session: null,
-        error: 'Google sign-in requires a configured Supabase backend.',
+        error:
+          'Google sign-in requires Supabase OAuth configuration (VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY).',
       };
     }
-    const redirectTo = `${window.location.origin}${window.location.pathname}#app/settings`;
+    try {
+      sessionStorage.setItem(OAUTH_RETURN_ROUTE_KEY, returnRoute);
+    } catch {
+      /* noop */
+    }
+    const redirectTo = `${window.location.origin}${window.location.pathname}`;
     window.location.assign(
-      `${supabaseUrl}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo)}`,
+      `${supabaseUrl}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo)}&prompt=select_account`,
     );
     return { user: null, session: null };
   }

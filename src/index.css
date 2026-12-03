@@ -18,6 +18,7 @@
   --foreground-secondary: #c7c7c7;
   --muted: #a0a0a0;
   --muted-foreground: #a6a6a6;
+  --foreground-muted: var(--muted-foreground);
 
   --border: #292929;
   --border-hover: #404040;
@@ -143,6 +144,7 @@ html.light {
   --foreground-secondary: #333333;
   --muted: #5c5c5c;
   --muted-foreground: #525252;
+  --foreground-muted: var(--muted-foreground);
 
   --border: #dcdad4;
   --border-hover: #aeaca4;

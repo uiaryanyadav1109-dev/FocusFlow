@@ -105,4 +105,42 @@ console.log('--- 4. Extension Bridge Connection & Honest Sync tests ---');
   saveExtensionId('');
 }
 
+console.log('--- 5. Google OAuth Callback & Cancellation tests ---');
+{
+  const { authService } = await import('../src/services/supabase');
+  const prevWindow = (globalThis as unknown as { window?: unknown }).window;
+  (globalThis as unknown as { window: unknown }).window = {
+    location: {
+      origin: 'https://focusflow-focusly.vercel.app',
+      pathname: '/',
+      search: '?error=access_denied',
+      hash: '',
+    },
+    history: {
+      replaceState: () => {},
+    },
+  };
+
+  assert.equal(authService.hasPendingOAuthCallback(), true, 'Detects OAuth error callback');
+  const cancelled = await authService.resolvePendingOAuth();
+  assert.equal(cancelled.handled, true);
+  assert.equal(cancelled.session, null);
+  assert.ok(cancelled.error?.includes('cancelled'), 'Returns friendly cancellation error');
+  assert.ok(
+    authService.consumeLastOAuthError()?.includes('cancelled'),
+    'Stores last OAuth error for AuthPortalModal',
+  );
+  assert.equal(authService.consumeLastOAuthError(), null, 'Consumes OAuth error once');
+
+  const unconfiguredRes = await authService.signInWithGoogle();
+  assert.equal(unconfiguredRes.session, null);
+  assert.ok(unconfiguredRes.error, 'Returns honest error when Supabase OAuth is unconfigured');
+
+  if (prevWindow === undefined) {
+    delete (globalThis as unknown as { window?: unknown }).window;
+  } else {
+    (globalThis as unknown as { window: unknown }).window = prevWindow;
+  }
+}
+
 console.log('ALL FINAL AUDIT TESTS PASSED!');

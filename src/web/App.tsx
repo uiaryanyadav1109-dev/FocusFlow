@@ -8,6 +8,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import { FocusCursor } from '../components/FocusCursor';
 import { SplashLoader } from '../components/SplashLoader';
 import { authService, isSupabaseConfigured } from '../services/supabase';
+import { performCloudSync } from '../services/cloudSync';
 import { applyTheme, getInitialTheme } from '../utils/theme';
 
 function isAppUrl(): boolean {
@@ -39,7 +40,9 @@ export function App() {
   const [authMode, setAuthMode] = useState<AuthPortalMode | null>(null);
   const [legalTab, setLegalTab] = useState<'privacy' | 'terms' | null>(null);
 
-  const [initializing, setInitializing] = useState<boolean>(() => sessionNeedsRefresh());
+  const [initializing, setInitializing] = useState<boolean>(
+    () => authService.hasPendingOAuthCallback() || sessionNeedsRefresh(),
+  );
   const [splashExiting, setSplashExiting] = useState(false);
   const [initError, setInitError] = useState<string | null>(null);
   const didValidateRef = useRef(false);
@@ -65,6 +68,24 @@ export function App() {
   const validateSession = useCallback(async () => {
     setInitError(null);
     try {
+      if (authService.hasPendingOAuthCallback()) {
+        const oauthRes = await authService.resolvePendingOAuth();
+        if (oauthRes.session) {
+          await performCloudSync().catch(() => {});
+          setView('app');
+          const target = oauthRes.returnRoute || getPreferredStartupRoute();
+          window.location.hash = `#app/${target}`;
+          finishSplash();
+          return;
+        }
+        setView('landing');
+        if (oauthRes.error) {
+          setAuthMode('login');
+        }
+        finishSplash();
+        return;
+      }
+
       const refreshed = await authService.refreshSession();
       if (refreshed) {
         setView('app');

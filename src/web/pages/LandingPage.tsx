@@ -55,33 +55,33 @@ interface LandingPageProps {
 const FEATURE_PILLARS = [
   {
     icon: Clock,
-    title: 'Focus & Productivity',
-    items: ['Pomodoro timer (15m / 25m / 50m / 90m)', 'Custom focus presets', 'Break management & auto-start', 'Distraction-free Zen Mode'],
+    title: 'Focus & Time Management',
+    items: ['Pomodoro timer (15m / 25m / 45m / 90m)', 'Custom focus presets', 'Break management & auto-start', 'Distraction-free Zen Mode'],
   },
   {
     icon: CheckSquare,
     title: 'Task Management',
-    items: ['Task creation and organization', 'Priority levels & due dates', 'Subtasks and progress tracking', 'Launch focus directly from tasks'],
+    items: ['Task creation and organization', 'Priorities and deadlines', 'Subtasks and progress tracking', 'Launch focus directly from tasks'],
   },
   {
     icon: BarChart3,
-    title: 'Productivity Insights',
-    items: ['Searchable focus history', 'Weekly & monthly analytics charts', 'XP progression and achievements', 'Calendar streaks and consistency map'],
+    title: 'Productivity Tracking',
+    items: ['Analytics and date-range charts', 'Searchable focus history', 'XP and achievements', 'Streak tracking & consistency map'],
   },
   {
     icon: Shield,
-    title: 'Distraction Management',
-    items: ['Domain & subdomain website blocker', 'Session distraction scratchpad', 'Scheduled blocking windows', 'Gentle, moderate, or strict modes'],
+    title: 'Distraction Control',
+    items: ['Website blocker with domain rules', 'Distraction scratchpad', 'Focus-friendly browsing schedules', 'Gentle, moderate, or strict modes'],
   },
   {
     icon: Headphones,
-    title: 'Ambient Environment',
-    items: ['Nature soundscapes (rain, ocean, forest)', 'Focus and instrumental music', 'Multi-layer custom mixing', 'Procedural Web Audio (works offline)'],
+    title: 'Ambient Sounds',
+    items: ['Nature and environment sounds', 'Focus and instrumental audio', 'Noise and productivity sounds', 'Custom multi-layer audio mixes'],
   },
   {
     icon: Sliders,
     title: 'Personalization',
-    items: ['Light, dark, and system themes', 'Accent colors & layout density', 'Customizable dashboard widgets', 'Notification & quiet-hours controls'],
+    items: ['Light, dark, and system themes', 'Settings and preferences', 'Customizable dashboard widgets', 'Notification & quiet-hours controls'],
   },
 ] as const;
 
@@ -98,23 +98,23 @@ const EXTENSION_CAPABILITIES = [
 const HOW_IT_WORKS_STEPS = [
   {
     step: '01',
-    title: 'Create an account or enter the app',
-    desc: 'Start immediately in local-first mode or sign in with optional cloud sync.',
+    title: 'Set up your workspace',
+    desc: 'Start immediately in local-first mode or sign in with optional cloud sync and customize your theme.',
   },
   {
     step: '02',
-    title: 'Organize tasks and choose a session',
-    desc: 'Prioritize today’s work and select Pomodoro, Deep Flow, Sprint, or a custom duration.',
+    title: 'Organize your tasks',
+    desc: 'Capture action items with priorities, due dates, and subtasks in List or Kanban view.',
   },
   {
     step: '03',
-    title: 'Stay focused with audio and blocking',
-    desc: 'Layer ambient sounds, block distracting sites, and capture stray thoughts in one click.',
+    title: 'Start a focus session',
+    desc: 'Pick a preset, turn on ambient soundscapes, and shield distracting websites while you work.',
   },
   {
     step: '04',
-    title: 'Review insights and track progress',
-    desc: 'Inspect real session logs, weekly charts, streaks, and unlocked achievements.',
+    title: 'Track your productivity',
+    desc: 'Review real focus history, analytics charts, streaks, and unlocked achievements.',
   },
 ] as const;
 
@@ -275,8 +275,8 @@ export function LandingPage({ onEnterApp, onOpenAuth }: LandingPageProps) {
             </h1>
 
             <p className="mx-auto max-w-2xl text-base sm:text-lg text-[var(--foreground-secondary)] leading-relaxed">
-              FocusFlow brings your focus sessions, tasks, productivity insights and distraction
-              control together in one workspace.
+              Take control of your time with FocusFlow &mdash; a productivity workspace that brings
+              focus sessions, task management, distraction control and productivity insights together.
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -410,6 +410,13 @@ export function LandingPage({ onEnterApp, onOpenAuth }: LandingPageProps) {
                   <div className="w-full max-w-[340px] rounded-2xl border border-[var(--border)] bg-[var(--background)] p-4 shadow-xl space-y-3">
                     <div className="flex items-center justify-between border-b border-[var(--border)] pb-2.5">
                       <div className="flex items-center gap-2">
+                        <img
+                          src="/icons/icon48.png"
+                          alt="FocusFlow Extension"
+                          width={20}
+                          height={20}
+                          className="rounded-md border border-[var(--border)]"
+                        />
                         <span className="text-sm font-semibold text-[var(--foreground)]">
                           FocusFlow
                         </span>
