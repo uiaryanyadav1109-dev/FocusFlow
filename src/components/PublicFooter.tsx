@@ -156,14 +156,14 @@ export function PublicFooter({
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={() => onOpenModal('privacy')} className={linkClass}>
+                  <a href="/privacy.html" className={linkClass}>
                     Privacy Policy
-                  </button>
+                  </a>
                 </li>
                 <li>
-                  <button type="button" onClick={() => onOpenModal('terms')} className={linkClass}>
+                  <a href="/terms.html" className={linkClass}>
                     Terms of Service
-                  </button>
+                  </a>
                 </li>
               </ul>
             </div>
@@ -226,20 +226,18 @@ export function PublicFooter({
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-4">
-            <button
-              type="button"
-              onClick={() => onOpenModal('privacy')}
+            <a
+              href="/privacy.html"
               className="hover:text-[var(--foreground)] transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold)]"
             >
               Privacy Policy
-            </button>
-            <button
-              type="button"
-              onClick={() => onOpenModal('terms')}
+            </a>
+            <a
+              href="/terms.html"
               className="hover:text-[var(--foreground)] transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold)]"
             >
               Terms of Service
-            </button>
+            </a>
             <button
               type="button"
               onClick={onToggleTheme}
