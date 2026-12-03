@@ -22,6 +22,7 @@ export function SaveStatusIndicator({ compact = false }: { compact?: boolean }) 
   };
 
   if (status.state === 'error') {
+    const isRetrying = status.retryCount > 0 && status.retryCount <= 3;
     return (
       <button
         type="button"
@@ -31,7 +32,13 @@ export function SaveStatusIndicator({ compact = false }: { compact?: boolean }) 
         className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/10 px-2.5 text-[11px] font-medium text-rose-400 hover:bg-rose-500/20 transition-colors"
       >
         <AlertCircle size={12} className="shrink-0" />
-        <span>{compact ? 'Retry' : 'Unable to save — retrying'}</span>
+        <span>
+          {compact
+            ? 'Retry'
+            : isRetrying
+              ? 'Saved locally · Sync retrying'
+              : 'Saved locally · Sync failed (Retry)'}
+        </span>
       </button>
     );
   }

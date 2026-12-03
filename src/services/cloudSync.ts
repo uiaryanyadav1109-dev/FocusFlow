@@ -401,20 +401,46 @@ export async function performCloudSync(): Promise<SyncResult> {
     };
   }
 
-  const { url, anonKey } = getSupabaseConfig();
-  const headers = {
-    apikey: anonKey,
-    Authorization: `Bearer ${session.access_token}`,
-    'Content-Type': 'application/json',
-  };
-
   try {
+    const { url, anonKey } = getSupabaseConfig();
+    let activeToken = session.access_token;
+    const makeHeaders = (token: string) => ({
+      apikey: anonKey,
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    });
+
     const merged = await withRetry(async () => {
-      const getRes = await fetch(
-        `${url}/rest/v1/user_workspace_snapshots?user_id=eq.${encodeURIComponent(session.user.id)}&select=*`,
+      let headers = makeHeaders(activeToken);
+      let getRes = await fetch(
+        `${url}/rest/v1/user_workspace_snapshots?user_id=eq.${encodeURIComponent(session!.user.id)}&select=*`,
         { headers },
       );
-      if (!getRes.ok) throw new Error(`Remote read failed (${getRes.status})`);
+
+      // Recover once if the access token was rejected with 401
+      if (getRes.status === 401) {
+        const refreshed = await authService.refreshSession();
+        if (!refreshed?.access_token) {
+          throw new Error('NO_RETRY:Session expired. Saved locally — sign in again to sync.');
+        }
+        activeToken = refreshed.access_token;
+        headers = makeHeaders(activeToken);
+        getRes = await fetch(
+          `${url}/rest/v1/user_workspace_snapshots?user_id=eq.${encodeURIComponent(refreshed.user.id)}&select=*`,
+          { headers },
+        );
+      }
+
+      if (getRes.status === 404) {
+        throw new Error('TABLE_MISSING:Cloud snapshot table not found.');
+      }
+      if (!getRes.ok) {
+        if (getRes.status === 401 || getRes.status === 403) {
+          throw new Error(`NO_RETRY:Cloud sync unauthorized (${getRes.status}). Saved locally.`);
+        }
+        throw new Error(`Remote read failed (${getRes.status})`);
+      }
+
       const rows = (await getRes.json()) as { snapshot_json?: Partial<WorkspaceSnapshot>; updated_at?: number }[];
       const remoteRow = rows[0];
       const remoteSnap = remoteRow?.snapshot_json
@@ -427,20 +453,25 @@ export async function performCloudSync(): Promise<SyncResult> {
         method: 'POST',
         headers: { ...headers, Prefer: 'resolution=merge-duplicates' },
         body: JSON.stringify({
-          user_id: session.user.id,
+          user_id: session!.user.id,
           schema_version: CURRENT_SCHEMA_VERSION,
           snapshot_json: combined,
           updated_at: combined.updatedAt,
         }),
       });
-      if (!postRes.ok) throw new Error(`Remote write failed (${postRes.status})`);
+      if (!postRes.ok) {
+        if (postRes.status === 401 || postRes.status === 403) {
+          throw new Error(`NO_RETRY:Cloud sync unauthorized (${postRes.status}). Saved locally.`);
+        }
+        throw new Error(`Remote write failed (${postRes.status})`);
+      }
 
       // Keep normalized user_settings row synchronized
       await fetch(`${url}/rest/v1/user_settings`, {
         method: 'POST',
         headers: { ...headers, Prefer: 'resolution=merge-duplicates' },
         body: JSON.stringify({
-          user_id: session.user.id,
+          user_id: session!.user.id,
           schema_version: CURRENT_SCHEMA_VERSION,
           settings_json: combined.settings,
           audio_prefs: combined.audioPreferences ?? {},
@@ -448,6 +479,11 @@ export async function performCloudSync(): Promise<SyncResult> {
       }).catch(() => {});
 
       return combined;
+    }).catch((err) => {
+      if (err instanceof Error && err.message.startsWith('NO_RETRY:')) {
+        throw new Error(err.message.replace(/^NO_RETRY:/, ''));
+      }
+      throw err;
     });
 
     await applyMergedSnapshotLocally(merged);
@@ -466,6 +502,13 @@ export async function performCloudSync(): Promise<SyncResult> {
       message: `Synchronized ${merged.history.length} sessions, ${merged.tasks.length} tasks, and ${merged.habits.length} habits.`,
     };
   } catch (err) {
+    if (err instanceof Error && err.message.startsWith('TABLE_MISSING:')) {
+      return {
+        status: 'offline',
+        syncedAt: getLastSyncTimestamp(),
+        message: 'Saved locally. Run Supabase cloud_sync migration to enable remote snapshots.',
+      };
+    }
     return {
       status: 'error',
       syncedAt: getLastSyncTimestamp(),
