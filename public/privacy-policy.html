@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — FocusFlow</title>
+  <meta name="description" content="FocusFlow Privacy Policy: how FocusFlow collects, uses, stores, and protects your data across the web app, Supabase cloud sync, Google Sign-In, and Chrome extension." />
+  <link rel="canonical" href="https://focusflow-focusly.vercel.app/privacy-policy" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="robots" content="index, follow" />
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #fbf9f5;
+      --surface: #ffffff;
+      --surface-alt: #f4efe6;
+      --fg: #1e1d1b;
+      --fg-muted: #57534e;
+      --border: #e5dfd3;
+      --accent: #b87d20;
+      --accent-soft: rgba(184, 125, 32, 0.12);
+      --shadow: 0 8px 30px rgba(30, 29, 27, 0.06);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #121210;
+        --surface: #1b1a17;
+        --surface-alt: #24221d;
+        --fg: #f3f0ea;
+        --fg-muted: #b8b2a6;
+        --border: #2e2c26;
+        --accent: #e0a94c;
+        --accent-soft: rgba(224, 169, 76, 0.14);
+        --shadow: 0 10px 32px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--fg);
+      line-height: 1.7;
+      font-size: 16px;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(10px);
+      background-color: color-mix(in srgb, var(--bg) 88%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--fg);
+    }
+
+    .brand-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 0.92rem;
+    }
+
+    .nav-links a {
+      color: var(--fg-muted);
+      font-weight: 500;
+    }
+
+    .nav-links a:hover,
+    .nav-links a[aria-current="page"] {
+      color: var(--fg);
+    }
+
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 36px 20px 72px;
+    }
+
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+      box-shadow: var(--shadow);
+      margin-bottom: 28px;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.9rem, 3.4vw, 2.5rem);
+      line-height: 1.2;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      color: var(--fg-muted);
+      font-size: 0.92rem;
+      margin-top: 12px;
+    }
+
+    .toc {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 24px;
+      margin-bottom: 28px;
+    }
+
+    .toc h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .toc ol {
+      margin: 0;
+      padding-left: 20px;
+      columns: 2;
+      column-gap: 28px;
+      font-size: 0.93rem;
+    }
+
+    @media (max-width: 680px) {
+      .toc ol {
+        columns: 1;
+      }
+      .hero {
+        padding: 24px 20px;
+      }
+    }
+
+    .toc li {
+      margin-bottom: 6px;
+    }
+
+    section.card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 26px 28px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 680px) {
+      section.card {
+        padding: 22px 18px;
+      }
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.3rem;
+      line-height: 1.3;
+      color: var(--fg);
+      scroll-margin-top: 84px;
+    }
+
+    h3 {
+      margin: 18px 0 8px;
+      font-size: 1.04rem;
+      color: var(--fg);
+    }
+
+    p {
+      margin: 0 0 12px;
+      color: var(--fg-muted);
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    ul {
+      margin: 8px 0 12px;
+      padding-left: 22px;
+      color: var(--fg-muted);
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    strong {
+      color: var(--fg);
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 6px;
+      color: var(--fg);
+    }
+
+    .callout {
+      background: var(--surface-alt);
+      border-left: 3px solid var(--accent);
+      padding: 12px 16px;
+      border-radius: 0 10px 10px 0;
+      margin-top: 12px;
+      font-size: 0.94rem;
+      color: var(--fg-muted);
+    }
+
+    footer {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px 20px 44px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.9rem;
+      color: var(--fg-muted);
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">
+        <span class="brand-badge" aria-hidden="true">F</span>
+        <span>FocusFlow</span>
+      </a>
+      <nav class="nav-links" aria-label="Legal and navigation">
+        <a href="/">Home</a>
+        <a href="/privacy-policy" aria-current="page">Privacy Policy</a>
+        <a href="/terms.html">Terms of Service</a>
+        <a href="https://github.com/uiaryanyadav1109-dev/FocusFlow/issues" target="_blank" rel="noopener noreferrer">Support</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero">
+      <span class="eyebrow">Legal &amp; Privacy</span>
+      <h1>FocusFlow Privacy Policy</h1>
+      <p>
+        This Privacy Policy explains how FocusFlow collects, uses, stores, and protects information when you use the FocusFlow web application at
+        <a href="https://focusflow-focusly.vercel.app/">https://focusflow-focusly.vercel.app/</a>
+        and the companion FocusFlow Chrome extension.
+      </p>
+      <div class="meta-row">
+        <span><strong>Last Updated:</strong> December 3, 2026</span>
+        <span><strong>Effective Date:</strong> December 3, 2026</span>
+        <span><strong>Application URL:</strong> https://focusflow-focusly.vercel.app/</span>
+      </div>
+    </div>
+
+    <nav class="toc" aria-label="Table of contents">
+      <h2>Contents</h2>
+      <ol>
+        <li><a href="#introduction">Introduction</a></li>
+        <li><a href="#information-we-collect">Information We Collect</a></li>
+        <li><a href="#google-sign-in">Google Sign-In and OAuth</a></li>
+        <li><a href="#how-we-use-information">How We Use Information</a></li>
+        <li><a href="#data-storage">Data Storage and Database</a></li>
+        <li><a href="#cookies-local-storage">Cookies and Local Storage</a></li>
+        <li><a href="#third-party-services">Data Sharing and Third-Party Services</a></li>
+        <li><a href="#chrome-extension">Chrome Extension Privacy</a></li>
+        <li><a href="#data-retention">Data Retention</a></li>
+        <li><a href="#user-rights">User Rights and Data Control</a></li>
+        <li><a href="#data-security">Data Security</a></li>
+        <li><a href="#childrens-privacy">Children's Privacy</a></li>
+        <li><a href="#policy-updates">Policy Updates</a></li>
+        <li><a href="#contact">Contact Information</a></li>
+      </ol>
+    </nav>
+
+    <section class="card" id="introduction">
+      <h2>1. Introduction</h2>
+      <p>
+        FocusFlow is a local-first productivity and deep-work web application that combines a Pomodoro/focus timer, task management, session history, progress tracking, ambient audio controls, and an optional Chrome extension for website blocking.
+      </p>
+      <p>
+        FocusFlow is operated by its independent project developer and maintainer. The purpose of this Privacy Policy is to provide clear, accurate information about what data FocusFlow processes, why it is processed, where it is stored, and how you can export or delete your data.
+      </p>
+      <p>
+        If you have questions or privacy requests regarding FocusFlow, you can contact the maintainer through the official project issue tracker at
+        <a href="https://github.com/uiaryanyadav1109-dev/FocusFlow/issues" target="_blank" rel="noopener noreferrer">https://github.com/uiaryanyadav1109-dev/FocusFlow/issues</a>.
+      </p>
+    </section>
+
+    <section class="card" id="information-we-collect">
+      <h2>2. Information We Collect</h2>
+      <p>
+        You can use FocusFlow in Guest Mode without creating an account. When you use Guest Mode, your productivity data stays in your browser. If you choose to register or sign in for cloud synchronization, FocusFlow processes only the information necessary to provide your account and sync your workspace:
+      </p>
+
+      <h3>Account Information (when signed in)</h3>
+      <ul>
+        <li><strong>Account identifier:</strong> A unique user ID generated by the authentication system.</li>
+        <li><strong>Email address:</strong> Used to sign in, identify your account, and support password recovery.</li>
+        <li><strong>Display name and profile picture (avatar URL):</strong> Provided by you or returned by Google Sign-In if you authenticate with Google.</li>
+        <li><strong>Authentication provider:</strong> Whether you signed in with email/password or Google OAuth.</li>
+      </ul>
+
+      <h3>Productivity Information</h3>
+      <ul>
+        <li><strong>Tasks:</strong> Task titles, completion state, timestamps, and metadata you create inside FocusFlow.</li>
+        <li><strong>Focus sessions and history:</strong> Session duration, session type (focus or break), completion timestamps, and associated task references.</li>
+        <li><strong>Progress and gamification records:</strong> Experience points (XP), streaks, and unlocked achievements.</li>
+        <li><strong>User-created notes:</strong> Focus Journal entries or notes you create within the app.</li>
+      </ul>
+
+      <h3>Application Preferences</h3>
+      <ul>
+        <li>Theme selection (light or dark mode) and dashboard customization settings.</li>
+        <li>Timer duration presets, auto-start preferences, notification preferences, and ambient audio settings.</li>
+        <li>Website blocker rules and distraction-blocking lists configured by you.</li>
+      </ul>
+
+      <h3>Technical and Session Information</h3>
+      <ul>
+        <li>Authentication session tokens required to keep you signed in across page loads.</li>
+        <li>Basic request metadata processed by our hosting and backend providers (such as HTTPS requests to load the app or sync database records).</li>
+      </ul>
+      <p>
+        FocusFlow does <strong>not</strong> collect advertising identifiers, sell personal information, or embed third-party ad tracking scripts.
+      </p>
+    </section>
+
+    <section class="card" id="google-sign-in">
+      <h2>3. Google Sign-In and OAuth</h2>
+      <p>
+        FocusFlow offers optional authentication with Google Sign-In (powered by Supabase Auth). Signing in with Google is entirely optional; you can also sign up with email and password or use Guest Mode.
+      </p>
+      <ul>
+        <li><strong>Information received from Google:</strong> When you sign in with Google, FocusFlow requests only basic OpenID/profile/email identity information — specifically your <strong>email address</strong>, <strong>display name</strong>, and <strong>profile picture URL</strong>.</li>
+        <li><strong>How that information is used:</strong> This information is used solely to create and authenticate your FocusFlow account, display your profile inside the app, and associate your synced productivity records with your account.</li>
+        <li><strong>Session handling:</strong> After Google redirects back through Supabase's OAuth callback, FocusFlow stores the active authentication session token in browser storage so you remain signed in until you sign out or the session expires.</li>
+        <li><strong>No additional Google account access:</strong> FocusFlow does <strong>not</strong> request access to, read, or modify your Gmail messages, Google Drive files, Google Calendar events, contacts, or any other Google Workspace data.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="how-we-use-information">
+      <h2>4. How We Use Information</h2>
+      <p>FocusFlow uses the information described above strictly to operate and maintain the application:</p>
+      <ul>
+        <li>Creating, authenticating, and managing user accounts.</li>
+        <li>Saving your tasks, focus sessions, notes, and productivity history.</li>
+        <li>Restoring your timer, theme, audio, notification, and dashboard preferences.</li>
+        <li>Providing focus timer functionality, streaks, XP, and achievement tracking.</li>
+        <li>Synchronizing supported workspace data across sessions when you are signed in.</li>
+        <li>Maintaining application reliability, preventing unauthorized access, and protecting user data.</li>
+        <li>Responding to user-initiated support or privacy requests.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="data-storage">
+      <h2>5. Data Storage and Database</h2>
+      <p>FocusFlow uses a local-first architecture paired with optional cloud synchronization:</p>
+      <ul>
+        <li><strong>Local Browser Storage:</strong> Core productivity data, offline workspace state, and preferences are stored locally in your browser using <code>IndexedDB</code> (<code>focusflow_db</code>) and <code>localStorage</code>.</li>
+        <li><strong>Supabase Authentication:</strong> If you create an account or sign in (via email/password or Google Sign-In), authentication is managed by Supabase Auth.</li>
+        <li><strong>Supabase PostgreSQL Database:</strong> When signed in, your synced data is stored in Supabase PostgreSQL tables (<code>profiles</code>, <code>user_settings</code>, <code>tasks</code>, <code>session_records</code>, <code>xp_ledger</code>, <code>user_achievements</code>, and <code>user_workspace_snapshots</code>). Every record is tied to your unique <code>user_id</code>.</li>
+        <li><strong>Chrome Extension Storage:</strong> If you install the optional FocusFlow Chrome extension, extension state (such as timer state and website blocker lists) is stored locally in <code>chrome.storage.local</code>.</li>
+      </ul>
+      <p>
+        FocusFlow does not use Supabase Storage buckets for user file uploads at this time.
+      </p>
+    </section>
+
+    <section class="card" id="cookies-local-storage">
+      <h2>6. Cookies and Local Storage</h2>
+      <p>FocusFlow relies on browser storage mechanisms that are strictly necessary for application functionality:</p>
+      <ul>
+        <li><strong><code>localStorage</code>:</strong> Stores your Supabase authentication session (<code>focusflow_supabase_session</code>) when signed in, as well as local app preferences and workspace state.</li>
+        <li><strong><code>sessionStorage</code>:</strong> Temporarily stores the OAuth return route (<code>focusflow_oauth_return_route</code>) during sign-in redirects.</li>
+        <li><strong><code>IndexedDB</code>:</strong> Stores structured offline-first productivity records in <code>focusflow_db</code> so the timer and task list work reliably even offline.</li>
+        <li><strong><code>chrome.storage.local</code>:</strong> Used by the Chrome extension to persist timer state and website blocking rules locally.</li>
+      </ul>
+      <p>
+        FocusFlow does not use third-party advertising cookies or cross-site tracking cookies.
+      </p>
+    </section>
+
+    <section class="card" id="third-party-services">
+      <h2>7. Data Sharing and Third-Party Services</h2>
+      <p>
+        FocusFlow does not sell, rent, or trade your personal data. FocusFlow relies on the following third-party infrastructure providers solely to deliver the service:
+      </p>
+      <ul>
+        <li><strong>Vercel:</strong> Hosts and serves the FocusFlow static web application over HTTPS.</li>
+        <li><strong>Supabase:</strong> Provides user authentication and PostgreSQL database hosting for optional cloud synchronization.</li>
+        <li><strong>Google OAuth:</strong> Processes sign-in authentication when you choose "Continue with Google".</li>
+      </ul>
+      <p>
+        Each provider processes only the data required to perform its infrastructure role (for example, HTTPS requests to Vercel, authentication and database sync to Supabase, and OAuth sign-in verification to Google).
+      </p>
+    </section>
+
+    <section class="card" id="chrome-extension">
+      <h2>8. Chrome Extension Privacy</h2>
+      <p>
+        The FocusFlow Chrome extension is an optional companion to the web app. Based on its Manifest V3 configuration:
+      </p>
+      <ul>
+        <li><strong>Requested permissions:</strong> <code>storage</code> (to save timer and blocker settings locally), <code>alarms</code> (to run timer ticks reliably), <code>notifications</code> (to notify you when a focus or break session ends), <code>contextMenus</code> (for quick actions), and <code>activeTab</code> (to interact with the active tab only when needed for focus blocking).</li>
+        <li><strong>How website blocking works:</strong> Blocking rules are evaluated locally against the domain list you configure.</li>
+        <li><strong>No silent browsing history collection:</strong> The extension does not collect, log, or transmit your general browsing history to FocusFlow or any third party.</li>
+        <li><strong>Communication with the website:</strong> The extension uses Chrome's <code>externally_connectable</code> messaging strictly with FocusFlow's authorized origins (including <code>https://focusflow-focusly.vercel.app/*</code>) to keep timer/blocker state aligned.</li>
+        <li><strong>Offline behavior:</strong> When you are offline, the extension continues operating using <code>chrome.storage.local</code> without requiring a network connection.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="data-retention">
+      <h2>9. Data Retention</h2>
+      <ul>
+        <li><strong>Local browser and extension data:</strong> Remains on your device until you clear your browser storage, uninstall the extension, or reset your local workspace.</li>
+        <li><strong>Cloud-synced account data:</strong> Retained in Supabase PostgreSQL for as long as your account remains active, or until you delete specific items or permanently delete your account.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="user-rights">
+      <h2>10. User Rights and Data Control</h2>
+      <p>FocusFlow provides direct, self-service controls for managing your data:</p>
+      <ul>
+        <li><strong>Access and update your profile:</strong> View and edit your profile details and preferences directly in FocusFlow Settings.</li>
+        <li><strong>Export your data:</strong> Export your tasks, focus sessions, and workspace data in <strong>JSON</strong> or <strong>CSV</strong> format from <em>Settings &rarr; Privacy &amp; Data</em>. (Sensitive authentication tokens are excluded from exports.)</li>
+        <li><strong>Delete your account and cloud data:</strong> Permanently delete your account and associated cloud records from <em>Settings &rarr; Account &amp; Security</em> by typing <code>DELETE</code> to confirm.</li>
+        <li><strong>Privacy inquiries:</strong> You can also request assistance with data access or deletion via the project issue tracker listed in Section 14.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="data-security">
+      <h2>11. Data Security</h2>
+      <p>FocusFlow implements practical technical safeguards aligned with its architecture:</p>
+      <ul>
+        <li><strong>HTTPS encryption in transit:</strong> All traffic between your browser, Vercel, Supabase, and Google OAuth uses HTTPS.</li>
+        <li><strong>Row Level Security (RLS):</strong> Supabase PostgreSQL tables enforce Row Level Security policies scoped to <code>auth.uid()</code>, ensuring users can only access their own records.</li>
+        <li><strong>Secret separation:</strong> Privileged backend keys (such as Supabase <code>service_role</code> keys) are never embedded in client-side code.</li>
+        <li><strong>Local Journal lock:</strong> If you set an optional Focus Journal PIN, it is hashed locally with SHA-256 before storage.</li>
+      </ul>
+      <div class="callout">
+        No online service or browser storage mechanism can be guaranteed to be completely immune from risk; we encourage using a strong password and keeping your browser and device updated.
+      </div>
+    </section>
+
+    <section class="card" id="childrens-privacy">
+      <h2>12. Children's Privacy</h2>
+      <p>
+        FocusFlow is a general productivity tool and is not directed to children under the age of 13. We do not knowingly collect personal information from children under 13. If you believe a child has provided personal information through FocusFlow, please contact us so it can be removed.
+      </p>
+    </section>
+
+    <section class="card" id="policy-updates">
+      <h2>13. Policy Updates</h2>
+      <p>
+        We may update this Privacy Policy from time to time to reflect changes in FocusFlow's features, authentication setup, or legal requirements. When changes are made, the <strong>Last Updated</strong> date at the top of this page will be revised.
+      </p>
+    </section>
+
+    <section class="card" id="contact">
+      <h2>14. Contact Information</h2>
+      <p>
+        If you have questions about this Privacy Policy, Google OAuth data handling, or your data rights, please open an issue on the official FocusFlow repository:
+      </p>
+      <ul>
+        <li><strong>Project Support &amp; Issue Tracker:</strong> <a href="https://github.com/uiaryanyadav1109-dev/FocusFlow/issues" target="_blank" rel="noopener noreferrer">https://github.com/uiaryanyadav1109-dev/FocusFlow/issues</a></li>
+        <li><strong>Homepage:</strong> <a href="https://focusflow-focusly.vercel.app/">https://focusflow-focusly.vercel.app/</a></li>
+      </ul>
+      <p>
+        You may also reach the developer using the verified user-support email address displayed on the FocusFlow Google OAuth consent screen.
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    <span>&copy; 2026 FocusFlow. All rights reserved.</span>
+    <div class="footer-links">
+      <a href="/">Home</a>
+      <a href="/privacy-policy">Privacy Policy</a>
+      <a href="/terms.html">Terms of Service</a>
+    </div>
+  </footer>
+</body>
+</html>

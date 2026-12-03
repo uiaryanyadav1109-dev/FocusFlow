@@ -623,6 +623,28 @@ export function AuthPortalModal({
               Continue as Guest &rarr;
             </button>
           </div>
+
+          <p className="text-[11px] text-[var(--muted-foreground)] text-center sm:text-left">
+            By continuing, you agree to FocusFlow&apos;s{' '}
+            <a
+              href="/privacy-policy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-[var(--primary)] hover:underline"
+            >
+              Privacy Policy
+            </a>{' '}
+            and{' '}
+            <a
+              href="/terms.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-[var(--primary)] hover:underline"
+            >
+              Terms of Service
+            </a>
+            .
+          </p>
         </div>
 
         {/* Right: Welcome & Preview Panel (Desktop) */}

@@ -156,7 +156,7 @@ export function PublicFooter({
                   </button>
                 </li>
                 <li>
-                  <a href="/privacy.html" className={linkClass}>
+                  <a href="/privacy-policy" className={linkClass}>
                     Privacy Policy
                   </a>
                 </li>
@@ -227,7 +227,7 @@ export function PublicFooter({
 
           <div className="flex flex-wrap items-center justify-center gap-4">
             <a
-              href="/privacy.html"
+              href="/privacy-policy"
               className="hover:text-[var(--foreground)] transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gold)]"
             >
               Privacy Policy
