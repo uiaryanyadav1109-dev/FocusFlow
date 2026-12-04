@@ -229,45 +229,51 @@ export function App() {
   if (isNotFoundPath) {
     const isAuthenticated = Boolean(authService.getUser());
     return (
-      <ErrorStateView
-        variant="404"
-        isAuthenticated={isAuthenticated}
-        onGoHome={handleReturnToLanding}
-        onGoDashboard={() => {
-          setIsNotFoundPath(false);
-          if (typeof window !== 'undefined') {
-            window.history.pushState(null, '', `/#app/${getPreferredStartupRoute()}`);
-          }
-          setView('app');
-        }}
-      />
+      <>
+        <FocusCursor />
+        <ErrorStateView
+          variant="404"
+          isAuthenticated={isAuthenticated}
+          onGoHome={handleReturnToLanding}
+          onGoDashboard={() => {
+            setIsNotFoundPath(false);
+            if (typeof window !== 'undefined') {
+              window.history.pushState(null, '', `/#app/${getPreferredStartupRoute()}`);
+            }
+            setView('app');
+          }}
+        />
+      </>
     );
   }
 
   if (initializing && initError) {
     return (
-      <ErrorStateView
-        variant={initError.variant}
-        description={initError.message}
-        isAuthenticated={Boolean(authService.getUser())}
-        onRetry={() => void validateSession()}
-        onSignIn={() => {
-          setInitError(null);
-          setInitializing(false);
-          setView('landing');
-          setAuthMode('login');
-        }}
-        onContinueOffline={() => {
-          setInitError(null);
-          setView('app');
-          finishSplash();
-        }}
-        onGoHome={() => {
-          setInitError(null);
-          setInitializing(false);
-          handleReturnToLanding();
-        }}
-      />
+      <>
+        <FocusCursor />
+        <ErrorStateView
+          variant={initError.variant}
+          description={initError.message}
+          isAuthenticated={Boolean(authService.getUser())}
+          onRetry={() => void validateSession()}
+          onSignIn={() => {
+            setInitError(null);
+            setInitializing(false);
+            setView('landing');
+            setAuthMode('login');
+          }}
+          onContinueOffline={() => {
+            setInitError(null);
+            setView('app');
+            finishSplash();
+          }}
+          onGoHome={() => {
+            setInitError(null);
+            setInitializing(false);
+            handleReturnToLanding();
+          }}
+        />
+      </>
     );
   }
 

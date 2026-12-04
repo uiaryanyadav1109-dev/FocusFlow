@@ -1,5 +1,11 @@
 import { repo } from './repository';
-import type { Rule, Sensitivity, SessionRecord, TaskItem } from '../types';
+import {
+  mergeActiveSession,
+  mergeTimestampedRecords,
+  pruneDeletedTasks,
+  readDeletedTaskIds,
+} from './cloudSync';
+import type { Rule, Sensitivity, Session, SessionRecord, TaskItem } from '../types';
 
 const EXTENSION_ID_KEY = 'focusflow_extension_id';
 
@@ -121,13 +127,21 @@ export async function pushWebsiteStateToExtension(): Promise<{
     return { ok: false, error: 'Extension not paired or messaging unavailable.' };
   }
   try {
-    const [tasks, settings] = await Promise.all([repo.getTasks(), repo.getSettings()]);
+    const [session, tasks, settings] = await Promise.all([
+      repo.getSession(),
+      repo.getTasks(),
+      repo.getSettings(),
+    ]);
     const res = (await chrome.runtime.sendMessage(extId, {
       type: 'PUSH_SYNC_STATE',
+      session,
       tasks,
       rules: settings.rules,
       masterBlockingEnabled: settings.masterBlockingEnabled,
       defaultSensitivity: settings.defaultSensitivity,
+      dailyGoalMinutes: settings.dailyGoalMinutes,
+      defaultFocusDuration: settings.defaultFocusDuration,
+      defaultBreakDuration: settings.defaultBreakDuration,
     })) as { ok?: boolean; syncedAt?: number; error?: string } | undefined;
 
     if (res?.ok) {
@@ -162,12 +176,16 @@ export async function pullExtensionStateToWebsite(): Promise<{
           ok?: boolean;
           error?: string;
           data?: {
+            session?: Session | null;
             tasks?: TaskItem[];
             history?: SessionRecord[];
             settings?: {
               rules?: Rule[];
               masterBlockingEnabled?: boolean;
               defaultSensitivity?: Sensitivity;
+              dailyGoalMinutes?: number;
+              defaultFocusDuration?: number;
+              defaultBreakDuration?: number;
             };
             syncedAt?: number;
           };
@@ -180,13 +198,21 @@ export async function pullExtensionStateToWebsite(): Promise<{
 
     if (Array.isArray(res.data.tasks)) {
       const localTasks = await repo.getTasks();
-      const map = new Map<string, TaskItem>();
-      for (const t of localTasks) map.set(t.id, t);
-      for (const t of res.data.tasks) map.set(t.id, t);
-      await repo.saveTasks(Array.from(map.values()));
+      const deletedMap = readDeletedTaskIds();
+      const mergedTasks = pruneDeletedTasks(
+        mergeTimestampedRecords(localTasks, res.data.tasks),
+        deletedMap,
+      );
+      await repo.saveTasks(mergedTasks);
     }
     if (Array.isArray(res.data.history) && res.data.history.length > 0) {
       await repo.importHistory(res.data.history);
+    }
+    if (res.data.session !== undefined) {
+      const [localSession, history] = await Promise.all([repo.getSession(), repo.getHistory()]);
+      const completedIds = new Set(history.map((h) => h.id));
+      const mergedSession = mergeActiveSession(localSession, res.data.session, completedIds);
+      await repo.setSession(mergedSession);
     }
     if (res.data.settings) {
       const curr = await repo.getSettings();
@@ -196,6 +222,9 @@ export async function pullExtensionStateToWebsite(): Promise<{
         masterBlockingEnabled:
           res.data.settings.masterBlockingEnabled ?? curr.masterBlockingEnabled,
         defaultSensitivity: res.data.settings.defaultSensitivity ?? curr.defaultSensitivity,
+        dailyGoalMinutes: res.data.settings.dailyGoalMinutes ?? curr.dailyGoalMinutes,
+        defaultFocusDuration: res.data.settings.defaultFocusDuration ?? curr.defaultFocusDuration,
+        defaultBreakDuration: res.data.settings.defaultBreakDuration ?? curr.defaultBreakDuration,
       });
     }
     return { ok: true, syncedAt: res.data.syncedAt ?? Date.now() };

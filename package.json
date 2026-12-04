@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build && vite build --config vite.content.config.ts",
     "test": "tsx tests/engine.test.ts",
-    "test:all": "tsx tests/engine.test.ts && tsx tests/reliability.test.ts && tsx tests/features.test.ts && tsx tests/signature.test.ts && tsx tests/advanced.test.ts && tsx tests/ecosystem.test.ts && tsx tests/final.test.ts && tsx tests/final_audit.test.ts && tsx tests/error_handling.test.ts && tsx tests/security_hardening.test.ts",
+    "test:all": "tsx tests/engine.test.ts && tsx tests/reliability.test.ts && tsx tests/features.test.ts && tsx tests/signature.test.ts && tsx tests/advanced.test.ts && tsx tests/ecosystem.test.ts && tsx tests/final.test.ts && tsx tests/final_audit.test.ts && tsx tests/error_handling.test.ts && tsx tests/security_hardening.test.ts && tsx tests/sync_unified.test.ts",
     "zip": "cd dist && zip -r ../focusflow.zip ."
   },
   "allowScripts": {

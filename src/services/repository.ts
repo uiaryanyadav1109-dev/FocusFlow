@@ -311,6 +311,22 @@ export class LocalRepository implements FocusRepository {
   }
 
   async saveTasks(tasks: TaskItem[]): Promise<void> {
+    if (!persistenceManager.isHydratingRemote() && typeof localStorage !== 'undefined') {
+      try {
+        const prev = await this.getTasks();
+        const nextIds = new Set(tasks.map((t) => t.id));
+        const removed = prev.filter((t) => !nextIds.has(t.id)).map((t) => t.id);
+        if (removed.length > 0) {
+          const raw = localStorage.getItem('focusflow_deleted_task_ids');
+          const map: Record<string, number> = raw ? (JSON.parse(raw) as Record<string, number>) : {};
+          const now = Date.now();
+          for (const id of removed) map[id] = now;
+          localStorage.setItem('focusflow_deleted_task_ids', JSON.stringify(map));
+        }
+      } catch {
+        /* ignore tombstone storage errors */
+      }
+    }
     await this.write('tasks', tasks, false);
   }
 

@@ -3,7 +3,7 @@ import { repo } from '../services/repository';
 import { notificationService } from '../services/notification';
 import { normalizeDomain } from '../utils/domains';
 import { remainingMs } from '../utils/time';
-import type { InboxItem, Msg, Rule, Sensitivity, TaskItem } from '../types';
+import type { InboxItem, Msg, Rule, Sensitivity, Session, TaskItem } from '../types';
 
 const VALID_MSG_TYPES = new Set<string>([
   'START',
@@ -253,10 +253,14 @@ if (chrome.runtime?.onMessageExternal) {
     }
     const payload = msg as {
       type?: unknown;
+      session?: unknown;
       tasks?: unknown;
       rules?: unknown;
       masterBlockingEnabled?: unknown;
       defaultSensitivity?: unknown;
+      dailyGoalMinutes?: unknown;
+      defaultFocusDuration?: unknown;
+      defaultBreakDuration?: unknown;
     };
 
     if (payload.type === 'PING') {
@@ -315,7 +319,7 @@ if (chrome.runtime?.onMessageExternal) {
       void (async () => {
         try {
           if (Array.isArray(payload.tasks)) {
-            const validTasks: TaskItem[] = payload.tasks
+            const incomingTasks: TaskItem[] = payload.tasks
               .slice(0, 2000)
               .filter(
                 (t): t is TaskItem =>
@@ -326,7 +330,35 @@ if (chrome.runtime?.onMessageExternal) {
                       typeof (t as TaskItem).title === 'string',
                   ),
               );
-            await repo.saveTasks(validTasks);
+            const existingTasks = await repo.getTasks();
+            const taskMap = new Map<string, TaskItem>();
+            for (const t of existingTasks) taskMap.set(t.id, t);
+            for (const t of incomingTasks) {
+              const prev = taskMap.get(t.id);
+              const prevTs = prev ? (prev.updatedAt ?? prev.completedAt ?? prev.createdAt ?? 0) : -1;
+              const nextTs = t.updatedAt ?? t.completedAt ?? t.createdAt ?? 0;
+              if (!prev || nextTs >= prevTs) {
+                taskMap.set(t.id, t);
+              }
+            }
+            await repo.saveTasks(Array.from(taskMap.values()));
+          }
+          if (payload.session === null || (payload.session && typeof payload.session === 'object')) {
+            const incomingSession = payload.session as Session | null;
+            const currentSession = await repo.getSession();
+            if (!incomingSession) {
+              if (currentSession && !currentSession.finalizedAt) {
+                // Keep active local session if newer than epoch
+                const currTs = currentSession.updatedAt ?? currentSession.startedAt ?? 0;
+                if (currTs === 0) await repo.setSession(null);
+              }
+            } else if (typeof incomingSession.id === 'string') {
+              const currTs = currentSession ? (currentSession.updatedAt ?? currentSession.startedAt ?? 0) : -1;
+              const nextTs = incomingSession.updatedAt ?? incomingSession.startedAt ?? 0;
+              if (!currentSession || nextTs >= currTs) {
+                await repo.setSession(incomingSession.finalizedAt ? null : incomingSession);
+              }
+            }
           }
           const currentSettings = await repo.getSettings();
           let settingsChanged = false;
@@ -352,6 +384,18 @@ if (chrome.runtime?.onMessageExternal) {
             payload.defaultSensitivity === 'strict'
           ) {
             nextSettings.defaultSensitivity = payload.defaultSensitivity as Sensitivity;
+            settingsChanged = true;
+          }
+          if (typeof payload.dailyGoalMinutes === 'number' && payload.dailyGoalMinutes > 0) {
+            nextSettings.dailyGoalMinutes = payload.dailyGoalMinutes;
+            settingsChanged = true;
+          }
+          if (typeof payload.defaultFocusDuration === 'number' && payload.defaultFocusDuration > 0) {
+            nextSettings.defaultFocusDuration = payload.defaultFocusDuration;
+            settingsChanged = true;
+          }
+          if (typeof payload.defaultBreakDuration === 'number' && payload.defaultBreakDuration > 0) {
+            nextSettings.defaultBreakDuration = payload.defaultBreakDuration;
             settingsChanged = true;
           }
           if (settingsChanged) {

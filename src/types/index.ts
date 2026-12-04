@@ -172,6 +172,7 @@ export interface TaskItem {
   subtasks?: Subtask[];
   status?: TaskStatus;
   createdAt?: number;
+  updatedAt?: number;
   completedAt?: number;
   tag?: Tag;
   project?: string;
@@ -490,6 +491,7 @@ export interface Session {
   profileId?: string;
   plannedMs: number;
   startedAt: number;
+  updatedAt?: number;
   status: SessionStatus;
   endsAt: number;
   remainingMs: number;

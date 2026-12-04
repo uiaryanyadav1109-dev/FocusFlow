@@ -78,6 +78,10 @@ class PersistenceManager {
   private lifecycleAttached = false;
   private hydratingRemote = false;
 
+  isHydratingRemote(): boolean {
+    return this.hydratingRemote;
+  }
+
   async runRemoteHydration<T>(fn: () => Promise<T>): Promise<T> {
     this.hydratingRemote = true;
     try {

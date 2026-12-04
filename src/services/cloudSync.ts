@@ -16,6 +16,7 @@ import type {
   ProjectItem,
   RecoveryEvent,
   RecurringSchedule,
+  Session,
   SessionRecord,
   Settings,
   SyncStatus,
@@ -31,11 +32,54 @@ import { CURRENT_SCHEMA_VERSION } from '../types';
 const LAST_SYNC_KEY = 'focusflow_last_sync_at';
 const PENDING_SYNC_KEY = 'focusflow_sync_pending';
 const AUTO_SNAPSHOT_KEY = 'focusflow_auto_snapshot_v1';
+const DELETED_TASKS_KEY = 'focusflow_deleted_task_ids';
+const SYNC_CHANNEL_NAME = 'focusflow_sync_bus';
+
+export function readDeletedTaskIds(): Record<string, number> {
+  if (typeof localStorage === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem(DELETED_TASKS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const out: Record<string, number> = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (typeof v === 'number' && Number.isFinite(v)) out[k] = v;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export function writeDeletedTaskIds(map: Record<string, number>): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    const cutoff = Date.now() - 90 * 24 * 60 * 60_000;
+    const pruned: Record<string, number> = {};
+    for (const [k, v] of Object.entries(map)) {
+      if (v >= cutoff) pruned[k] = v;
+    }
+    localStorage.setItem(DELETED_TASKS_KEY, JSON.stringify(pruned));
+  } catch {
+    /* ignore */
+  }
+}
+
+export function recordDeletedTaskIds(ids: string[], deletedAt = Date.now()): void {
+  if (ids.length === 0) return;
+  const current = readDeletedTaskIds();
+  for (const id of ids) {
+    if (id) current[id] = Math.max(current[id] ?? 0, deletedAt);
+  }
+  writeDeletedTaskIds(current);
+}
 
 export interface WorkspaceSnapshot {
   schemaVersion: number;
   updatedAt: number;
   settings: Settings;
+  activeSession?: Session | null;
+  deletedTaskIds?: Record<string, number>;
   history: SessionRecord[];
   tasks: TaskItem[];
   habits: HabitItem[];
@@ -88,6 +132,67 @@ export function mergeTimestampedRecords<
   return Array.from(map.values());
 }
 
+export function mergeDeletedTaskIds(
+  localMap?: Record<string, number>,
+  remoteMap?: Record<string, number>,
+): Record<string, number> {
+  const merged: Record<string, number> = {};
+  for (const src of [remoteMap, localMap]) {
+    if (!src || typeof src !== 'object') continue;
+    for (const [id, ts] of Object.entries(src)) {
+      if (typeof ts === 'number' && Number.isFinite(ts) && ts > 0) {
+        merged[id] = Math.max(merged[id] ?? 0, ts);
+      }
+    }
+  }
+  const keys = Object.keys(merged);
+  if (keys.length > 500) {
+    const cutoff = Date.now() - 90 * 24 * 60 * 60_000;
+    for (const k of keys) {
+      if (merged[k] < cutoff) delete merged[k];
+    }
+  }
+  return merged;
+}
+
+export function pruneDeletedTasks(
+  tasks: TaskItem[],
+  deletedMap: Record<string, number>,
+): TaskItem[] {
+  return tasks.filter((t) => {
+    const delTs = deletedMap[t.id];
+    if (!delTs) return true;
+    const taskTs = t.updatedAt ?? t.completedAt ?? t.createdAt ?? 0;
+    return taskTs > delTs;
+  });
+}
+
+export function mergeActiveSession(
+  local: Session | null | undefined,
+  remote: Session | null | undefined,
+  completedSessionIds: Set<string>,
+): Session | null {
+  const isDone = (s: Session | null | undefined): boolean =>
+    !s || Boolean(s.finalizedAt) || completedSessionIds.has(s.id);
+
+  const localActive = isDone(local) ? null : local!;
+  const remoteActive = isDone(remote) ? null : remote!;
+
+  if (!localActive && !remoteActive) return null;
+  if (localActive && !remoteActive) {
+    if (remote && remote.id === localActive.id && remote.finalizedAt) return null;
+    return localActive;
+  }
+  if (!localActive && remoteActive) {
+    if (local && local.id === remoteActive.id && local.finalizedAt) return null;
+    return remoteActive;
+  }
+
+  const localTs = localActive!.updatedAt ?? localActive!.startedAt ?? 0;
+  const remoteTs = remoteActive!.updatedAt ?? remoteActive!.startedAt ?? 0;
+  return remoteTs > localTs ? remoteActive! : localActive!;
+}
+
 export function mergeWorkspaceSnapshots(
   local: WorkspaceSnapshot,
   remote: Partial<WorkspaceSnapshot> | null,
@@ -120,18 +225,26 @@ export function mergeWorkspaceSnapshots(
       ? normalizeLayoutConfig(remote.dashboardLayout)
       : local.dashboardLayout;
 
+  const mergedHistory = mergeTimestampedRecords(
+    local.history,
+    Array.isArray(remote.history) ? remote.history : [],
+  );
+  const completedIds = new Set(mergedHistory.map((h) => h.id));
+  const mergedDeletedTasks = mergeDeletedTaskIds(local.deletedTaskIds, remote.deletedTaskIds);
+  const mergedTasks = pruneDeletedTasks(
+    mergeTimestampedRecords(local.tasks, Array.isArray(remote.tasks) ? remote.tasks : []),
+    mergedDeletedTasks,
+  );
+  const mergedSession = mergeActiveSession(local.activeSession, remote.activeSession, completedIds);
+
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     updatedAt: Math.max(effectiveLocalTs, remote.updatedAt || 0, Date.now()),
     settings: remoteIsNewer && remote.settings ? remote.settings : local.settings,
-    history: mergeTimestampedRecords(
-      local.history,
-      Array.isArray(remote.history) ? remote.history : [],
-    ),
-    tasks: mergeTimestampedRecords(
-      local.tasks,
-      Array.isArray(remote.tasks) ? remote.tasks : [],
-    ),
+    activeSession: mergedSession,
+    deletedTaskIds: mergedDeletedTasks,
+    history: mergedHistory,
+    tasks: mergedTasks,
     habits: mergeTimestampedRecords(
       local.habits,
       Array.isArray(remote.habits) ? remote.habits : [],
@@ -212,6 +325,7 @@ function getSupabaseConfig() {
 export async function gatherLocalSnapshot(): Promise<WorkspaceSnapshot> {
   const [
     settings,
+    activeSession,
     history,
     tasks,
     habits,
@@ -230,6 +344,7 @@ export async function gatherLocalSnapshot(): Promise<WorkspaceSnapshot> {
     favoriteQuoteIds,
   ] = await Promise.all([
     repo.getSettings(),
+    repo.getSession(),
     repo.getHistory(),
     repo.getTasks(),
     repo.getHabits(),
@@ -277,6 +392,8 @@ export async function gatherLocalSnapshot(): Promise<WorkspaceSnapshot> {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     updatedAt,
     settings,
+    activeSession,
+    deletedTaskIds: readDeletedTaskIds(),
     history,
     tasks,
     habits,
@@ -302,6 +419,9 @@ async function applyMergedSnapshotLocally(merged: WorkspaceSnapshot): Promise<vo
   await persistenceManager.runRemoteHydration(async () => {
     await Promise.all([
       repo.saveSettings(merged.settings),
+      merged.activeSession !== undefined
+        ? repo.setSession(merged.activeSession)
+        : Promise.resolve(),
       repo.importHistory(merged.history),
       repo.saveTasks(merged.tasks),
       repo.saveHabits(merged.habits),
@@ -341,6 +461,18 @@ async function applyMergedSnapshotLocally(merged: WorkspaceSnapshot): Promise<vo
         }
       } catch {
         /* noop */
+      }
+    }
+    if (merged.deletedTaskIds) {
+      writeDeletedTaskIds(merged.deletedTaskIds);
+    }
+    if (typeof BroadcastChannel !== 'undefined') {
+      try {
+        const ch = new BroadcastChannel(SYNC_CHANNEL_NAME);
+        ch.postMessage({ type: 'SYNC_COMPLETED', syncedAt: Date.now() });
+        ch.close();
+      } catch {
+        /* ignore */
       }
     }
   });
@@ -659,9 +791,40 @@ export function initAutoSyncAndIsolation(): () => void {
         }, 5 * 60_000)
       : null;
 
+  // Visibility-gated recovery sync every 60s when signed in and online
+  const recoveryInterval =
+    typeof window !== 'undefined'
+      ? window.setInterval(() => {
+          if (
+            typeof document !== 'undefined' &&
+            document.visibilityState === 'visible' &&
+            (typeof navigator === 'undefined' || navigator.onLine !== false) &&
+            authService.getUser()
+          ) {
+            void persistenceManager.triggerSyncNow();
+          }
+        }, 60_000)
+      : null;
+
+  let syncChannel: BroadcastChannel | null = null;
+  if (typeof BroadcastChannel !== 'undefined') {
+    try {
+      syncChannel = new BroadcastChannel(SYNC_CHANNEL_NAME);
+      syncChannel.onmessage = (ev) => {
+        if (ev?.data?.type === 'SYNC_COMPLETED') {
+          window.dispatchEvent(new CustomEvent('focusflow:layout-updated'));
+        }
+      };
+    } catch {
+      syncChannel = null;
+    }
+  }
+
   return () => {
     unsubAuth();
     if (snapshotInterval !== null) window.clearInterval(snapshotInterval);
+    if (recoveryInterval !== null) window.clearInterval(recoveryInterval);
+    if (syncChannel) syncChannel.close();
     autoSyncInitialized = false;
   };
 }

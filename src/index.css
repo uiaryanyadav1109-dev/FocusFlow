@@ -945,15 +945,44 @@ html.reduce-motion .ff-reveal {
 }
 
 /* ==========================================================================
-   Unique FocusFlow Custom Cursor (Desktop Fine Pointer Only)
+   Unique FocusFlow Custom Cursor (Desktop Fine Pointer + Hover Only)
    ========================================================================== */
+html.ff-custom-cursor-active,
+html.ff-custom-cursor-active body,
 html.ff-custom-cursor-active a:not([aria-disabled='true']),
 html.ff-custom-cursor-active button:not(:disabled):not([aria-disabled='true']),
-html.ff-custom-cursor-active [role='button']:not([aria-disabled='true']) {
+html.ff-custom-cursor-active [role='button']:not([aria-disabled='true']),
+html.ff-custom-cursor-active [data-interactive-card]:not([aria-disabled='true']),
+html.ff-custom-cursor-active label[for],
+html.ff-custom-cursor-active summary {
+  cursor: none;
+}
+
+html.ff-custom-cursor-active p,
+html.ff-custom-cursor-active h1,
+html.ff-custom-cursor-active h2,
+html.ff-custom-cursor-active h3,
+html.ff-custom-cursor-active h4,
+html.ff-custom-cursor-active h5,
+html.ff-custom-cursor-active h6,
+html.ff-custom-cursor-active li,
+html.ff-custom-cursor-active blockquote,
+html.ff-custom-cursor-active pre,
+html.ff-custom-cursor-active code,
+html.ff-custom-cursor-active td,
+html.ff-custom-cursor-active th {
+  cursor: text;
+}
+
+html.ff-custom-cursor-active a p,
+html.ff-custom-cursor-active button p,
+html.ff-custom-cursor-active a span,
+html.ff-custom-cursor-active button span {
   cursor: none;
 }
 
 html.ff-custom-cursor-active button:disabled,
+html.ff-custom-cursor-active [disabled],
 html.ff-custom-cursor-active [aria-disabled='true'] {
   cursor: not-allowed;
 }
@@ -962,9 +991,18 @@ html.ff-custom-cursor-active select {
   cursor: pointer;
 }
 
+html.ff-custom-cursor-active input[type='range'] {
+  cursor: ew-resize;
+}
+
+html.ff-custom-cursor-active [draggable='true'] {
+  cursor: grab;
+}
+
 html.ff-custom-cursor-active input:not([type='checkbox']):not([type='radio']):not([type='range']),
 html.ff-custom-cursor-active textarea,
-html.ff-custom-cursor-active [contenteditable='true'] {
+html.ff-custom-cursor-active [contenteditable='true'],
+html.ff-custom-cursor-active [contenteditable=''] {
   cursor: text;
 }
 
