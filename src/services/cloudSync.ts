@@ -568,7 +568,9 @@ export async function performCloudSync(): Promise<SyncResult> {
       }
       if (!getRes.ok) {
         if (getRes.status === 401 || getRes.status === 403) {
-          throw new Error(`NO_RETRY:Cloud sync unauthorized (${getRes.status}). Saved locally.`);
+          const errBody = (await getRes.json().catch(() => null)) as { message?: string; code?: string } | null;
+          const detail = errBody?.code || errBody?.message ? ` (${errBody.code || errBody.message})` : '';
+          throw new Error(`NO_RETRY:Cloud sync unauthorized (${getRes.status})${detail}. Saved locally.`);
         }
         throw new Error(`Remote read failed (${getRes.status})`);
       }
@@ -581,7 +583,7 @@ export async function performCloudSync(): Promise<SyncResult> {
 
       const combined = mergeWorkspaceSnapshots(local, remoteSnap);
 
-      const postRes = await fetch(`${url}/rest/v1/user_workspace_snapshots`, {
+      const postRes = await fetch(`${url}/rest/v1/user_workspace_snapshots?on_conflict=user_id`, {
         method: 'POST',
         headers: { ...headers, Prefer: 'resolution=merge-duplicates' },
         body: JSON.stringify({
@@ -593,13 +595,15 @@ export async function performCloudSync(): Promise<SyncResult> {
       });
       if (!postRes.ok) {
         if (postRes.status === 401 || postRes.status === 403) {
-          throw new Error(`NO_RETRY:Cloud sync unauthorized (${postRes.status}). Saved locally.`);
+          const errBody = (await postRes.json().catch(() => null)) as { message?: string; code?: string } | null;
+          const detail = errBody?.code || errBody?.message ? ` (${errBody.code || errBody.message})` : '';
+          throw new Error(`NO_RETRY:Cloud sync unauthorized (${postRes.status})${detail}. Saved locally.`);
         }
         throw new Error(`Remote write failed (${postRes.status})`);
       }
 
       // Keep normalized user_settings row synchronized
-      await fetch(`${url}/rest/v1/user_settings`, {
+      await fetch(`${url}/rest/v1/user_settings?on_conflict=user_id`, {
         method: 'POST',
         headers: { ...headers, Prefer: 'resolution=merge-duplicates' },
         body: JSON.stringify({

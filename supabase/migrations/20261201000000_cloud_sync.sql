@@ -50,3 +50,15 @@ drop policy if exists "Users can delete own workspace snapshot" on public.user_w
 create policy "Users can delete own workspace snapshot"
   on public.user_workspace_snapshots for delete
   using (auth.uid() = user_id);
+
+-- 4. Ensure authenticated role has table-level permissions alongside RLS
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on
+  public.profiles,
+  public.user_settings,
+  public.tasks,
+  public.session_records,
+  public.xp_ledger,
+  public.user_achievements,
+  public.user_workspace_snapshots
+to authenticated;
