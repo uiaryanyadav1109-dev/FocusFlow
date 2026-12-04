@@ -208,14 +208,14 @@ export class LocalRepository implements FocusRepository {
     if (!r.id || !r.goal) return;
     if (h.some((existing) => existing.id === r.id)) return;
     h.push(r);
-    await this.write('history', h.slice(-1000), true);
+    await this.write('history', h, true);
   }
 
   async importHistory(records: SessionRecord[]): Promise<void> {
     const current = await this.getHistory();
     const existingIds = new Set(current.map((r) => r.id));
     const validNew = records.filter((r) => r && r.id && !existingIds.has(r.id));
-    const combined = [...current, ...validNew].slice(-1000);
+    const combined = [...current, ...validNew];
     await this.write('history', combined, true);
   }
 
@@ -339,7 +339,7 @@ export class LocalRepository implements FocusRepository {
     // Prevent duplicate transaction IDs
     if (list.some((existing) => existing.id === tx.id)) return;
     list.push(tx);
-    await this.write('xp_ledger', list.slice(-2000), true);
+    await this.write('xp_ledger', list, true);
   }
 
   async getUnlockedAchievements(): Promise<UnlockedAchievement[]> {

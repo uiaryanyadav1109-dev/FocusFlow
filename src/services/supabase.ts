@@ -52,6 +52,7 @@ export const isSupabaseConfigured = Boolean(
 );
 
 const SESSION_STORAGE_KEY = 'focusflow_supabase_session';
+const SESSION_PERSIST_PREF_KEY = 'focusflow_session_persistent';
 const OAUTH_RETURN_ROUTE_KEY = 'focusflow_oauth_return_route';
 const ACTIVE_ACCOUNT_KEY = 'focusflow_active_account_id';
 const USER_SNAPSHOT_PREFIX = 'focusflow_user_snapshot_';
@@ -237,6 +238,7 @@ class SupabaseAuthService {
     session: SupabaseSession | null;
     error?: string;
     returnRoute?: string;
+    isPasswordRecovery?: boolean;
   }> {
     if (this.oauthPromise) return this.oauthPromise;
     this.oauthPromise = this.processOAuthCallbackInternal().finally(() => {
@@ -250,6 +252,7 @@ class SupabaseAuthService {
     session: SupabaseSession | null;
     error?: string;
     returnRoute?: string;
+    isPasswordRecovery?: boolean;
   }> {
     if (typeof window === 'undefined') return { handled: false, session: null };
 
@@ -286,6 +289,8 @@ class SupabaseAuthService {
     if (!accessToken) {
       return { handled: false, session: null };
     }
+    const callbackType = hashParams.get('type') || searchParams.get('type') || '';
+    const isPasswordRecovery = callbackType === 'recovery';
 
     if (!isSupabaseConfigured) {
       window.history.replaceState(null, '', window.location.pathname);
@@ -321,7 +326,7 @@ class SupabaseAuthService {
       await prepareWorkspaceForUser(user.id);
       this.saveSession(session);
       await this.ensureUserProfile(session);
-      return { handled: true, session, returnRoute };
+      return { handled: true, session, returnRoute, isPasswordRecovery };
     } catch {
       const msg = 'Network error while completing Google sign-in.';
       this.lastOAuthError = msg;
@@ -330,21 +335,47 @@ class SupabaseAuthService {
   }
 
   private restoreSession() {
-    if (typeof localStorage === 'undefined') return;
     try {
-      const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+      const raw =
+        (typeof localStorage !== 'undefined' ? localStorage.getItem(SESSION_STORAGE_KEY) : null) ||
+        (typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(SESSION_STORAGE_KEY) : null);
       if (raw) {
         const parsed = JSON.parse(raw) as SupabaseSession;
         if (parsed && parsed.access_token && parsed.user) {
           this.currentSession = parsed;
         } else {
-          localStorage.removeItem(SESSION_STORAGE_KEY);
+          localStorage?.removeItem(SESSION_STORAGE_KEY);
+          sessionStorage?.removeItem(SESSION_STORAGE_KEY);
           this.currentSession = null;
         }
       }
     } catch {
       this.currentSession = null;
     }
+  }
+
+  setSessionPersistence(persistent: boolean): void {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(SESSION_PERSIST_PREF_KEY, persistent ? '1' : '0');
+      }
+      if (this.currentSession) {
+        this.saveSession(this.currentSession);
+      }
+    } catch {
+      /* noop */
+    }
+  }
+
+  private isSessionPersistent(): boolean {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        return localStorage.getItem(SESSION_PERSIST_PREF_KEY) !== '0';
+      }
+    } catch {
+      /* noop */
+    }
+    return true;
   }
 
   private saveSession(session: SupabaseSession | null) {
@@ -357,16 +388,22 @@ class SupabaseAuthService {
           }
         : null;
     this.currentSession = normalized;
-    if (typeof localStorage !== 'undefined') {
-      try {
-        if (normalized) {
+    const persistent = this.isSessionPersistent();
+    try {
+      if (normalized) {
+        if (persistent && typeof localStorage !== 'undefined') {
           localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(normalized));
-        } else {
-          localStorage.removeItem(SESSION_STORAGE_KEY);
+          sessionStorage?.removeItem(SESSION_STORAGE_KEY);
+        } else if (typeof sessionStorage !== 'undefined') {
+          sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(normalized));
+          localStorage?.removeItem(SESSION_STORAGE_KEY);
         }
-      } catch {
-        /* noop */
+      } else {
+        localStorage?.removeItem(SESSION_STORAGE_KEY);
+        sessionStorage?.removeItem(SESSION_STORAGE_KEY);
       }
+    } catch {
+      /* noop */
     }
     this.notify();
   }
@@ -560,27 +597,76 @@ class SupabaseAuthService {
     }
   }
 
-  // 3. Password Reset
+  // 3. Password Reset & Resend Verification
   async resetPasswordForEmail(email: string): Promise<{ success: boolean; error?: string }> {
     if (!isSupabaseConfigured) {
       return { success: true };
     }
     try {
+      const redirectTo =
+        typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}` : undefined;
       const res = await fetch(`${supabaseUrl}/auth/v1/recover`, {
         method: 'POST',
         headers: {
           apikey: supabaseAnonKey,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify(redirectTo ? { email, redirect_to: redirectTo } : { email }),
       });
       if (!res.ok) {
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 429) {
+          return { success: false, error: 'Too many reset requests. Please wait a minute and try again.' };
+        }
         return { success: false, error: data.msg || 'Failed to send reset email' };
       }
       return { success: true };
     } catch (e) {
       return { success: false, error: e instanceof Error ? e.message : 'Network error' };
+    }
+  }
+
+  async resendConfirmationEmail(email: string): Promise<{ success: boolean; error?: string }> {
+    if (!isSupabaseConfigured) return { success: true };
+    try {
+      const res = await fetch(`${supabaseUrl}/auth/v1/resend`, {
+        method: 'POST',
+        headers: {
+          apikey: supabaseAnonKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ type: 'signup', email }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        return { success: false, error: data.msg || 'Could not resend verification email.' };
+      }
+      return { success: true };
+    } catch (e) {
+      return { success: false, error: e instanceof Error ? e.message : 'Network error' };
+    }
+  }
+
+  async updateUserEmail(newEmail: string): Promise<{ ok: boolean; error?: string }> {
+    if (!this.currentSession) return { ok: false, error: 'Not signed in.' };
+    if (!isSupabaseConfigured) {
+      return { ok: false, error: 'Email updates require a configured Supabase backend.' };
+    }
+    try {
+      const res = await fetch(`${supabaseUrl}/auth/v1/user`, {
+        method: 'PUT',
+        headers: {
+          apikey: supabaseAnonKey,
+          Authorization: `Bearer ${this.currentSession.access_token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email: newEmail }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return { ok: false, error: data.msg || 'Failed to update email address.' };
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e instanceof Error ? e.message : 'Network error' };
     }
   }
 

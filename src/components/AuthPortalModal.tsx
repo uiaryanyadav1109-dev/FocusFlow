@@ -17,14 +17,15 @@ import { performCloudSync } from '../services/cloudSync';
 import { BrandLogo } from './BrandLogo';
 import { Button, cx } from './ui';
 
-export type AuthPortalMode = 'signup' | 'login' | 'forgot';
+export type AuthPortalMode = 'signup' | 'login' | 'forgot' | 'reset';
 
 interface AuthPortalModalProps {
   open: boolean;
   initialMode?: AuthPortalMode;
+  notice?: string | null;
   onClose: () => void;
   onAuthenticated: (isNewUser: boolean) => void;
-  onContinueAsGuest: () => void;
+  onContinueAsGuest?: () => void;
   onOpenLegal?: (tab: 'privacy' | 'terms') => void;
 }
 
@@ -52,9 +53,9 @@ export function evaluatePasswordStrength(pw: string): {
 export function AuthPortalModal({
   open,
   initialMode = 'signup',
+  notice = null,
   onClose,
   onAuthenticated,
-  onContinueAsGuest,
   onOpenLegal,
 }: AuthPortalModalProps) {
   const [mode, setMode] = useState<AuthPortalMode>(initialMode);
@@ -65,10 +66,16 @@ export function AuthPortalModal({
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
+  const [agreeTerms, setAgreeTerms] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [cooldownUntil, setCooldownUntil] = useState(0);
+  const [lastResetSentAt, setLastResetSentAt] = useState(0);
 
   useEffect(() => {
     setMode(initialMode);
@@ -123,7 +130,12 @@ export function AuthPortalModal({
       setError('Passwords do not match.');
       return;
     }
+    if (!agreeTerms) {
+      setError('Please agree to the Privacy Policy and Terms of Service to create an account.');
+      return;
+    }
 
+    authService.setSessionPersistence(rememberMe);
     setSubmitting(true);
     const res = await authService.signUp(
       email.trim(),
@@ -156,7 +168,13 @@ export function AuthPortalModal({
     e.preventDefault();
     setError(null);
     setInfoMsg(null);
+    setUnverifiedEmail(null);
 
+    if (Date.now() < cooldownUntil) {
+      const waitSec = Math.ceil((cooldownUntil - Date.now()) / 1000);
+      setError(`Too many failed attempts. Please wait ${waitSec}s before trying again.`);
+      return;
+    }
     if (!EMAIL_RE.test(email.trim())) {
       setError('Please enter a valid email address.');
       return;
@@ -166,14 +184,25 @@ export function AuthPortalModal({
       return;
     }
 
+    authService.setSessionPersistence(rememberMe);
     setSubmitting(true);
     const res = await authService.signInWithPassword(email.trim(), password);
     if (res.error) {
       setSubmitting(false);
+      const nextAttempts = failedAttempts + 1;
+      setFailedAttempts(nextAttempts);
+      if (nextAttempts >= 5) {
+        setCooldownUntil(Date.now() + 30_000);
+        setFailedAttempts(0);
+      }
+      if (/confirm|verif/i.test(res.error)) {
+        setUnverifiedEmail(email.trim());
+      }
       setError(res.error);
       return;
     }
 
+    setFailedAttempts(0);
     await performCloudSync();
     setSubmitting(false);
     setPassword('');
@@ -181,10 +210,28 @@ export function AuthPortalModal({
     onAuthenticated(!onboardingDone);
   };
 
+  const handleResendVerification = async () => {
+    if (!unverifiedEmail || submitting) return;
+    setSubmitting(true);
+    const res = await authService.resendConfirmationEmail(unverifiedEmail);
+    setSubmitting(false);
+    if (res.success) {
+      setInfoMsg(`Verification email sent to ${unverifiedEmail}. Check your inbox.`);
+      setError(null);
+    } else {
+      setError(res.error || 'Could not resend verification email.');
+    }
+  };
+
   const handleForgot = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setInfoMsg(null);
+    if (Date.now() - lastResetSentAt < 60_000) {
+      const waitSec = Math.ceil((60_000 - (Date.now() - lastResetSentAt)) / 1000);
+      setError(`Please wait ${waitSec}s before requesting another reset email.`);
+      return;
+    }
     if (!EMAIL_RE.test(email.trim())) {
       setError('Please enter a valid email address.');
       return;
@@ -195,8 +242,33 @@ export function AuthPortalModal({
     if (!res.success) {
       setError(res.error || 'Could not send reset email.');
     } else {
+      setLastResetSentAt(Date.now());
       setInfoMsg('If an account exists for that email, password recovery instructions have been sent.');
     }
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setInfoMsg(null);
+    if (password.length < 8) {
+      setError('New password must be at least 8 characters long.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+    setSubmitting(true);
+    const res = await authService.updateUserPassword(password);
+    setSubmitting(false);
+    if (!res.ok) {
+      setError(res.error || 'Failed to update password. Your reset link may have expired.');
+      return;
+    }
+    setPassword('');
+    setConfirmPassword('');
+    onAuthenticated(false);
   };
 
   const handleGoogleAuth = async () => {
@@ -252,7 +324,7 @@ export function AuthPortalModal({
           </div>
 
           {/* Mode Tabs */}
-          {mode !== 'forgot' && (
+          {mode !== 'forgot' && mode !== 'reset' && (
             <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] p-1 text-xs">
               <button
                 type="button"
@@ -302,17 +374,35 @@ export function AuthPortalModal({
                 ? 'Create your profile, customize your focus setup, and save your progress automatically.'
                 : mode === 'login'
                   ? 'Sign in to restore your saved profile, preferences, tasks, and focus history.'
-                  : 'Enter your email address to receive a secure password reset link.'}
+                  : mode === 'reset'
+                    ? 'Choose a new password (minimum 8 characters) to secure your account.'
+                    : 'Enter your email address to receive a secure password reset link.'}
             </p>
+            {notice && !error && !infoMsg && (
+              <div className="mt-3 rounded-xl border border-[var(--gold-border)] bg-[var(--gold-soft)] px-3.5 py-2.5 text-xs text-[var(--gold)]">
+                {notice}
+              </div>
+            )}
           </div>
 
           {error && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-400"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-400"
             >
-              <AlertCircle size={15} className="shrink-0 mt-0.5" />
-              <span>{error}</span>
+              <div className="flex items-start gap-2">
+                <AlertCircle size={15} className="shrink-0 mt-0.5" />
+                <span>{error}</span>
+              </div>
+              {unverifiedEmail && (
+                <button
+                  type="button"
+                  onClick={() => void handleResendVerification()}
+                  className="font-semibold underline hover:opacity-85 shrink-0"
+                >
+                  Resend verification email
+                </button>
+              )}
             </div>
           )}
 
@@ -504,6 +594,7 @@ export function AuthPortalModal({
                   <Lock size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
                   <input
                     type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -519,6 +610,16 @@ export function AuthPortalModal({
                     {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
                   </button>
                 </div>
+              </label>
+
+              <label className="flex items-center gap-2 text-[11px] text-[var(--foreground-secondary)] cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="rounded border-[var(--border)] accent-[var(--gold)]"
+                />
+                <span>Keep me signed in on this device</span>
               </label>
 
               <Button
@@ -567,7 +668,60 @@ export function AuthPortalModal({
             </form>
           )}
 
-          {mode !== 'forgot' && (
+          {mode === 'reset' && (
+            <form onSubmit={handleResetPassword} className="space-y-4 text-xs">
+              <label className="block space-y-1">
+                <span className="font-medium text-[var(--foreground-secondary)]">New Password</span>
+                <div className="relative">
+                  <Lock
+                    size={14}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]"
+                  />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    required
+                    minLength={8}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Minimum 8 characters"
+                    className="w-full rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] pl-9 pr-9 py-2 text-sm text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--muted)] hover:text-[var(--foreground)]"
+                  >
+                    {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
+                  </button>
+                </div>
+              </label>
+              <label className="block space-y-1">
+                <span className="font-medium text-[var(--foreground-secondary)]">Confirm New Password</span>
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  required
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter your new password"
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-2 text-sm text-[var(--foreground)] focus:outline-none focus:border-[var(--primary)]"
+                />
+              </label>
+              <Button
+                type="submit"
+                variant="gradient"
+                loading={submitting}
+                loadingText="Updating password..."
+                className="w-full py-2.5 text-sm font-semibold"
+              >
+                Update Password &amp; Continue <ArrowRight size={15} />
+              </Button>
+            </form>
+          )}
+
+          {mode !== 'forgot' && mode !== 'reset' && (
             <div className="pt-1 space-y-3">
               <div className="relative flex items-center justify-center text-[11px] text-[var(--muted)]">
                 <span className="bg-[var(--surface-elevated)] px-2 z-10">or</span>
@@ -610,41 +764,64 @@ export function AuthPortalModal({
             </div>
           )}
 
-          {/* Guest Mode */}
-          <div className="border-t border-[var(--border)] pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px]">
-            <span className="text-[var(--muted-foreground)]">
-              Guest data stays local to this browser until you create an account.
-            </span>
-            <button
-              type="button"
-              onClick={onContinueAsGuest}
-              className="font-semibold text-[var(--primary)] hover:underline shrink-0 text-left sm:text-right"
-            >
-              Continue as Guest &rarr;
-            </button>
+          {/* Protected Workspace Notice & Legal Agreement */}
+          <div className="border-t border-[var(--border)] pt-3 space-y-2 text-[11px] text-[var(--muted-foreground)]">
+            {mode === 'signup' && (
+              <label className="flex items-start gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={agreeTerms}
+                  onChange={(e) => setAgreeTerms(e.target.checked)}
+                  className="mt-0.5 rounded border-[var(--border)] accent-[var(--gold)]"
+                />
+                <span>
+                  I agree to FocusFlow&apos;s{' '}
+                  <a
+                    href="/privacy-policy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-[var(--primary)] hover:underline"
+                  >
+                    Privacy Policy
+                  </a>{' '}
+                  and{' '}
+                  <a
+                    href="/terms-of-service"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-[var(--primary)] hover:underline"
+                  >
+                    Terms of Service
+                  </a>
+                  .
+                </span>
+              </label>
+            )}
+            <p className="text-center sm:text-left">
+              Your private dashboard requires an account so your tasks, sessions, and preferences stay protected and synchronized.{' '}
+              {mode !== 'signup' && (
+                <>
+                  <a
+                    href="/privacy-policy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-[var(--primary)] hover:underline"
+                  >
+                    Privacy Policy
+                  </a>{' '}
+                  &middot;{' '}
+                  <a
+                    href="/terms-of-service"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-[var(--primary)] hover:underline"
+                  >
+                    Terms of Service
+                  </a>
+                </>
+              )}
+            </p>
           </div>
-
-          <p className="text-[11px] text-[var(--muted-foreground)] text-center sm:text-left">
-            By continuing, you agree to FocusFlow&apos;s{' '}
-            <a
-              href="/privacy-policy"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium text-[var(--primary)] hover:underline"
-            >
-              Privacy Policy
-            </a>{' '}
-            and{' '}
-            <a
-              href="/terms-of-service"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium text-[var(--primary)] hover:underline"
-            >
-              Terms of Service
-            </a>
-            .
-          </p>
         </div>
 
         {/* Right: Welcome & Preview Panel (Desktop) */}

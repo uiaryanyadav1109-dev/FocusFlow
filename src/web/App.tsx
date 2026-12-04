@@ -44,6 +44,43 @@ function isKnownPath(): boolean {
   return KNOWN_PATHS.has(normalized);
 }
 
+const VALID_APP_ROUTES = new Set([
+  'overview',
+  'session',
+  'tasks',
+  'inbox',
+  'history',
+  'analytics',
+  'achievements',
+  'habits',
+  'planning',
+  'calendar',
+  'journal',
+  'projects',
+  'coach',
+  'rules',
+  'audio',
+  'rituals',
+  'profiles',
+  'timeline',
+  'distractions',
+  'weekly',
+  'settings',
+  'help',
+]);
+
+function extractSafeAppRoute(): string | null {
+  if (typeof window === 'undefined') return null;
+  const match = window.location.hash.match(/^#app\/([a-z-]+)$/i);
+  if (match?.[1] && VALID_APP_ROUTES.has(match[1])) {
+    return match[1];
+  }
+  if (window.location.hash === '#app' || window.location.pathname.startsWith('/app')) {
+    return getPreferredStartupRoute();
+  }
+  return null;
+}
+
 function isAppUrl(): boolean {
   if (typeof window === 'undefined') return false;
   return (
@@ -70,8 +107,19 @@ function sessionNeedsRefresh(): boolean {
 
 export function App() {
   const [showOnboarding, setShowOnboarding] = useState(false);
-  const [authMode, setAuthMode] = useState<AuthPortalMode | null>(null);
+  const [authMode, setAuthMode] = useState<AuthPortalMode | null>(() =>
+    !authService.getSession() && isAppUrl() ? 'login' : null,
+  );
+  const [authRedirectNotice, setAuthRedirectNotice] = useState<string | null>(() =>
+    !authService.getSession() && isAppUrl()
+      ? 'Sign in to access your FocusFlow dashboard.'
+      : null,
+  );
+  const [pendingAppRoute, setPendingAppRoute] = useState<string | null>(() =>
+    !authService.getSession() ? extractSafeAppRoute() : null,
+  );
   const [legalTab, setLegalTab] = useState<'privacy' | 'terms' | null>(null);
+  const [authUser, setAuthUser] = useState(() => authService.getUser());
 
   const [initializing, setInitializing] = useState<boolean>(
     () => authService.hasPendingOAuthCallback() || sessionNeedsRefresh(),
@@ -84,7 +132,6 @@ export function App() {
   const didValidateRef = useRef(false);
 
   const [view, setView] = useState<'landing' | 'app'>(() => {
-    if (isAppUrl()) return 'app';
     if (authService.getSession()) return 'app';
     return 'landing';
   });
@@ -107,9 +154,21 @@ export function App() {
       if (authService.hasPendingOAuthCallback()) {
         const oauthRes = await authService.resolvePendingOAuth();
         if (oauthRes.session) {
+          if (oauthRes.isPasswordRecovery) {
+            setAuthUser(oauthRes.session.user);
+            setView('landing');
+            setAuthMode('reset');
+            setAuthRedirectNotice('Set a new password for your FocusFlow account.');
+            finishSplash();
+            return;
+          }
           await performCloudSync().catch(() => {});
+          setAuthUser(oauthRes.session.user);
           setView('app');
-          const target = oauthRes.returnRoute || getPreferredStartupRoute();
+          const target =
+            oauthRes.returnRoute && VALID_APP_ROUTES.has(oauthRes.returnRoute)
+              ? oauthRes.returnRoute
+              : getPreferredStartupRoute();
           window.location.hash = `#app/${target}`;
           finishSplash();
           return;
@@ -117,6 +176,7 @@ export function App() {
         setView('landing');
         if (oauthRes.error) {
           setAuthMode('login');
+          setAuthRedirectNotice(oauthRes.error);
         }
         finishSplash();
         return;
@@ -124,12 +184,20 @@ export function App() {
 
       const refreshed = await authService.refreshSession();
       if (refreshed) {
+        setAuthUser(refreshed.user);
         setView('app');
         if (!isAppUrl()) {
           window.location.hash = `#app/${getPreferredStartupRoute()}`;
         }
-      } else if (!isAppUrl()) {
+      } else {
+        setAuthUser(null);
         setView('landing');
+        if (isAppUrl()) {
+          setPendingAppRoute(extractSafeAppRoute());
+          setAuthRedirectNotice('Your session has expired. Please sign in again.');
+          setAuthMode('login');
+          window.history.replaceState(null, '', '/');
+        }
       }
       finishSplash();
     } catch (err) {
@@ -146,6 +214,21 @@ export function App() {
     }
   }, [finishSplash]);
 
+  // Keep authUser synchronized and immediately lock private dashboard on sign-out/expiry
+  useEffect(() => {
+    return authService.onAuthStateChange((s) => {
+      const nextUser = s?.user ?? null;
+      setAuthUser(nextUser);
+      if (!nextUser) {
+        setView('landing');
+        setShowOnboarding(false);
+        if (isAppUrl()) {
+          window.history.replaceState(null, '', '/');
+        }
+      }
+    });
+  }, []);
+
   // Run async session validation only when an authenticated token actually needs refresh
   useEffect(() => {
     if (!initializing || didValidateRef.current) return;
@@ -155,10 +238,10 @@ export function App() {
 
   // Ensure authenticated returning users arriving at '/' land on their preferred route
   useEffect(() => {
-    if (!initializing && view === 'app' && !isAppUrl()) {
+    if (!initializing && view === 'app' && authUser && !isAppUrl()) {
       window.location.hash = `#app/${getPreferredStartupRoute()}`;
     }
-  }, [initializing, view]);
+  }, [initializing, view, authUser]);
 
   useEffect(() => {
     if (view === 'app') {
@@ -181,8 +264,23 @@ export function App() {
   };
 
   const handleEnterApp = (targetRoute?: string) => {
+    if (!authService.getSession()) {
+      const requested =
+        targetRoute && VALID_APP_ROUTES.has(targetRoute)
+          ? targetRoute
+          : extractSafeAppRoute() || getPreferredStartupRoute();
+      setPendingAppRoute(requested);
+      setAuthRedirectNotice('Sign in or create an account to access your FocusFlow dashboard.');
+      setAuthMode('login');
+      return;
+    }
     setView('app');
-    const resolvedRoute = targetRoute || getPreferredStartupRoute();
+    const resolvedRoute =
+      targetRoute && VALID_APP_ROUTES.has(targetRoute)
+        ? targetRoute
+        : pendingAppRoute || getPreferredStartupRoute();
+    setPendingAppRoute(null);
+    setAuthRedirectNotice(null);
     window.location.hash = `#app/${resolvedRoute}`;
     try {
       localStorage.setItem('focusflow_last_view', 'app');
@@ -208,12 +306,20 @@ export function App() {
     }
   };
 
-  // Listen to hash/popstate changes (e.g. browser back/forward)
+  // Listen to hash/popstate changes (e.g. browser back/forward) and enforce auth on #app/*
   useEffect(() => {
     const syncViewFromUrl = () => {
       setIsNotFoundPath(!isKnownPath());
       if (isAppUrl()) {
-        setView('app');
+        if (authService.getSession()) {
+          setView('app');
+        } else {
+          setView('landing');
+          setPendingAppRoute(extractSafeAppRoute());
+          setAuthRedirectNotice('Sign in to access your FocusFlow dashboard.');
+          setAuthMode('login');
+          window.history.replaceState(null, '', '/');
+        }
       } else {
         setView('landing');
       }
@@ -283,7 +389,7 @@ export function App() {
 
   return (
     <>
-      {view === 'landing' ? (
+      {view === 'landing' || !authUser ? (
         <ErrorBoundary onReturnHome={handleReturnToLanding}>
           <FocusCursor />
           <LandingPage onEnterApp={handleEnterApp} onOpenAuth={handleOpenAuth} />
@@ -292,9 +398,15 @@ export function App() {
               <AuthPortalModal
                 open
                 initialMode={authMode}
-                onClose={() => setAuthMode(null)}
+                notice={authRedirectNotice}
+                onClose={() => {
+                  setAuthMode(null);
+                  setAuthRedirectNotice(null);
+                }}
                 onAuthenticated={(needsOnboarding) => {
                   setAuthMode(null);
+                  setAuthRedirectNotice(null);
+                  setAuthUser(authService.getUser());
                   if (!needsOnboarding) {
                     try {
                       localStorage.setItem('focusflow_onboarding_completed', '1');
@@ -303,11 +415,7 @@ export function App() {
                     }
                   }
                   setShowOnboarding(needsOnboarding);
-                  handleEnterApp();
-                }}
-                onContinueAsGuest={() => {
-                  setAuthMode(null);
-                  handleEnterApp();
+                  handleEnterApp(pendingAppRoute ?? undefined);
                 }}
                 onOpenLegal={(tab) => setLegalTab(tab)}
               />

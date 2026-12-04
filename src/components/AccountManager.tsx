@@ -2,8 +2,11 @@ import { useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
+  Eye,
+  EyeOff,
   KeyRound,
   LogOut,
+  Mail,
   Shield,
   Trash2,
   User,
@@ -42,8 +45,15 @@ export function AccountManager() {
   });
 
   const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [newEmail, setNewEmail] = useState(user?.email || '');
   const [confirmDeleteText, setConfirmDeleteText] = useState('');
   const [statusMsg, setStatusMsg] = useState<{ text: string; isError?: boolean } | null>(null);
+
+  const authProviderLabel = user?.user_metadata?.avatar_url?.includes('googleusercontent.com')
+    ? 'Google OAuth'
+    : 'Email & Password';
 
   const completionFields = [
     Boolean(localProfile.displayName.trim()),
@@ -78,13 +88,52 @@ export function AccountManager() {
   };
 
   const handleChangePassword = async () => {
+    if (newPassword.length < 8) {
+      setStatusMsg({ text: 'Password must be at least 8 characters.', isError: true });
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setStatusMsg({ text: 'Passwords do not match.', isError: true });
+      return;
+    }
     const res = await authService.updateUserPassword(newPassword);
     if (res.ok) {
       setNewPassword('');
+      setConfirmNewPassword('');
       setStatusMsg({ text: 'Password updated successfully.' });
     } else {
       setStatusMsg({ text: res.error || 'Password update failed.', isError: true });
     }
+  };
+
+  const handleUpdateEmail = async () => {
+    const trimmed = newEmail.trim();
+    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setStatusMsg({ text: 'Please enter a valid email address.', isError: true });
+      return;
+    }
+    if (trimmed === user?.email) {
+      setStatusMsg({ text: 'This is already your current email address.' });
+      return;
+    }
+    const res = await authService.updateUserEmail(trimmed);
+    setStatusMsg({
+      text: res.ok
+        ? 'Confirmation link sent to your new email address. Verify it to complete the change.'
+        : res.error || 'Failed to update email address.',
+      isError: !res.ok,
+    });
+  };
+
+  const handleSendResetEmail = async () => {
+    if (!user?.email) return;
+    const res = await authService.resetPasswordForEmail(user.email);
+    setStatusMsg({
+      text: res.success
+        ? `Password recovery link sent to ${user.email}.`
+        : res.error || 'Failed to send password reset email.',
+      isError: !res.success,
+    });
   };
 
   const handlePermanentDelete = async () => {
@@ -141,7 +190,7 @@ export function AccountManager() {
             <div>
               <h3 className="text-sm font-semibold text-[var(--foreground)]">Profile Details</h3>
               <p className="text-xs text-[var(--muted)]">
-                {user?.email || 'Guest / Local Workspace'} &middot; Profile {profileCompletionPct}% complete
+                {user?.email || 'Local Workspace'} &middot; {authProviderLabel} &middot; Profile {profileCompletionPct}% complete
               </p>
             </div>
           </div>
@@ -200,31 +249,88 @@ export function AccountManager() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-            <div className="space-y-2">
-              <div className="font-medium text-[var(--foreground)]">Change Password</div>
-              <div className="flex gap-2">
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="font-medium text-[var(--foreground)]">Change Password</span>
+                {isSupabaseConfigured && user.email && (
+                  <button
+                    type="button"
+                    onClick={() => void handleSendResetEmail()}
+                    className="text-[11px] font-medium text-[var(--gold)] hover:underline"
+                  >
+                    Send reset email
+                  </button>
+                )}
+              </div>
+              <div className="relative">
                 <input
-                  type="password"
+                  type={showNewPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="New password (min 6 chars)"
+                  placeholder="New password (min 8 chars)"
+                  className="w-full rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] pl-3 pr-9 py-2"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewPassword((v) => !v)}
+                  aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--muted)] hover:text-[var(--foreground)]"
+                >
+                  {showNewPassword ? <EyeOff size={13} /> : <Eye size={13} />}
+                </button>
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type={showNewPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  value={confirmNewPassword}
+                  onChange={(e) => setConfirmNewPassword(e.target.value)}
+                  placeholder="Confirm new password"
                   className="flex-1 rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-2"
                 />
                 <Button
                   variant="subtle"
-                  disabled={!isSupabaseConfigured || newPassword.length < 6}
+                  disabled={!isSupabaseConfigured || newPassword.length < 8}
                   onClick={() => void handleChangePassword()}
                   className="text-xs px-3"
                 >
                   <KeyRound size={12} /> Update
                 </Button>
               </div>
+
+              <div className="pt-2 space-y-1.5">
+                <div className="font-medium text-[var(--foreground)]">Update Email Address</div>
+                <div className="flex gap-2">
+                  <input
+                    type="email"
+                    autoComplete="email"
+                    value={newEmail}
+                    onChange={(e) => setNewEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="flex-1 rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] px-3 py-2"
+                  />
+                  <Button
+                    variant="subtle"
+                    disabled={!isSupabaseConfigured || !newEmail.trim()}
+                    onClick={() => void handleUpdateEmail()}
+                    className="text-xs px-3"
+                  >
+                    <Mail size={12} /> Change
+                  </Button>
+                </div>
+              </div>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               <div className="font-medium text-[var(--foreground)]">Active Session Controls</div>
-              <div className="text-[11px] text-[var(--muted)]">
-                Session token active (expires in {Math.round((session?.expires_in || 3600) / 60)}m).
+              <div className="text-[11px] text-[var(--muted)] leading-relaxed">
+                Signed in via <strong>{authProviderLabel}</strong>. Current access token expires{' '}
+                {session?.expires_at
+                  ? `at ${new Date(session.expires_at * 1000).toLocaleTimeString()}`
+                  : `in ${Math.round((session?.expires_in || 3600) / 60)}m`}
+                . Signing out clears local cached data on this device without deleting cloud records;
+                &ldquo;Sign Out All Devices&rdquo; revokes active sessions globally.
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -232,7 +338,7 @@ export function AccountManager() {
                   onClick={() => void authService.signOut('local')}
                   className="text-xs px-3 py-1.5"
                 >
-                  <LogOut size={12} /> Sign Out
+                  <LogOut size={12} /> Sign Out (This Device)
                 </Button>
                 <Button
                   variant="subtle"
@@ -254,7 +360,14 @@ export function AccountManager() {
         </div>
         <p className="text-xs text-[var(--foreground-secondary)]">
           Permanently deletes your local tasks, sessions, habits, journal entries, settings, and
-          synchronized cloud records. Type <strong>DELETE</strong> to confirm.
+          synchronized cloud records. Type <strong>DELETE</strong> to confirm.{' '}
+          <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-[var(--gold)] hover:underline">
+            Privacy Policy
+          </a>{' '}
+          &middot;{' '}
+          <a href="/terms-of-service" target="_blank" rel="noopener noreferrer" className="text-[var(--gold)] hover:underline">
+            Terms of Service
+          </a>
         </p>
         <div className="flex flex-wrap gap-2">
           <input
