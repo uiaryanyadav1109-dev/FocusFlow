@@ -3,15 +3,18 @@
 -- ==============================================================================
 
 -- 1. Add missing INSERT policy on profiles so users can create their own profile
+drop policy if exists "Users can insert own profile" on public.profiles;
 create policy "Users can insert own profile"
   on public.profiles for insert
   with check (auth.uid() = id);
 
 -- 2. Add DELETE policies on xp_ledger and user_achievements for full account deletion
+drop policy if exists "Users can delete own xp ledger" on public.xp_ledger;
 create policy "Users can delete own xp ledger"
   on public.xp_ledger for delete
   using (auth.uid() = user_id);
 
+drop policy if exists "Users can delete own achievements" on public.user_achievements;
 create policy "Users can delete own achievements"
   on public.user_achievements for delete
   using (auth.uid() = user_id);
@@ -27,19 +30,23 @@ create table if not exists public.user_workspace_snapshots (
 
 alter table public.user_workspace_snapshots enable row level security;
 
+drop policy if exists "Users can view own workspace snapshot" on public.user_workspace_snapshots;
 create policy "Users can view own workspace snapshot"
   on public.user_workspace_snapshots for select
   using (auth.uid() = user_id);
 
+drop policy if exists "Users can insert own workspace snapshot" on public.user_workspace_snapshots;
 create policy "Users can insert own workspace snapshot"
   on public.user_workspace_snapshots for insert
   with check (auth.uid() = user_id);
 
+drop policy if exists "Users can update own workspace snapshot" on public.user_workspace_snapshots;
 create policy "Users can update own workspace snapshot"
   on public.user_workspace_snapshots for update
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
+drop policy if exists "Users can delete own workspace snapshot" on public.user_workspace_snapshots;
 create policy "Users can delete own workspace snapshot"
   on public.user_workspace_snapshots for delete
   using (auth.uid() = user_id);

@@ -17,10 +17,12 @@ create table if not exists public.profiles (
 
 alter table public.profiles enable row level security;
 
+drop policy if exists "Users can view own profile" on public.profiles;
 create policy "Users can view own profile"
   on public.profiles for select
   using (auth.uid() = id);
 
+drop policy if exists "Users can update own profile" on public.profiles;
 create policy "Users can update own profile"
   on public.profiles for update
   using (auth.uid() = id);
@@ -35,10 +37,12 @@ create table if not exists public.user_settings (
 
 alter table public.user_settings enable row level security;
 
+drop policy if exists "Users can read own settings" on public.user_settings;
 create policy "Users can read own settings"
   on public.user_settings for select
   using (auth.uid() = user_id);
 
+drop policy if exists "Users can insert or update own settings" on public.user_settings;
 create policy "Users can insert or update own settings"
   on public.user_settings for all
   using (auth.uid() = user_id)
@@ -65,19 +69,23 @@ create table if not exists public.tasks (
 
 alter table public.tasks enable row level security;
 
+drop policy if exists "Users can view own tasks" on public.tasks;
 create policy "Users can view own tasks"
   on public.tasks for select
   using (auth.uid() = user_id);
 
+drop policy if exists "Users can insert own tasks" on public.tasks;
 create policy "Users can insert own tasks"
   on public.tasks for insert
   with check (auth.uid() = user_id);
 
+drop policy if exists "Users can update own tasks" on public.tasks;
 create policy "Users can update own tasks"
   on public.tasks for update
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
+drop policy if exists "Users can delete own tasks" on public.tasks;
 create policy "Users can delete own tasks"
   on public.tasks for delete
   using (auth.uid() = user_id);
@@ -108,19 +116,23 @@ create table if not exists public.session_records (
 
 alter table public.session_records enable row level security;
 
+drop policy if exists "Users can view own session records" on public.session_records;
 create policy "Users can view own session records"
   on public.session_records for select
   using (auth.uid() = user_id);
 
+drop policy if exists "Users can insert own session records" on public.session_records;
 create policy "Users can insert own session records"
   on public.session_records for insert
   with check (auth.uid() = user_id);
 
+drop policy if exists "Users can update own session records" on public.session_records;
 create policy "Users can update own session records"
   on public.session_records for update
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
+drop policy if exists "Users can delete own session records" on public.session_records;
 create policy "Users can delete own session records"
   on public.session_records for delete
   using (auth.uid() = user_id);
@@ -138,10 +150,12 @@ create table if not exists public.xp_ledger (
 
 alter table public.xp_ledger enable row level security;
 
+drop policy if exists "Users can view own xp ledger" on public.xp_ledger;
 create policy "Users can view own xp ledger"
   on public.xp_ledger for select
   using (auth.uid() = user_id);
 
+drop policy if exists "Users can insert own xp transactions" on public.xp_ledger;
 create policy "Users can insert own xp transactions"
   on public.xp_ledger for insert
   with check (auth.uid() = user_id);
@@ -156,10 +170,12 @@ create table if not exists public.user_achievements (
 
 alter table public.user_achievements enable row level security;
 
+drop policy if exists "Users can view own achievements" on public.user_achievements;
 create policy "Users can view own achievements"
   on public.user_achievements for select
   using (auth.uid() = user_id);
 
+drop policy if exists "Users can insert own achievements" on public.user_achievements;
 create policy "Users can insert own achievements"
   on public.user_achievements for insert
   with check (auth.uid() = user_id);
@@ -169,7 +185,8 @@ create or replace function public.handle_new_user()
 returns trigger as $$
 begin
   insert into public.profiles (id, email, display_name)
-  values (new.id, new.email, coalesce(new.raw_user_meta_data->>'full_name', split_part(new.email, '@', 1)));
+  values (new.id, new.email, coalesce(new.raw_user_meta_data->>'full_name', split_part(new.email, '@', 1)))
+  on conflict (id) do nothing;
   return new;
 end;
 $$ language plpgsql security definer;

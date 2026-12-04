@@ -145,6 +145,7 @@ export function sanitizeUserErrorMessage(rawMessage?: string | null): string | n
     /[a-zA-Z]:\\/,
     /\/src\//i,
     /postgres|sql|supabase|jwt|bearer|apikey|service_role|token/i,
+    /\b(select|insert|update|delete)\b.*\b(from|into|where)\b/i,
     /stack|syntaxerror|typeerror|referenceerror/i,
   ];
   if (sensitivePatterns.some((re) => re.test(trimmed)) || trimmed.length > 180) {

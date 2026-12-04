@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { sanitizeUserErrorMessage } from '../src/components/ErrorStateView';
 import { normalizeDomain } from '../src/shared/domains';
-import { parseBackup } from '../src/shared/portability';
+import { inspectBackupPayload } from '../src/shared/portability';
 import { MemoryKV, setKV } from '../src/shared/storage';
 
 const root = process.cwd();
@@ -30,11 +30,16 @@ assert.equal(
 );
 
 console.log('--- 2. Backup / Prototype-Pollution Resistance ---');
-assert.throws(
-  () => parseBackup('{"__proto__":{"polluted":true}}'),
+assert.equal(
+  inspectBackupPayload(JSON.parse('{"__proto__":{"polluted":true}}')).valid,
+  false,
   'Invalid backup schema must be rejected',
 );
-assert.throws(() => parseBackup('not-json'), 'Malformed JSON backup must be rejected');
+assert.equal(
+  inspectBackupPayload('not-json').valid,
+  false,
+  'Non-object backup payload must be rejected',
+);
 
 console.log('--- 3. Chrome Extension Least-Privilege & External Origin Hardening ---');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'public', 'manifest.json'), 'utf8'));
