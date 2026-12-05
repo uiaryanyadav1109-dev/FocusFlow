@@ -26,7 +26,7 @@ const EXTENSION_STEPS = [
   'Download or clone the official repository from GitHub (github.com/uiaryanyadav1109-dev/FocusFlow) and build dist/ with "npm install && npm run build" (or extract a release ZIP if provided).',
   'Open Google Chrome and navigate to chrome://extensions in the address bar.',
   'Turn on "Developer mode" using the toggle in the top-right corner.',
-  'Click "Load unpacked" and select the built "dist" folder containing manifest.json (FocusFlow v1.0.0, Manifest V3).',
+  `Click "Load unpacked" and select the built "dist" folder containing manifest.json (FocusFlow v${APP_VERSION}, Manifest V3).`,
   'Pin FocusFlow to your browser toolbar for one-click access to the timer and website blocker.',
 ];
 
