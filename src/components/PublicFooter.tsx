@@ -1,4 +1,5 @@
 import { ArrowUpRight, Github, MessageSquare, Moon, Sun } from 'lucide-react';
+import { APP_VERSION } from '../shared/config';
 import { BrandLogo } from './BrandLogo';
 import type { ThemeMode } from '../utils/theme';
 
@@ -234,7 +235,7 @@ export function PublicFooter({
         {/* Bottom Bar */}
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-[var(--border)] pt-6 text-xs text-[var(--muted)] sm:flex-row">
           <p className="text-center sm:text-left">
-            &copy; {currentYear} FocusFlow &middot; v1.0.0
+            &copy; {currentYear} FocusFlow &middot; v{APP_VERSION}
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-4">

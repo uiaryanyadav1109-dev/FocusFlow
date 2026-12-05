@@ -1,4 +1,5 @@
 import { repo } from './repository';
+import { APP_VERSION } from '../shared/config';
 import {
   mergeActiveSession,
   mergeTimestampedRecords,
@@ -50,8 +51,8 @@ export async function checkExtensionConnection(
   if (isRunningInsideExtension()) {
     const version =
       typeof chrome.runtime.getManifest === 'function'
-        ? chrome.runtime.getManifest()?.version ?? '1.0.0'
-        : '1.0.0';
+        ? chrome.runtime.getManifest()?.version ?? APP_VERSION
+        : APP_VERSION;
     return {
       connected: true,
       mode: 'internal',
@@ -89,7 +90,7 @@ export async function checkExtensionConnection(
       return {
         connected: true,
         mode: 'external',
-        version: reply.version ?? '1.0.0',
+        version: reply.version ?? APP_VERSION,
         extensionId: extId,
       };
     }

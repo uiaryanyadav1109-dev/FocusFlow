@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { Button } from './ui';
+import { APP_VERSION } from '../shared/config';
 
 export interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -270,8 +271,8 @@ export function InstallAccessModal({
                 <div className="space-y-1">
                   <div className="font-semibold text-[var(--foreground)]">
                     {isExtensionContext
-                      ? 'Extension Installed & Active (v1.0.0 · Manifest V3)'
-                      : 'Unpacked Chrome Extension Setup (v1.0.0 · Manifest V3)'}
+                      ? `Extension Installed & Active (v${APP_VERSION} · Manifest V3)`
+                      : `Unpacked Chrome Extension Setup (v${APP_VERSION} · Manifest V3)`}
                   </div>
                   <p className="text-[var(--muted-foreground)] leading-relaxed">
                     {isExtensionContext

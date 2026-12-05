@@ -12,6 +12,7 @@ import {
   Send,
 } from 'lucide-react';
 import { Button, Card, cx } from './ui';
+import { APP_VERSION } from '../shared/config';
 
 interface HelpArticle {
   id: string;
@@ -197,7 +198,7 @@ export function HelpCenterPortal({
           category,
           title: title.trim(),
           description: description.trim(),
-          appVersion: '1.0.0',
+          appVersion: APP_VERSION,
           environment: includeEnv ? navigator.userAgent : undefined,
         }),
       });
@@ -362,7 +363,7 @@ export function HelpCenterPortal({
                   checked={includeEnv}
                   onChange={(e) => setIncludeEnv(e.target.checked)}
                 />
-                <span>Include browser &amp; version (v1.0.0)</span>
+                <span>Include browser &amp; version (v{APP_VERSION})</span>
               </label>
             </div>
 

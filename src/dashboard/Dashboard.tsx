@@ -66,6 +66,7 @@ import { ShortcutsModal } from '../components/ShortcutsModal';
 import { NotificationCenter } from '../components/NotificationCenter';
 import { GlobalSearchModal } from '../components/GlobalSearchModal';
 import { BrandLogo } from '../components/BrandLogo';
+import { APP_VERSION } from '../shared/config';
 import { SplashLoader } from '../components/SplashLoader';
 import {
   applyLayoutPreset,
@@ -2402,7 +2403,7 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-semibold text-[var(--foreground)]">FocusFlow</span>
               <span className="rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--primary)]">
-                v1.0
+                v{APP_VERSION}
               </span>
               <span>&middot; Local-First Workspace</span>
             </div>

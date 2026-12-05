@@ -1,4 +1,5 @@
 import { handleMessage, reconcile } from '../shared/engine';
+import { APP_VERSION } from '../shared/config';
 import { repo } from '../services/repository';
 import { notificationService } from '../services/notification';
 import { normalizeDomain } from '../utils/domains';
@@ -265,7 +266,7 @@ if (chrome.runtime?.onMessageExternal) {
 
     if (payload.type === 'PING') {
       const manifest = chrome.runtime.getManifest?.();
-      sendResponse({ ok: true, version: manifest?.version ?? '1.0.0', paired: true });
+      sendResponse({ ok: true, version: manifest?.version ?? APP_VERSION, paired: true });
       return true;
     }
 

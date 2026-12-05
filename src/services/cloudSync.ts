@@ -23,6 +23,7 @@ import type {
   TaskItem,
   TaskTemplate,
   TimeBlock,
+  TrashedTaskItem,
   UnlockedAchievement,
   WeeklyReview,
   XPTransaction,
@@ -80,6 +81,7 @@ export interface WorkspaceSnapshot {
   settings: Settings;
   activeSession?: Session | null;
   deletedTaskIds?: Record<string, number>;
+  trashedTasks?: TrashedTaskItem[];
   history: SessionRecord[];
   tasks: TaskItem[];
   habits: HabitItem[];
@@ -236,6 +238,11 @@ export function mergeWorkspaceSnapshots(
     mergedDeletedTasks,
   );
   const mergedSession = mergeActiveSession(local.activeSession, remote.activeSession, completedIds);
+  const activeTaskIds = new Set(mergedTasks.map((t) => t.id));
+  const mergedTrashedTasks = mergeTimestampedRecords(
+    local.trashedTasks ?? [],
+    Array.isArray(remote.trashedTasks) ? remote.trashedTasks : [],
+  ).filter((t) => !activeTaskIds.has(t.id));
 
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
@@ -243,6 +250,7 @@ export function mergeWorkspaceSnapshots(
     settings: remoteIsNewer && remote.settings ? remote.settings : local.settings,
     activeSession: mergedSession,
     deletedTaskIds: mergedDeletedTasks,
+    trashedTasks: mergedTrashedTasks,
     history: mergedHistory,
     tasks: mergedTasks,
     habits: mergeTimestampedRecords(
@@ -328,6 +336,7 @@ export async function gatherLocalSnapshot(): Promise<WorkspaceSnapshot> {
     activeSession,
     history,
     tasks,
+    trashedTasks,
     habits,
     habitCheckIns,
     journalEntries,
@@ -347,6 +356,7 @@ export async function gatherLocalSnapshot(): Promise<WorkspaceSnapshot> {
     repo.getSession(),
     repo.getHistory(),
     repo.getTasks(),
+    repo.getTrashedTasks(),
     repo.getHabits(),
     repo.getHabitCheckIns(),
     repo.getJournalEntries(),
@@ -394,6 +404,7 @@ export async function gatherLocalSnapshot(): Promise<WorkspaceSnapshot> {
     settings,
     activeSession,
     deletedTaskIds: readDeletedTaskIds(),
+    trashedTasks,
     history,
     tasks,
     habits,
@@ -424,6 +435,7 @@ async function applyMergedSnapshotLocally(merged: WorkspaceSnapshot): Promise<vo
         : Promise.resolve(),
       repo.importHistory(merged.history),
       repo.saveTasks(merged.tasks),
+      merged.trashedTasks ? repo.saveTrashedTasks(merged.trashedTasks) : Promise.resolve(),
       repo.saveHabits(merged.habits),
       repo.saveHabitCheckIns(merged.habitCheckIns),
       repo.saveJournalEntries(merged.journalEntries),

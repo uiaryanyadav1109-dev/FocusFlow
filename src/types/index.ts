@@ -182,6 +182,11 @@ export interface TaskItem {
   occurrenceDate?: string; // YYYY-MM-DD
 }
 
+export interface TrashedTaskItem extends TaskItem {
+  deletedAt: number;
+  ownerId?: string;
+}
+
 export type CaptureType = 'task' | 'idea' | 'note' | 'reminder' | 'distraction';
 
 export interface InboxItem {

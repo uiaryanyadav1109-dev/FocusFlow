@@ -687,7 +687,15 @@ class SupabaseAuthService {
       }
     }
     if (prevUserId) {
-      if (!isSupabaseConfigured) {
+      let hasPendingLocal = false;
+      try {
+        hasPendingLocal =
+          typeof localStorage !== 'undefined' &&
+          localStorage.getItem('focusflow_sync_pending') === '1';
+      } catch {
+        hasPendingLocal = false;
+      }
+      if (!isSupabaseConfigured || hasPendingLocal) {
         await snapshotOfflineWorkspace(prevUserId);
       }
       await clearActiveLocalWorkspace();

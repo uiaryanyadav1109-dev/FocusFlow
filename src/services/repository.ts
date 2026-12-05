@@ -9,6 +9,7 @@ import {
   type SessionRecord,
   type BackupPayload,
   type TaskItem,
+  type TrashedTaskItem,
   type XPTransaction,
   type UnlockedAchievement,
   type InboxItem,
@@ -127,6 +128,10 @@ export interface FocusRepository {
   clearAllData(): Promise<void>;
   getTasks(): Promise<TaskItem[]>;
   saveTasks(tasks: TaskItem[]): Promise<void>;
+  getTrashedTasks(): Promise<TrashedTaskItem[]>;
+  saveTrashedTasks(items: TrashedTaskItem[]): Promise<void>;
+  restoreTrashedTask(id: string): Promise<boolean>;
+  permanentlyDeleteTrashedTask(id: string): Promise<void>;
   getXPTransactions(): Promise<XPTransaction[]>;
   recordXPTransaction(tx: XPTransaction): Promise<void>;
   getUnlockedAchievements(): Promise<UnlockedAchievement[]>;
@@ -311,23 +316,63 @@ export class LocalRepository implements FocusRepository {
   }
 
   async saveTasks(tasks: TaskItem[]): Promise<void> {
-    if (!persistenceManager.isHydratingRemote() && typeof localStorage !== 'undefined') {
+    if (!persistenceManager.isHydratingRemote()) {
       try {
         const prev = await this.getTasks();
         const nextIds = new Set(tasks.map((t) => t.id));
-        const removed = prev.filter((t) => !nextIds.has(t.id)).map((t) => t.id);
-        if (removed.length > 0) {
-          const raw = localStorage.getItem('focusflow_deleted_task_ids');
-          const map: Record<string, number> = raw ? (JSON.parse(raw) as Record<string, number>) : {};
+        const removedTasks = prev.filter((t) => !nextIds.has(t.id));
+        if (removedTasks.length > 0) {
           const now = Date.now();
-          for (const id of removed) map[id] = now;
-          localStorage.setItem('focusflow_deleted_task_ids', JSON.stringify(map));
+          if (typeof localStorage !== 'undefined') {
+            const raw = localStorage.getItem('focusflow_deleted_task_ids');
+            const map: Record<string, number> = raw ? (JSON.parse(raw) as Record<string, number>) : {};
+            for (const t of removedTasks) map[t.id] = now;
+            localStorage.setItem('focusflow_deleted_task_ids', JSON.stringify(map));
+          }
+          const existingTrash = await this.getTrashedTasks();
+          const trashMap = new Map<string, TrashedTaskItem>();
+          for (const item of existingTrash) trashMap.set(item.id, item);
+          const ownerId =
+            typeof localStorage !== 'undefined'
+              ? localStorage.getItem('focusflow_active_account_id') || undefined
+              : undefined;
+          for (const t of removedTasks) {
+            trashMap.set(t.id, { ...t, deletedAt: now, ownerId });
+          }
+          await this.saveTrashedTasks(Array.from(trashMap.values()));
         }
       } catch {
-        /* ignore tombstone storage errors */
+        /* ignore tombstone/trash storage errors */
       }
     }
     await this.write('tasks', tasks, false);
+  }
+
+  async getTrashedTasks(): Promise<TrashedTaskItem[]> {
+    return (await getKV().get<TrashedTaskItem[]>('trashed_tasks')) ?? [];
+  }
+
+  async saveTrashedTasks(items: TrashedTaskItem[]): Promise<void> {
+    await this.write('trashed_tasks', items, false);
+  }
+
+  async restoreTrashedTask(id: string): Promise<boolean> {
+    const trash = await this.getTrashedTasks();
+    const target = trash.find((t) => t.id === id);
+    if (!target) return false;
+    const { deletedAt: _deletedAt, ownerId: _ownerId, ...taskFields } = target;
+    const restored: TaskItem = { ...taskFields, updatedAt: Date.now() };
+    const currentTasks = await this.getTasks();
+    if (!currentTasks.some((t) => t.id === restored.id)) {
+      await this.write('tasks', [restored, ...currentTasks], false);
+    }
+    await this.saveTrashedTasks(trash.filter((t) => t.id !== id));
+    return true;
+  }
+
+  async permanentlyDeleteTrashedTask(id: string): Promise<void> {
+    const trash = await this.getTrashedTasks();
+    await this.saveTrashedTasks(trash.filter((t) => t.id !== id));
   }
 
   async getXPTransactions(): Promise<XPTransaction[]> {

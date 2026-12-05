@@ -9,6 +9,7 @@ import {
   RefreshCw,
   RotateCcw,
   ShieldCheck,
+  Trash2,
   Upload,
 } from 'lucide-react';
 import { repo } from '../shared/repository';
@@ -19,7 +20,7 @@ import {
   saveLocalAutoSnapshot,
 } from '../services/cloudSync';
 import { applyLayoutPreset, saveDashboardLayout } from '../shared/dashboardLayout';
-import type { SessionRecord, Settings } from '../shared/types';
+import type { SessionRecord, Settings, TrashedTaskItem } from '../shared/types';
 import {
   exportHabitsCSV,
   exportJournalCSV,
@@ -62,6 +63,14 @@ export function DataExport({ history, settings }: { history: SessionRecord[]; se
   const [saveSnap, setSaveSnap] = useState<SaveStatusSnapshot>(() => persistenceManager.getSnapshot());
   const [autoSnapAt, setAutoSnapAt] = useState<number | null>(() => loadLocalAutoSnapshot()?.savedAt ?? null);
   const [confirmAction, setConfirmAction] = useState<'restore-auto' | 'reset-prefs' | null>(null);
+  const [trashedTasks, setTrashedTasks] = useState<TrashedTaskItem[]>([]);
+
+  useEffect(() => {
+    void repo.getTrashedTasks().then(setTrashedTasks);
+    return repo.subscribe(() => {
+      void repo.getTrashedTasks().then(setTrashedTasks);
+    });
+  }, []);
 
   useEffect(() => {
     return persistenceManager.subscribe(setSaveSnap);
@@ -505,6 +514,64 @@ export function DataExport({ history, settings }: { history: SessionRecord[]; se
     </Card>
 
     <TaskImportWizard />
+
+    <Card className="p-6 space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Trash2 size={15} className="text-[var(--gold)]" />
+          <h3 className="text-sm font-semibold text-[var(--foreground)]">
+            Recently Deleted Tasks ({trashedTasks.length})
+          </h3>
+        </div>
+        <span className="text-[11px] text-[var(--muted)]">
+          Deleted tasks stay recoverable here until permanently removed.
+        </span>
+      </div>
+
+      {trashedTasks.length === 0 ? (
+        <p className="text-xs text-[var(--muted)]">
+          No deleted tasks in Trash. Any task you delete can be restored here.
+        </p>
+      ) : (
+        <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+          {trashedTasks.map((t) => (
+            <div
+              key={t.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] px-3.5 py-2.5 text-xs"
+            >
+              <div className="min-w-0">
+                <div className="font-medium text-[var(--foreground)] truncate">{t.title}</div>
+                <div className="text-[11px] text-[var(--muted)]">
+                  Deleted {new Date(t.deletedAt).toLocaleString()}
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <Button
+                  variant="subtle"
+                  onClick={async () => {
+                    await repo.restoreTrashedTask(t.id);
+                    setMsg(`Restored task "${t.title}".`);
+                  }}
+                  className="text-xs py-1 px-2.5"
+                >
+                  <RotateCcw size={12} /> Restore
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={async () => {
+                    await repo.permanentlyDeleteTrashedTask(t.id);
+                    setMsg(`Permanently deleted "${t.title}".`);
+                  }}
+                  className="text-xs py-1 px-2.5 text-rose-400 hover:text-rose-300"
+                >
+                  Delete Permanently
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </Card>
     </div>
   );
 }

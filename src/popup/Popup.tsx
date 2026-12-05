@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { APP_VERSION } from '../shared/config';
 import {
   BarChart3,
   Check,
@@ -886,7 +887,7 @@ export function Popup() {
 
       <div className="mt-3.5 pt-2 border-t border-[var(--border)] flex items-center justify-between text-[10px] text-[var(--foreground-muted)]">
         <span>Local-First &middot; Zero Telemetry</span>
-        <span>v1.0.0</span>
+        <span>v{APP_VERSION}</span>
       </div>
     </div>
   );

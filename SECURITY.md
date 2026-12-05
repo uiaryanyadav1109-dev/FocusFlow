@@ -4,7 +4,7 @@
 
 | Version | Supported |
 | ------- | --------- |
-| `main` (`1.0.0`) | Yes |
+| `main` (`1.1.0`) | Yes |
 | Older snapshots | No |
 
 ## Reporting a Vulnerability

@@ -1,13 +1,13 @@
 {
   "name": "focusflow",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build && vite build --config vite.content.config.ts",
     "test": "tsx tests/engine.test.ts",
-    "test:all": "tsx tests/engine.test.ts && tsx tests/reliability.test.ts && tsx tests/features.test.ts && tsx tests/signature.test.ts && tsx tests/advanced.test.ts && tsx tests/ecosystem.test.ts && tsx tests/final.test.ts && tsx tests/final_audit.test.ts && tsx tests/error_handling.test.ts && tsx tests/security_hardening.test.ts && tsx tests/sync_unified.test.ts && tsx tests/auth_protection.test.ts",
+    "test:all": "tsx tests/engine.test.ts && tsx tests/reliability.test.ts && tsx tests/features.test.ts && tsx tests/signature.test.ts && tsx tests/advanced.test.ts && tsx tests/ecosystem.test.ts && tsx tests/final.test.ts && tsx tests/final_audit.test.ts && tsx tests/error_handling.test.ts && tsx tests/security_hardening.test.ts && tsx tests/sync_unified.test.ts && tsx tests/auth_protection.test.ts && tsx tests/data_persistence.test.ts",
     "zip": "cd dist && zip -r ../focusflow.zip ."
   },
   "allowScripts": {

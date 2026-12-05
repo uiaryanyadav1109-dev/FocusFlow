@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { authService, isSupabaseConfigured } from '../services/supabase';
 import { deleteCloudAccountData } from '../services/cloudSync';
+import { persistenceManager } from '../services/persistenceManager';
 import { CloudSyncManager } from './CloudSyncManager';
 import { Button, Card } from './ui';
 
@@ -134,6 +135,14 @@ export function AccountManager() {
         : res.error || 'Failed to send password reset email.',
       isError: !res.success,
     });
+  };
+
+  const handleSafeSignOut = async (scope: 'local' | 'global') => {
+    const snap = persistenceManager.getSnapshot();
+    if (snap.pendingSync && typeof navigator !== 'undefined' && navigator.onLine !== false) {
+      await persistenceManager.triggerSyncNow().catch(() => {});
+    }
+    await authService.signOut(scope);
   };
 
   const handlePermanentDelete = async () => {
@@ -329,20 +338,20 @@ export function AccountManager() {
                 {session?.expires_at
                   ? `at ${new Date(session.expires_at * 1000).toLocaleTimeString()}`
                   : `in ${Math.round((session?.expires_in || 3600) / 60)}m`}
-                . Signing out clears local cached data on this device without deleting cloud records;
-                &ldquo;Sign Out All Devices&rdquo; revokes active sessions globally.
+                . Your FocusFlow data is saved to your account. Signing out will not delete your
+                tasks, focus history, or progress.
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button
                   variant="subtle"
-                  onClick={() => void authService.signOut('local')}
+                  onClick={() => void handleSafeSignOut('local')}
                   className="text-xs px-3 py-1.5"
                 >
                   <LogOut size={12} /> Sign Out (This Device)
                 </Button>
                 <Button
                   variant="subtle"
-                  onClick={() => void authService.signOut('global')}
+                  onClick={() => void handleSafeSignOut('global')}
                   className="text-xs px-3 py-1.5"
                 >
                   <LogOut size={12} /> Sign Out All Devices
@@ -360,7 +369,9 @@ export function AccountManager() {
         </div>
         <p className="text-xs text-[var(--foreground-secondary)]">
           Permanently deletes your local tasks, sessions, habits, journal entries, settings, and
-          synchronized cloud records. Type <strong>DELETE</strong> to confirm.{' '}
+          synchronized cloud records. Signing out does <strong>not</strong> delete your data —
+          export a JSON/CSV backup in <em>Data &amp; Privacy</em> first if you want a copy. Type{' '}
+          <strong>DELETE</strong> to confirm.{' '}
           <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-[var(--gold)] hover:underline">
             Privacy Policy
           </a>{' '}
