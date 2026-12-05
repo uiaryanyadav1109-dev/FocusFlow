@@ -338,3 +338,4 @@ const idb = new IndexedDBKV();
 assert.ok(typeof idb.get === 'function' && typeof idb.set === 'function', 'IndexedDBKV adheres to KV contract');
 
 console.log('ALL TIMER AND STATE ENGINE TESTS PASSED!');
+process.exit(0);
