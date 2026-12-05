@@ -20,6 +20,7 @@
   <a href="https://focusflow-focusly.vercel.app/">Live App</a> ·
   <a href="#key-features">Features</a> ·
   <a href="#product-preview">Preview</a> ·
+  <a href="#architecture--walkthrough">Walkthrough</a> ·
   <a href="#platforms">Platforms</a> ·
   <a href="#security--data-persistence">Security &amp; Data</a> ·
   <a href="#tech-stack">Tech Stack</a> ·
@@ -111,6 +112,51 @@
     </td>
   </tr>
 </table>
+
+<p align="center">
+  <img src="./assets/readme/section-divider.svg" alt="" width="860" />
+</p>
+
+## Architecture &amp; Walkthrough
+
+### 1. Authentication &amp; Protected Workspace Flow
+
+```mermaid
+flowchart TD
+    A["Visitor opens FocusFlow"] --> B{"Route requested"}
+    B -- "Public (/ , /privacy-policy , /terms-of-service)" --> C["Landing / Legal View"]
+    B -- "Protected (#app/* or /app)" --> D{"Authenticated Session?"}
+    C -- "Click Login / Get Started" --> E["AuthPortalModal (Email or Google OAuth)"]
+    D -- "No" --> E
+    E -- "Sign-in succeeded" --> F["Protected Dashboard (#app/overview)"]
+    D -- "Yes" --> F
+    F --> G["Focus Timer / Zen Mode"]
+    F --> H["Tasks / Planning / Habits"]
+    F --> I["Analytics / History / XP"]
+    F --> J["Settings / Account & Security"]
+```
+
+### 2. Offline-First Persistence &amp; Cloud Sync Flow
+
+```mermaid
+flowchart LR
+    U["User Action (Task, Session, Settings)"] --> L["Local Save (IndexedDB & localStorage)"]
+    L --> P{"Online & Supabase Configured?"}
+    P -- "Offline" --> Q["Mark Pending Sync (persistenceManager)"]
+    Q -- "Reconnect" --> S["cloudSync Push & Merge"]
+    P -- "Online" --> S
+    S --> DB["Supabase PostgreSQL (RLS Protected)"]
+    DB <--> EXT["Web App / PWA / Chrome Extension"]
+```
+
+### 3. Step-by-Step Walkthrough
+
+| Step | Action | What Happens | View / Module |
+|---|---|---|---|
+| **1. Sign In** | Open [FocusFlow](https://focusflow-focusly.vercel.app/) and authenticate via Email/Password or Google OAuth | `AuthPortalModal` establishes a Supabase session and unlocks `#app/*` routes | [`AuthPortalModal.tsx`](./src/components/AuthPortalModal.tsx) |
+| **2. Organize** | Create tasks, set priorities/subtasks, or schedule blocks in Daily Planning | Changes persist immediately to local storage and queue for cloud sync | [`Tasks.tsx`](./src/components/Tasks.tsx) · [`FocusPlanning.tsx`](./src/components/FocusPlanning.tsx) |
+| **3. Focus** | Start a Pomodoro or custom sprint, optionally enable Zen Mode, Ambient Studio, and Website Blocker | `engine.ts` tracks timestamp-accurate intervals; extension enforces domain rules | [`ActiveSession.tsx`](./src/components/ActiveSession.tsx) · [`Rules.tsx`](./src/components/Rules.tsx) |
+| **4. Review &amp; Protect** | Inspect the 10-week heatmap, Weekly Report, XP, or manage sessions/backups in Settings | Export JSON/CSV, recover soft-deleted tasks from Trash, or sign out without losing data | [`Analytics.tsx`](./src/components/Analytics.tsx) · [`SettingsView.tsx`](./src/components/SettingsView.tsx) |
 
 <p align="center">
   <img src="./assets/readme/section-divider.svg" alt="" width="860" />
