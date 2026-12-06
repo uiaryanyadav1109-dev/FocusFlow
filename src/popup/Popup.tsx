@@ -21,19 +21,19 @@ import {
   Zap,
 } from 'lucide-react';
 import { useFocusWorkspace } from '../hooks';
-import { ActiveSession } from '../components/ActiveSession';
-import { SessionSetup } from '../components/SessionSetup';
-import { AmbientPlayer } from '../components/AmbientPlayer';
-import { startOfDay, summarize } from '../shared/analytics';
-import { calculateStreak } from '../shared/gamification';
+import { ActiveSession } from '../components/focus/ActiveSession';
+import { SessionSetup } from '../components/focus/SessionSetup';
+import { AmbientPlayer } from '../components/audio/AmbientPlayer';
+import { startOfDay, summarize } from '../utils/analytics';
+import { calculateStreak } from '../utils/gamification';
 import { getLocalDateStr } from '../shared/planner';
-import { send } from '../shared/client';
-import { repo } from '../shared/repository';
-import { dur } from '../shared/time';
+import { send } from '../services/client';
+import { repo } from '../services/repository';
+import { dur } from '../utils/time';
 import { isValidDomain, matchRule, normalizeDomain } from '../utils/domains';
-import { cx } from '../components/ui';
-import { BrandLogo } from '../components/BrandLogo';
-import { SplashLoader } from '../components/SplashLoader';
+import { cx } from '../components/ui/primitives';
+import { BrandLogo } from '../components/ui/BrandLogo';
+import { SplashLoader } from '../components/ui/SplashLoader';
 import type { CaptureType, InboxItem, Rule, Sensitivity, TaskItem, TaskPriority } from '../types';
 
 function openDashboard(hashRoute?: string) {

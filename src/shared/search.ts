@@ -10,7 +10,7 @@ import type {
 } from '../types';
 import { MOTIVATIONAL_QUOTES } from './quotes';
 import { PREDEFINED_TEMPLATES } from './recurrence';
-import { checkAchievements } from './gamification';
+import { checkAchievements } from '../utils/gamification';
 
 export type SearchResultCategory =
   | 'Task'

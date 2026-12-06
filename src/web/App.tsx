@@ -1,22 +1,22 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { LandingPage } from './pages/LandingPage';
-import type { AuthPortalMode } from '../components/AuthPortalModal';
-import { ErrorBoundary } from '../components/ErrorBoundary';
-import { ErrorStateView, type ErrorVariant } from '../components/ErrorStateView';
-import { FocusCursor } from '../components/FocusCursor';
-import { SplashLoader } from '../components/SplashLoader';
+import type { AuthPortalMode } from '../components/auth/AuthPortalModal';
+import { ErrorBoundary } from '../components/ui/ErrorBoundary';
+import { ErrorStateView, type ErrorVariant } from '../components/ui/ErrorStateView';
+import { FocusCursor } from '../components/ui/FocusCursor';
+import { SplashLoader } from '../components/ui/SplashLoader';
 
 const Dashboard = lazy(() =>
   import('../dashboard/Dashboard').then((m) => ({ default: m.Dashboard })),
 );
 const OnboardingModal = lazy(() =>
-  import('../components/OnboardingModal').then((m) => ({ default: m.OnboardingModal })),
+  import('../components/layout/OnboardingModal').then((m) => ({ default: m.OnboardingModal })),
 );
 const AuthPortalModal = lazy(() =>
-  import('../components/AuthPortalModal').then((m) => ({ default: m.AuthPortalModal })),
+  import('../components/auth/AuthPortalModal').then((m) => ({ default: m.AuthPortalModal })),
 );
 const PublicPagesModal = lazy(() =>
-  import('../components/PublicPagesModal').then((m) => ({ default: m.PublicPagesModal })),
+  import('../components/layout/PublicPagesModal').then((m) => ({ default: m.PublicPagesModal })),
 );
 import { authService, isSupabaseConfigured } from '../services/supabase';
 import { performCloudSync } from '../services/cloudSync';

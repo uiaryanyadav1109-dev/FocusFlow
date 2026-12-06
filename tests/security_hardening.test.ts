@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { sanitizeUserErrorMessage } from '../src/components/ErrorStateView';
-import { normalizeDomain } from '../src/shared/domains';
+import { sanitizeUserErrorMessage } from '../src/components/ui/ErrorStateView';
+import { normalizeDomain } from '../src/utils/domains';
 import { inspectBackupPayload } from '../src/shared/portability';
-import { MemoryKV, setKV } from '../src/shared/storage';
+import { MemoryKV, setKV } from '../src/services/storage';
 
 const root = process.cwd();
 

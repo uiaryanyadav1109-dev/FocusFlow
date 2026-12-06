@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { MemoryKV, setKV } from '../src/shared/storage';
+import { MemoryKV, setKV } from '../src/services/storage';
 import { repo } from '../src/services/repository';
 import type { SessionRecord, TaskItem, XPTransaction } from '../src/types';
 
@@ -71,7 +71,7 @@ const supaSrc = fs.readFileSync(path.join(root, 'src', 'services', 'supabase.ts'
 assert.ok(supaSrc.includes('hasPendingLocal'), 'signOut must preserve unsynchronized offline changes');
 assert.ok(supaSrc.includes('snapshotOfflineWorkspace(prevUserId)'), 'signOut must snapshot pending local changes per user');
 
-const acctSrc = fs.readFileSync(path.join(root, 'src', 'components', 'AccountManager.tsx'), 'utf8');
+const acctSrc = fs.readFileSync(path.join(root, 'src', 'components', 'auth', 'AccountManager.tsx'), 'utf8');
 assert.ok(
   acctSrc.includes('Your FocusFlow data is saved to your account. Signing out will not delete your'),
   'AccountManager must display explicit logout data-safety message',

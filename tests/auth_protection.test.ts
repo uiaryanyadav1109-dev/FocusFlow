@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { evaluatePasswordStrength } from '../src/components/AuthPortalModal';
+import { evaluatePasswordStrength } from '../src/components/auth/AuthPortalModal';
 
 const root = process.cwd();
 
@@ -18,7 +18,7 @@ assert.ok(appSrc.includes('pendingAppRoute'), 'App.tsx must preserve intended de
 assert.ok(appSrc.includes('isPasswordRecovery'), 'App.tsx must route recovery links to reset mode');
 
 console.log('--- 3. AuthModal Login, Signup, Recovery & Rate-Limit checks ---');
-const modalSrc = fs.readFileSync(path.join(root, 'src', 'components', 'AuthPortalModal.tsx'), 'utf8');
+const modalSrc = fs.readFileSync(path.join(root, 'src', 'components', 'auth', 'AuthPortalModal.tsx'), 'utf8');
 assert.ok(!modalSrc.includes('Continue as Guest'), 'Unauthenticated guest bypass must not exist');
 assert.ok(modalSrc.includes('cooldownUntil'), 'Login must enforce brute-force cooldown');
 assert.ok(modalSrc.includes('lastResetSentAt'), 'Password recovery must enforce rate limiting');
@@ -32,7 +32,7 @@ assert.ok(supaSrc.includes('setSessionPersistence'), 'Supabase service must supp
 assert.ok(supaSrc.includes('updateUserEmail'), 'Supabase service must support updating email');
 assert.ok(supaSrc.includes("callbackType === 'recovery'"), 'Supabase service must detect recovery callbacks');
 
-const acctSrc = fs.readFileSync(path.join(root, 'src', 'components', 'AccountManager.tsx'), 'utf8');
+const acctSrc = fs.readFileSync(path.join(root, 'src', 'components', 'auth', 'AccountManager.tsx'), 'utf8');
 assert.ok(acctSrc.includes('handleUpdateEmail'), 'Settings must support updating email');
 assert.ok(acctSrc.includes('handleSendResetEmail'), 'Settings must support sending reset email');
 assert.ok(acctSrc.includes("signOut('global')"), 'Settings must support global sign-out');

@@ -1,8 +1,8 @@
-import { startOfDay, summarize } from './analytics';
-import { calculateLevel, calculateStreak, checkAchievements } from './gamification';
+import { startOfDay, summarize } from '../utils/analytics';
+import { calculateLevel, calculateStreak, checkAchievements } from '../utils/gamification';
 import { getLocalDateKey } from './quotes';
-import { remainingMs } from './time';
-import type { Session, SessionRecord, TaskItem } from './types';
+import { remainingMs } from '../utils/time';
+import type { Session, SessionRecord, TaskItem } from '../types';
 
 export interface MotivationContext {
   now?: number;

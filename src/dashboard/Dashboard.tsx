@@ -41,33 +41,33 @@ import {
   User,
 } from 'lucide-react';
 import { useFocusWorkspace } from '../hooks';
-import { RouteErrorBoundary } from '../components/ErrorBoundary';
-import { ErrorStateView } from '../components/ErrorStateView';
-import { ActiveSession } from '../components/ActiveSession';
-import { SessionSetup } from '../components/SessionSetup';
-import { DashboardHeroTimer } from '../components/DashboardHeroTimer';
-import { WeeklyActivityChart } from '../components/WeeklyActivityChart';
-import { FocusEnvironmentCard } from '../components/FocusEnvironmentCard';
-import { DashboardTodayTasks } from '../components/DashboardTodayTasks';
-import { DashboardScheduleReflectionCard } from '../components/DashboardScheduleReflectionCard';
-import { DashboardRecentActivity } from '../components/DashboardRecentActivity';
+import { RouteErrorBoundary } from '../components/ui/ErrorBoundary';
+import { ErrorStateView } from '../components/ui/ErrorStateView';
+import { ActiveSession } from '../components/focus/ActiveSession';
+import { SessionSetup } from '../components/focus/SessionSetup';
+import { DashboardHeroTimer } from '../components/dashboard/DashboardHeroTimer';
+import { WeeklyActivityChart } from '../components/analytics/WeeklyActivityChart';
+import { FocusEnvironmentCard } from '../components/dashboard/FocusEnvironmentCard';
+import { DashboardTodayTasks } from '../components/dashboard/DashboardTodayTasks';
+import { DashboardScheduleReflectionCard } from '../components/dashboard/DashboardScheduleReflectionCard';
+import { DashboardRecentActivity } from '../components/dashboard/DashboardRecentActivity';
 import {
   DashboardLiveGreeting,
   resolveSafeDisplayName,
-} from '../components/DashboardLiveGreeting';
-import { DashboardMotivationCard } from '../components/DashboardMotivationCard';
-import { HabitDashboardWidget } from '../components/HabitDashboardWidget';
-import { DashboardCustomizePanel } from '../components/DashboardCustomizePanel';
-import { SaveStatusIndicator } from '../components/SaveStatusIndicator';
+} from '../components/dashboard/DashboardLiveGreeting';
+import { DashboardMotivationCard } from '../components/dashboard/DashboardMotivationCard';
+import { HabitDashboardWidget } from '../components/planning/HabitDashboardWidget';
+import { DashboardCustomizePanel } from '../components/dashboard/DashboardCustomizePanel';
+import { SaveStatusIndicator } from '../components/ui/SaveStatusIndicator';
 import { initAutoSyncAndIsolation } from '../services/cloudSync';
 import { audioEngine } from '../services/audio';
-import { QuickCaptureModal } from '../components/QuickCaptureModal';
-import { ShortcutsModal } from '../components/ShortcutsModal';
-import { NotificationCenter } from '../components/NotificationCenter';
-import { GlobalSearchModal } from '../components/GlobalSearchModal';
-import { BrandLogo } from '../components/BrandLogo';
+import { QuickCaptureModal } from '../components/layout/QuickCaptureModal';
+import { ShortcutsModal } from '../components/layout/ShortcutsModal';
+import { NotificationCenter } from '../components/layout/NotificationCenter';
+import { GlobalSearchModal } from '../components/layout/GlobalSearchModal';
+import { BrandLogo } from '../components/ui/BrandLogo';
 import { APP_VERSION } from '../shared/config';
-import { SplashLoader } from '../components/SplashLoader';
+import { SplashLoader } from '../components/ui/SplashLoader';
 import {
   applyLayoutPreset,
   cloneLayoutConfig,
@@ -79,30 +79,30 @@ import {
 } from '../shared/dashboardLayout';
 
 // Lazy-loaded heavy route components for faster initial dashboard load
-const Rules = lazy(() => import('../components/Rules').then((m) => ({ default: m.Rules })));
-const Analytics = lazy(() => import('../components/Analytics').then((m) => ({ default: m.Analytics })));
-const AmbientPlayer = lazy(() => import('../components/AmbientPlayer').then((m) => ({ default: m.AmbientPlayer })));
-const GamificationWidget = lazy(() => import('../components/GamificationWidget').then((m) => ({ default: m.GamificationWidget })));
-const SessionHistory = lazy(() => import('../components/SessionHistory').then((m) => ({ default: m.SessionHistory })));
-const SettingsView = lazy(() => import('../components/SettingsView').then((m) => ({ default: m.SettingsView })));
-const FocusPlanning = lazy(() => import('../components/FocusPlanning').then((m) => ({ default: m.FocusPlanning })));
-const FocusProfiles = lazy(() => import('../components/FocusProfiles').then((m) => ({ default: m.FocusProfiles })));
-const FocusConsistencyMap = lazy(() => import('../components/FocusConsistencyMap').then((m) => ({ default: m.FocusConsistencyMap })));
-const FocusTimeline = lazy(() => import('../components/FocusTimeline').then((m) => ({ default: m.FocusTimeline })));
-const WeeklyReport = lazy(() => import('../components/WeeklyReport').then((m) => ({ default: m.WeeklyReport })));
-const TaskManager = lazy(() => import('../components/Tasks').then((m) => ({ default: m.TaskManager })));
-const QuickCaptureInbox = lazy(() => import('../components/QuickCaptureInbox').then((m) => ({ default: m.QuickCaptureInbox })));
-const TimeBlockingCalendar = lazy(() => import('../components/TimeBlockingCalendar').then((m) => ({ default: m.TimeBlockingCalendar })));
-const FocusRituals = lazy(() => import('../components/FocusRituals').then((m) => ({ default: m.FocusRituals })));
-const DistractionAnalytics = lazy(() => import('../components/DistractionAnalytics').then((m) => ({ default: m.DistractionAnalytics })));
-const ProductivityCoach = lazy(() => import('../components/ProductivityCoach').then((m) => ({ default: m.ProductivityCoach })));
-const HabitTracker = lazy(() => import('../components/HabitTracker').then((m) => ({ default: m.HabitTracker })));
-const FocusJournal = lazy(() => import('../components/FocusJournal').then((m) => ({ default: m.FocusJournal })));
-const ProjectsManager = lazy(() => import('../components/ProjectsManager').then((m) => ({ default: m.ProjectsManager })));
-const HelpCenterPortal = lazy(() => import('../components/HelpCenterPortal').then((m) => ({ default: m.HelpCenterPortal })));
-import { Badge, Button, Card, Label, SkeletonView, cx } from '../components/ui';
-import { startOfDay, summarize, generateInsights } from '../shared/analytics';
-import { calculateStreak, calculateLevel, checkAchievements } from '../shared/gamification';
+const Rules = lazy(() => import('../components/blocker/Rules').then((m) => ({ default: m.Rules })));
+const Analytics = lazy(() => import('../components/analytics/Analytics').then((m) => ({ default: m.Analytics })));
+const AmbientPlayer = lazy(() => import('../components/audio/AmbientPlayer').then((m) => ({ default: m.AmbientPlayer })));
+const GamificationWidget = lazy(() => import('../components/analytics/GamificationWidget').then((m) => ({ default: m.GamificationWidget })));
+const SessionHistory = lazy(() => import('../components/analytics/SessionHistory').then((m) => ({ default: m.SessionHistory })));
+const SettingsView = lazy(() => import('../components/settings/SettingsView').then((m) => ({ default: m.SettingsView })));
+const FocusPlanning = lazy(() => import('../components/planning/FocusPlanning').then((m) => ({ default: m.FocusPlanning })));
+const FocusProfiles = lazy(() => import('../components/focus/FocusProfiles').then((m) => ({ default: m.FocusProfiles })));
+const FocusConsistencyMap = lazy(() => import('../components/analytics/FocusConsistencyMap').then((m) => ({ default: m.FocusConsistencyMap })));
+const FocusTimeline = lazy(() => import('../components/analytics/FocusTimeline').then((m) => ({ default: m.FocusTimeline })));
+const WeeklyReport = lazy(() => import('../components/analytics/WeeklyReport').then((m) => ({ default: m.WeeklyReport })));
+const TaskManager = lazy(() => import('../components/tasks/Tasks').then((m) => ({ default: m.TaskManager })));
+const QuickCaptureInbox = lazy(() => import('../components/layout/QuickCaptureInbox').then((m) => ({ default: m.QuickCaptureInbox })));
+const TimeBlockingCalendar = lazy(() => import('../components/planning/TimeBlockingCalendar').then((m) => ({ default: m.TimeBlockingCalendar })));
+const FocusRituals = lazy(() => import('../components/focus/FocusRituals').then((m) => ({ default: m.FocusRituals })));
+const DistractionAnalytics = lazy(() => import('../components/analytics/DistractionAnalytics').then((m) => ({ default: m.DistractionAnalytics })));
+const ProductivityCoach = lazy(() => import('../components/analytics/ProductivityCoach').then((m) => ({ default: m.ProductivityCoach })));
+const HabitTracker = lazy(() => import('../components/planning/HabitTracker').then((m) => ({ default: m.HabitTracker })));
+const FocusJournal = lazy(() => import('../components/planning/FocusJournal').then((m) => ({ default: m.FocusJournal })));
+const ProjectsManager = lazy(() => import('../components/tasks/ProjectsManager').then((m) => ({ default: m.ProjectsManager })));
+const HelpCenterPortal = lazy(() => import('../components/layout/HelpCenterPortal').then((m) => ({ default: m.HelpCenterPortal })));
+import { Badge, Button, Card, Label, SkeletonView, cx } from '../components/ui/primitives';
+import { startOfDay, summarize, generateInsights } from '../utils/analytics';
+import { calculateStreak, calculateLevel, checkAchievements } from '../utils/gamification';
 import {
   evaluateMilestones,
   getDailyEncouragement,
@@ -118,9 +118,9 @@ import {
   normalizeKeyboardEvent,
 } from '../shared/shortcuts';
 import { generateDueReminders } from '../shared/notifications';
-import { dur } from '../shared/time';
-import { send } from '../shared/client';
-import { repo } from '../shared/repository';
+import { dur } from '../utils/time';
+import { send } from '../services/client';
+import { repo } from '../services/repository';
 import { authService, type SupabaseUser } from '../services/supabase';
 import {
   clearStorageHealthIssue,

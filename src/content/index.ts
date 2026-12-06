@@ -1,5 +1,5 @@
-import { choiceMessage, isNudgeOpen, showNudge, showToast } from '../shared/overlay';
-import type { CheckResult, Msg } from '../shared/types';
+import { choiceMessage, isNudgeOpen, showNudge, showToast } from '../engine/overlay';
+import type { CheckResult, Msg } from '../types';
 
 type Reply = { ok: boolean; result?: CheckResult };
 

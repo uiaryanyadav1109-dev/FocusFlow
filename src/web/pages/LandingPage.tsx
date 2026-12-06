@@ -20,31 +20,31 @@ import {
   Sparkles,
   Zap,
 } from 'lucide-react';
-import { Button, Card, cx } from '../../components/ui';
-import { PublicFooter } from '../../components/PublicFooter';
-import { PublicNavbar } from '../../components/PublicNavbar';
-import { ScrollReveal } from '../../components/ScrollReveal';
-import { LandingProductShowcase } from '../../components/LandingProductShowcase';
-import type { BeforeInstallPromptEvent } from '../../components/InstallAccessModal';
+import { Button, Card, cx } from '../../components/ui/primitives';
+import { PublicFooter } from '../../components/layout/PublicFooter';
+import { PublicNavbar } from '../../components/layout/PublicNavbar';
+import { ScrollReveal } from '../../components/ui/ScrollReveal';
+import { LandingProductShowcase } from '../../components/layout/LandingProductShowcase';
+import type { BeforeInstallPromptEvent } from '../../components/layout/InstallAccessModal';
 import { applyTheme, getInitialTheme, type ThemeMode } from '../../utils/theme';
 
 const InteractiveWalkthrough = lazy(() =>
-  import('../../components/InteractiveWalkthrough').then((m) => ({
+  import('../../components/layout/InteractiveWalkthrough').then((m) => ({
     default: m.InteractiveWalkthrough,
   })),
 );
 const InstallAccessModal = lazy(() =>
-  import('../../components/InstallAccessModal').then((m) => ({
+  import('../../components/layout/InstallAccessModal').then((m) => ({
     default: m.InstallAccessModal,
   })),
 );
 const PublicPagesModal = lazy(() =>
-  import('../../components/PublicPagesModal').then((m) => ({
+  import('../../components/layout/PublicPagesModal').then((m) => ({
     default: m.PublicPagesModal,
   })),
 );
 const ContactModal = lazy(() =>
-  import('../../components/ContactModal').then((m) => ({
+  import('../../components/layout/ContactModal').then((m) => ({
     default: m.ContactModal,
   })),
 );

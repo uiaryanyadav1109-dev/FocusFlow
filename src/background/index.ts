@@ -1,4 +1,4 @@
-import { handleMessage, reconcile } from '../shared/engine';
+import { handleMessage, reconcile } from '../engine/engine';
 import { APP_VERSION } from '../shared/config';
 import { repo } from '../services/repository';
 import { notificationService } from '../services/notification';

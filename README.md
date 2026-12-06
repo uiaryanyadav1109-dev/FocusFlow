@@ -56,11 +56,11 @@
 
 | Area | Implemented Capabilities | Primary Modules |
 |---|---|---|
-| **Focus &amp; Deep Work** | Timestamp-accurate Pomodoro &amp; custom timers, break extensions, fullscreen **Zen Mode**, Focus Recovery, and offline Web Audio **Ambient Studio** | [`engine.ts`](./src/shared/engine.ts) · [`ActiveSession.tsx`](./src/components/ActiveSession.tsx) |
-| **Tasks, Planning &amp; Notes** | Task Manager with List &amp; Kanban views, priorities, subtasks, CSV/JSON import, soft-delete Trash recovery, Daily Planning, Time Blocking Calendar, Focus Profiles, Rituals, Habit Tracker, Scratchpad, and Focus Journal | [`Tasks.tsx`](./src/components/Tasks.tsx) · [`FocusPlanning.tsx`](./src/components/FocusPlanning.tsx) · [`FocusJournal.tsx`](./src/components/FocusJournal.tsx) |
-| **Analytics &amp; Gamification** | Real-session analytics, 10-week Consistency Map, Weekly Reports, searchable Focus History, XP ledger, levels, streaks, and achievements | [`Analytics.tsx`](./src/components/Analytics.tsx) · [`FocusConsistencyMap.tsx`](./src/components/FocusConsistencyMap.tsx) · [`GamificationWidget.tsx`](./src/components/GamificationWidget.tsx) |
-| **Auth &amp; Account Security** | Protected `#app/*` and `/app` dashboard routes, Email/Password &amp; Google OAuth sign-in, profile editing, password updates, active session status, and single/all-device sign-out | [`App.tsx`](./src/web/App.tsx) · [`AuthPortalModal.tsx`](./src/components/AuthPortalModal.tsx) · [`SettingsView.tsx`](./src/components/SettingsView.tsx) |
-| **Distraction Control &amp; UI** | Website Blocker with domain rules &amp; strictness modes, Light/Dark themes, and redesigned `FocusCursor` | [`Rules.tsx`](./src/components/Rules.tsx) · [`FocusCursor.tsx`](./src/components/FocusCursor.tsx) |
+| **Focus &amp; Deep Work** | Timestamp-accurate Pomodoro &amp; custom timers, break extensions, fullscreen **Zen Mode**, Focus Recovery, and offline Web Audio **Ambient Studio** | [`engine.ts`](./src/engine/engine.ts) · [`ActiveSession.tsx`](./src/components/focus/ActiveSession.tsx) |
+| **Tasks, Planning &amp; Notes** | Task Manager with List &amp; Kanban views, priorities, subtasks, CSV/JSON import, soft-delete Trash recovery, Daily Planning, Time Blocking Calendar, Focus Profiles, Rituals, Habit Tracker, Scratchpad, and Focus Journal | [`Tasks.tsx`](./src/components/tasks/Tasks.tsx) · [`FocusPlanning.tsx`](./src/components/planning/FocusPlanning.tsx) · [`FocusJournal.tsx`](./src/components/planning/FocusJournal.tsx) |
+| **Analytics &amp; Gamification** | Real-session analytics, 10-week Consistency Map, Weekly Reports, searchable Focus History, XP ledger, levels, streaks, and achievements | [`Analytics.tsx`](./src/components/analytics/Analytics.tsx) · [`FocusConsistencyMap.tsx`](./src/components/analytics/FocusConsistencyMap.tsx) · [`GamificationWidget.tsx`](./src/components/analytics/GamificationWidget.tsx) |
+| **Auth &amp; Account Security** | Protected `#app/*` and `/app` dashboard routes, Email/Password &amp; Google OAuth sign-in, profile editing, password updates, active session status, and single/all-device sign-out | [`App.tsx`](./src/web/App.tsx) · [`AuthPortalModal.tsx`](./src/components/auth/AuthPortalModal.tsx) · [`SettingsView.tsx`](./src/components/settings/SettingsView.tsx) |
+| **Distraction Control &amp; UI** | Website Blocker with domain rules &amp; strictness modes, Light/Dark themes, and redesigned `FocusCursor` | [`Rules.tsx`](./src/components/blocker/Rules.tsx) · [`FocusCursor.tsx`](./src/components/ui/FocusCursor.tsx) |
 
 <p align="center">
   <img src="./assets/readme/section-divider.svg" alt="" width="860" />
@@ -153,10 +153,10 @@ flowchart LR
 
 | Step | Action | What Happens | View / Module |
 |---|---|---|---|
-| **1. Sign In** | Open [FocusFlow](https://focusflow-focusly.vercel.app/) and authenticate via Email/Password or Google OAuth | `AuthPortalModal` establishes a Supabase session and unlocks `#app/*` routes | [`AuthPortalModal.tsx`](./src/components/AuthPortalModal.tsx) |
-| **2. Organize** | Create tasks, set priorities/subtasks, or schedule blocks in Daily Planning | Changes persist immediately to local storage and queue for cloud sync | [`Tasks.tsx`](./src/components/Tasks.tsx) · [`FocusPlanning.tsx`](./src/components/FocusPlanning.tsx) |
-| **3. Focus** | Start a Pomodoro or custom sprint, optionally enable Zen Mode, Ambient Studio, and Website Blocker | `engine.ts` tracks timestamp-accurate intervals; extension enforces domain rules | [`ActiveSession.tsx`](./src/components/ActiveSession.tsx) · [`Rules.tsx`](./src/components/Rules.tsx) |
-| **4. Review &amp; Protect** | Inspect the 10-week heatmap, Weekly Report, XP, or manage sessions/backups in Settings | Export JSON/CSV, recover soft-deleted tasks from Trash, or sign out without losing data | [`Analytics.tsx`](./src/components/Analytics.tsx) · [`SettingsView.tsx`](./src/components/SettingsView.tsx) |
+| **1. Sign In** | Open [FocusFlow](https://focusflow-focusly.vercel.app/) and authenticate via Email/Password or Google OAuth | `AuthPortalModal` establishes a Supabase session and unlocks `#app/*` routes | [`AuthPortalModal.tsx`](./src/components/auth/AuthPortalModal.tsx) |
+| **2. Organize** | Create tasks, set priorities/subtasks, or schedule blocks in Daily Planning | Changes persist immediately to local storage and queue for cloud sync | [`Tasks.tsx`](./src/components/tasks/Tasks.tsx) · [`FocusPlanning.tsx`](./src/components/planning/FocusPlanning.tsx) |
+| **3. Focus** | Start a Pomodoro or custom sprint, optionally enable Zen Mode, Ambient Studio, and Website Blocker | `engine.ts` tracks timestamp-accurate intervals; extension enforces domain rules | [`ActiveSession.tsx`](./src/components/focus/ActiveSession.tsx) · [`Rules.tsx`](./src/components/blocker/Rules.tsx) |
+| **4. Review &amp; Protect** | Inspect the 10-week heatmap, Weekly Report, XP, or manage sessions/backups in Settings | Export JSON/CSV, recover soft-deleted tasks from Trash, or sign out without losing data | [`Analytics.tsx`](./src/components/analytics/Analytics.tsx) · [`SettingsView.tsx`](./src/components/settings/SettingsView.tsx) |
 
 <p align="center">
   <img src="./assets/readme/section-divider.svg" alt="" width="860" />
@@ -181,7 +181,46 @@ flowchart LR
 | **Protected Dashboards** | Unauthenticated visitors opening `#app` or `/app` routes are prompted to sign in before entering the workspace | [`src/web/App.tsx`](./src/web/App.tsx) |
 | **Automatic Local Saving** | Edits save automatically to `IndexedDB` and `localStorage`; `persistenceManager` tracks offline pending sync state and retries when back online | [`src/services/persistenceManager.ts`](./src/services/persistenceManager.ts) |
 | **Account-Isolated Cloud Sync** | When Supabase is configured, tasks, session records, XP, achievements, and settings sync to PostgreSQL tables protected by Row Level Security | [`src/services/cloudSync.ts`](./src/services/cloudSync.ts) · [`supabase/migrations/`](./supabase/migrations/) |
-| **Non-Destructive Sign-Out &amp; Recovery** | Signing out or letting a session expire does not delete user data; tasks support soft-delete Trash recovery and full workspace data can be exported/restored as JSON or CSV | [`src/components/SettingsView.tsx`](./src/components/SettingsView.tsx) |
+| **Non-Destructive Sign-Out &amp; Recovery** | Signing out or letting a session expire does not delete user data; tasks support soft-delete Trash recovery and full workspace data can be exported/restored as JSON or CSV | [`src/components/settings/SettingsView.tsx`](./src/components/settings/SettingsView.tsx) |
+
+<p align="center">
+  <img src="./assets/readme/section-divider.svg" alt="" width="860" />
+</p>
+
+## Repository Structure
+
+```text
+focusflow/
+├── assets/readme/          # Animated SVG banners & README product screenshots
+├── docs/reports/           # Historical security, sync, stabilization & release reports
+├── public/                 # Manifests (MV3 + PWA), sw.js, icons, legal & error HTML
+├── src/
+│   ├── background/         # Chrome Extension Manifest V3 service worker
+│   ├── components/
+│   │   ├── analytics/      # Analytics, Consistency Map, Weekly Report, XP & Coach
+│   │   ├── audio/          # Ambient sound player & visualizer
+│   │   ├── auth/           # Auth modal, account & cloud sync managers
+│   │   ├── blocker/        # Website blocker rules & simulator
+│   │   ├── dashboard/      # Dashboard overview widgets & hero timer
+│   │   ├── focus/          # Active session, Zen Mode, breaks, rituals & scratchpad
+│   │   ├── layout/         # Navbar, footer, help, search, onboarding & notifications
+│   │   ├── planning/       # Daily planning, time blocking, habits & journal
+│   │   ├── settings/       # Settings view & JSON/CSV export/restore
+│   │   ├── tasks/          # Existing task manager, checklist & project manager
+│   │   └── ui/             # Shared UI primitives, Ring, logo, loader & error views
+│   ├── content/            # Chrome Extension content script
+│   ├── dashboard/          # Extension options dashboard entry
+│   ├── engine/             # Timer state engine & distraction overlay logic
+│   ├── hooks/              # Consolidated React hooks (useFocusWorkspace, useNow)
+│   ├── popup/              # Chrome Extension popup UI
+│   ├── services/           # Supabase, cloudSync, persistence, storage, audio & repo
+│   ├── shared/             # Cross-surface domain logic, config & feature modules
+│   ├── types/              # Shared TypeScript interfaces
+│   ├── utils/              # Time, analytics, domain, gamification & theme helpers
+│   └── web/                # Web/PWA router & landing page
+├── supabase/migrations/    # PostgreSQL schema & RLS policies
+└── tests/                  # 13 unit, integration, sync, auth & security suites
+```
 
 <p align="center">
   <img src="./assets/readme/section-divider.svg" alt="" width="860" />

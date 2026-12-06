@@ -16,7 +16,7 @@ import {
   computeReadinessProgress,
   DEFAULT_READINESS_ITEMS,
   loadReadinessItems,
-} from '../src/components/LaunchReadinessModal';
+} from '../src/components/layout/LaunchReadinessModal';
 import { sanitizeSessionRecords, summarize } from '../src/utils/analytics';
 import { calculateLevel, generateSessionXPTransactions } from '../src/utils/gamification';
 import { generateDueReminders, isWithinQuietHours } from '../src/shared/notifications';
@@ -28,8 +28,8 @@ import {
   resolveSafeDisplayName,
   selectActivityMessage,
   selectSecondaryMessage,
-} from '../src/components/DashboardLiveGreeting';
-import { evaluatePasswordStrength } from '../src/components/AuthPortalModal';
+} from '../src/components/dashboard/DashboardLiveGreeting';
+import { evaluatePasswordStrength } from '../src/components/auth/AuthPortalModal';
 import {
   ALL_WIDGET_IDS,
   applyLayoutPreset,

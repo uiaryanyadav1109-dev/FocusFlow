@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { sanitizeUserErrorMessage } from '../src/components/ErrorStateView';
+import { sanitizeUserErrorMessage } from '../src/components/ui/ErrorStateView';
 
 console.log('--- 1. Error Sanitization tests ---');
 assert.equal(

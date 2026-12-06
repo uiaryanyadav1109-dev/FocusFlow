@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import { MemoryKV, setKV, IndexedDBKV } from '../src/shared/storage';
-import { handleMessage, reconcile } from '../src/shared/engine';
-import { repo } from '../src/shared/repository';
-import { DAY, insight, startOfDay, startOfWeek, summarize, generateInsights, tagBreakdown, last7DaysSeries } from '../src/shared/analytics';
-import { matchRule, normalizeDomain, DEFAULT_RULES } from '../src/shared/domains';
-import { remainingMs } from '../src/shared/time';
+import { MemoryKV, setKV, IndexedDBKV } from '../src/services/storage';
+import { handleMessage, reconcile } from '../src/engine/engine';
+import { repo } from '../src/services/repository';
+import { DAY, insight, startOfDay, startOfWeek, summarize, generateInsights, tagBreakdown, last7DaysSeries } from '../src/utils/analytics';
+import { matchRule, normalizeDomain, DEFAULT_RULES } from '../src/utils/domains';
+import { remainingMs } from '../src/utils/time';
 import { audioEngine, MIX_PRESETS } from '../src/services/audio';
 import { calculateStreak, calculateLevel, checkAchievements } from '../src/utils/gamification';
 
