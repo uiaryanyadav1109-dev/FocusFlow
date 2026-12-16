@@ -149,6 +149,9 @@ chrome.storage?.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes.session) {
     void updateActionBadge();
   }
+  if (area === 'local' && changes.settings) {
+    void pingActiveTabs();
+  }
 });
 
 if (chrome.contextMenus?.onClicked) {

@@ -120,4 +120,24 @@ const bgSrc = fs.readFileSync(path.join(root, 'src', 'background', 'index.ts'), 
 assert.ok(bgSrc.includes('dailyGoalMinutes'), 'Background PUSH_SYNC_STATE must sync timer settings');
 assert.ok(bgSrc.includes('payload.session'), 'Background PUSH_SYNC_STATE must sync active session');
 
+console.log('--- 5. Extension popup auth, sync & MV3 contract tests ---');
+const popupSrc = fs.readFileSync(path.join(root, 'src', 'popup', 'Popup.tsx'), 'utf8');
+assert.ok(popupSrc.includes('ExtensionAuthView'), 'Popup must gate unauthenticated users with ExtensionAuthView');
+assert.ok(popupSrc.includes('performCloudSync'), 'Popup must sync authenticated state with Supabase');
+assert.ok(popupSrc.includes('persistenceManager'), 'Popup must display truthful persistenceManager sync state');
+assert.ok(
+  popupSrc.includes('Your FocusFlow data is saved to your account. Signing out will not delete'),
+  'Popup sign-out must confirm data safety',
+);
+
+const manifest = JSON.parse(
+  fs.readFileSync(path.join(root, 'public', 'manifest.json'), 'utf8'),
+) as { manifest_version: number; permissions: string[] };
+assert.equal(manifest.manifest_version, 3, 'Extension must use Manifest V3');
+assert.deepEqual(
+  manifest.permissions,
+  ['storage', 'alarms', 'notifications', 'contextMenus', 'activeTab'],
+  'Extension must request only minimal required permissions',
+);
+
 console.log('ALL UNIFIED SYNC TESTS PASSED!');

@@ -1,42 +1,71 @@
-import { useEffect, useState } from 'react';
-import { APP_VERSION } from '../shared/config';
+import { useCallback, useEffect, useState } from 'react';
 import {
   BarChart3,
+  Bell,
   Check,
   CheckCircle2,
   CheckSquare,
+  Cloud,
+  CloudOff,
   Edit2,
   ExternalLink,
   Globe,
   Headphones,
+  LayoutDashboard,
+  LogOut,
+  Monitor,
+  Moon,
   Play,
   Plus,
+  RefreshCw,
   Settings as SettingsIcon,
   Shield,
   ShieldOff,
   Square,
+  Sun,
   Timer,
   Trash2,
+  User as UserIcon,
   X,
   Zap,
 } from 'lucide-react';
+import { APP_VERSION, PRODUCTION_APP_URL } from '../shared/config';
 import { useFocusWorkspace } from '../hooks';
 import { ActiveSession } from '../components/focus/ActiveSession';
 import { SessionSetup } from '../components/focus/SessionSetup';
 import { AmbientPlayer } from '../components/audio/AmbientPlayer';
+import { ExtensionAuthView } from '../components/extension/ExtensionAuthView';
 import { startOfDay, summarize } from '../utils/analytics';
 import { calculateStreak } from '../utils/gamification';
-import { getLocalDateStr } from '../shared/planner';
 import { send } from '../services/client';
 import { repo } from '../services/repository';
+import { authService, isSupabaseConfigured, type SupabaseSession } from '../services/supabase';
+import { performCloudSync } from '../services/cloudSync';
+import { persistenceManager, type SaveStatusSnapshot } from '../services/persistenceManager';
 import { dur } from '../utils/time';
 import { isValidDomain, matchRule, normalizeDomain } from '../utils/domains';
 import { cx } from '../components/ui/primitives';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { SplashLoader } from '../components/ui/SplashLoader';
-import type { CaptureType, InboxItem, Rule, Sensitivity, TaskItem, TaskPriority } from '../types';
+import type {
+  CaptureType,
+  InboxItem,
+  Rule,
+  Sensitivity,
+  TaskItem,
+  TaskPriority,
+  ThemeMode,
+} from '../types';
 
-function openDashboard(hashRoute?: string) {
+function openExternalUrl(url: string) {
+  if (typeof chrome !== 'undefined' && chrome.tabs?.create) {
+    void chrome.tabs.create({ url });
+  } else {
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+}
+
+function openExtensionDashboard(hashRoute?: string) {
   const target = hashRoute ? `dashboard.html#app/${hashRoute}` : 'dashboard.html';
   if (typeof chrome !== 'undefined' && chrome.tabs?.create && chrome.runtime?.getURL) {
     void chrome.tabs.create({ url: chrome.runtime.getURL(target) });
@@ -47,23 +76,36 @@ function openDashboard(hashRoute?: string) {
   }
 }
 
-type PopupTab = 'timer' | 'tasks' | 'blocker' | 'capture' | 'stats' | 'audio';
+type PopupTab = 'overview' | 'timer' | 'tasks' | 'blocker' | 'capture' | 'settings';
 
 export function Popup() {
+  const [authSession, setAuthSession] = useState<SupabaseSession | null>(() =>
+    authService.getSession(),
+  );
   const { state, error: workspaceError, retry: retryWorkspace } = useFocusWorkspace();
-  const [tab, setTab] = useState<PopupTab>('timer');
+  const [tab, setTab] = useState<PopupTab>('overview');
   const [tasks, setTasks] = useState<TaskItem[]>([]);
+  const [showAudioDrawer, setShowAudioDrawer] = useState(false);
 
-  // Quick-add & edit task state
+  // Sync & online status
+  const [saveSnapshot, setSaveSnapshot] = useState<SaveStatusSnapshot>(() =>
+    persistenceManager.getSnapshot(),
+  );
+  const [syncingNow, setSyncingNow] = useState(false);
+  const [syncFeedback, setSyncFeedback] = useState<string | null>(null);
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine !== false : true,
+  );
+
+  // Quick-add & edit task state (existing TaskItem model)
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskPriority, setNewTaskPriority] = useState<TaskPriority>('medium');
-  const [newTaskDueDate, setNewTaskDueDate] = useState('');
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [editingTaskTitle, setEditingTaskTitle] = useState('');
 
   // Quick capture state
   const [captureText, setCaptureText] = useState('');
-  const [captureType, setCaptureType] = useState<CaptureType>('task');
+  const [captureType, setCaptureType] = useState<CaptureType>('distraction');
   const [addToScratchpad, setAddToScratchpad] = useState(true);
   const [captureSaved, setCaptureSaved] = useState(false);
 
@@ -76,6 +118,67 @@ export function Popup() {
   const [blockDomainInput, setBlockDomainInput] = useState('');
   const [blockerMsg, setBlockerMsg] = useState<{ text: string; isError?: boolean } | null>(null);
 
+  // Subscribe to auth state changes
+  useEffect(() => {
+    const unsub = authService.onAuthStateChange((s) => {
+      setAuthSession(s);
+    });
+    return unsub;
+  }, []);
+
+  // Refresh expiring token on popup open
+  useEffect(() => {
+    const s = authService.getSession();
+    if (!s || !isSupabaseConfigured) return;
+    const nowSec = Math.floor(Date.now() / 1000);
+    if ((s.expires_at ?? 0) <= nowSec + 60) {
+      void authService.refreshSession();
+    }
+  }, []);
+
+  // Subscribe to persistenceManager & online/offline status
+  useEffect(() => {
+    const unsub = persistenceManager.subscribe((snap) => {
+      setSaveSnapshot(snap);
+    });
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      unsub();
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  const triggerSync = useCallback(async (manual = false) => {
+    if (!authService.getSession() || !isSupabaseConfigured) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      if (manual) setSyncFeedback('Offline — changes queued locally.');
+      return;
+    }
+    setSyncingNow(true);
+    if (manual) setSyncFeedback(null);
+    try {
+      const res = await performCloudSync();
+      if (manual) {
+        setSyncFeedback(res.message);
+        window.setTimeout(() => setSyncFeedback(null), 3500);
+      }
+    } finally {
+      setSyncingNow(false);
+    }
+  }, []);
+
+  // Sync on open when authenticated + when coming back online
+  useEffect(() => {
+    if (authSession && isOnline && isSupabaseConfigured) {
+      void triggerSync(false);
+    }
+  }, [authSession?.user?.id, isOnline, triggerSync]);
+
+  // Load tasks & subscribe to repo changes
   useEffect(() => {
     let alive = true;
     const loadTasks = async () => {
@@ -92,7 +195,7 @@ export function Popup() {
       alive = false;
       unsub();
     };
-  }, []);
+  }, [authSession?.user?.id]);
 
   // Sync theme to document root for light/dark support
   useEffect(() => {
@@ -130,13 +233,25 @@ export function Popup() {
       .catch(() => {});
   }, [tab]);
 
+  // Require authenticated FocusFlow account
+  if (!authSession) {
+    return (
+      <ExtensionAuthView
+        onAuthenticated={() => {
+          setAuthSession(authService.getSession());
+          retryWorkspace();
+        }}
+        onOpenWebsite={(url) => openExternalUrl(url || PRODUCTION_APP_URL)}
+      />
+    );
+  }
+
   if (!state) {
     return <SplashLoader compact error={workspaceError} onRetry={retryWorkspace} />;
   }
 
   const { session, history, settings } = state;
   const now = Date.now();
-  const todayKey = getLocalDateStr();
   const today = summarize(history, startOfDay(now));
   const streak = calculateStreak(history, now);
 
@@ -161,6 +276,12 @@ export function Popup() {
       matchedCurrentRule.action !== 'allow',
   );
 
+  const userDisplayName =
+    authSession.user.user_metadata?.display_name ||
+    authSession.user.user_metadata?.full_name ||
+    authSession.user.email?.split('@')[0] ||
+    'Focus User';
+
   const pingCurrentTab = () => {
     if (
       currentTabInfo.id != null &&
@@ -169,6 +290,18 @@ export function Popup() {
     ) {
       chrome.tabs.sendMessage(currentTabInfo.id, { type: 'RECHECK' }).catch(() => {});
     }
+  };
+
+  const handleQuickStartFocus = async () => {
+    await send({
+      type: 'START',
+      goal: pendingTasks[0]?.title || 'Focused Work Sprint',
+      tag: 'Deep Work',
+      minutes: settings.defaultFocusDuration || 25,
+      sensitivity: settings.defaultSensitivity || 'moderate',
+    });
+    setTab('timer');
+    void triggerSync(false);
   };
 
   const handleAddTask = async () => {
@@ -180,29 +313,32 @@ export function Popup() {
       completed: false,
       status: 'todo',
       priority: newTaskPriority,
-      dueDate: newTaskDueDate || undefined,
       createdAt: Date.now(),
+      updatedAt: Date.now(),
     };
     const next = [created, ...tasks];
     setTasks(next);
     setNewTaskTitle('');
-    setNewTaskDueDate('');
     await repo.saveTasks(next);
+    void triggerSync(false);
   };
 
   const handleToggleTask = async (id: string) => {
+    const ts = Date.now();
     const next = tasks.map((t) =>
       t.id === id
         ? {
             ...t,
             completed: !t.completed,
             status: (!t.completed ? 'completed' : 'todo') as TaskItem['status'],
-            completedAt: !t.completed ? Date.now() : undefined,
+            completedAt: !t.completed ? ts : undefined,
+            updatedAt: ts,
           }
         : t,
     );
     setTasks(next);
     await repo.saveTasks(next);
+    void triggerSync(false);
   };
 
   const handleSaveTaskEdit = async (id: string) => {
@@ -211,16 +347,20 @@ export function Popup() {
       setEditingTaskId(null);
       return;
     }
-    const next = tasks.map((t) => (t.id === id ? { ...t, title: trimmed } : t));
+    const next = tasks.map((t) =>
+      t.id === id ? { ...t, title: trimmed, updatedAt: Date.now() } : t,
+    );
     setTasks(next);
     setEditingTaskId(null);
     await repo.saveTasks(next);
+    void triggerSync(false);
   };
 
   const handleDeleteTask = async (id: string) => {
     const next = tasks.filter((t) => t.id !== id);
     setTasks(next);
     await repo.saveTasks(next);
+    void triggerSync(false);
   };
 
   const handleQuickCapture = async () => {
@@ -246,6 +386,7 @@ export function Popup() {
     setCaptureText('');
     setCaptureSaved(true);
     window.setTimeout(() => setCaptureSaved(false), 2000);
+    void triggerSync(false);
   };
 
   const handleToggleCurrentSiteBlock = async () => {
@@ -259,32 +400,39 @@ export function Popup() {
         r.domain === domain ? { ...r, enabled: nextEnabled } : r,
       );
       setBlockerMsg({
-        text: nextEnabled
-          ? `Rule enabled for ${domain}.`
-          : `Unblocked ${domain}.`,
+        text: `${domain} ${nextEnabled ? 'shielded' : 'unshielded'}.`,
       });
     } else {
       nextRules = [{ domain, category: 'Custom', enabled: true, action: 'nudge' }, ...settings.rules];
-      setBlockerMsg({ text: `Added ${domain} to blocklist.` });
+      setBlockerMsg({ text: `Added ${domain} to Website Shield.` });
     }
     await repo.saveSettings({ ...settings, rules: nextRules });
     pingCurrentTab();
+    void triggerSync(false);
+    window.setTimeout(() => setBlockerMsg(null), 2500);
   };
 
-  const handleAddBlockDomain = async () => {
-    const normalized = normalizeDomain(blockDomainInput);
-    if (!normalized || !isValidDomain(normalized)) {
+  const handleAddRule = async () => {
+    const raw = blockDomainInput.trim();
+    const dom = normalizeDomain(raw);
+    if (!dom || !isValidDomain(dom)) {
       setBlockerMsg({ text: 'Enter a valid domain (e.g. youtube.com).', isError: true });
       return;
     }
-    const exists = settings.rules.some((r) => r.domain === normalized);
-    const nextRules: Rule[] = exists
-      ? settings.rules.map((r) => (r.domain === normalized ? { ...r, enabled: true } : r))
-      : [{ domain: normalized, category: 'Custom', enabled: true, action: 'nudge' }, ...settings.rules];
+    if (settings.rules.some((r) => r.domain === dom)) {
+      setBlockerMsg({ text: `${dom} is already in your blocklist.`, isError: true });
+      return;
+    }
+    const nextRules: Rule[] = [
+      { domain: dom, category: 'Custom', enabled: true, action: 'nudge' },
+      ...settings.rules,
+    ];
     await repo.saveSettings({ ...settings, rules: nextRules });
     setBlockDomainInput('');
-    setBlockerMsg({ text: `Shield rule saved for ${normalized}.` });
+    setBlockerMsg({ text: `Added ${dom} to Website Shield.` });
     pingCurrentTab();
+    void triggerSync(false);
+    window.setTimeout(() => setBlockerMsg(null), 2500);
   };
 
   const handleToggleRule = async (domain: string) => {
@@ -293,12 +441,29 @@ export function Popup() {
     );
     await repo.saveSettings({ ...settings, rules: nextRules });
     pingCurrentTab();
+    void triggerSync(false);
   };
 
   const handleDeleteRule = async (domain: string) => {
     const nextRules = settings.rules.filter((r) => r.domain !== domain);
     await repo.saveSettings({ ...settings, rules: nextRules });
     pingCurrentTab();
+    void triggerSync(false);
+  };
+
+  const handleUpdateTheme = async (theme: ThemeMode) => {
+    await repo.saveSettings({ ...settings, theme });
+    void triggerSync(false);
+  };
+
+  const handleToggleNotifications = async () => {
+    await repo.saveSettings({ ...settings, notifications: !settings.notifications });
+    void triggerSync(false);
+  };
+
+  const handleSignOut = async () => {
+    await authService.signOut('local');
+    setAuthSession(null);
   };
 
   const sessionStatusLabel = !session
@@ -311,19 +476,31 @@ export function Popup() {
           ? 'Paused'
           : 'Reflect';
 
+  const syncBadgeLabel = !isOnline
+    ? 'Offline'
+    : syncingNow || saveSnapshot.state === 'syncing'
+      ? 'Syncing...'
+      : saveSnapshot.state === 'error'
+        ? 'Sync Error'
+        : !isSupabaseConfigured
+          ? 'Local'
+          : saveSnapshot.pendingSync
+            ? 'Pending'
+            : 'Synced';
+
   const inputClass =
     'rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-2.5 py-1.5 text-xs text-[var(--foreground)] placeholder:text-[var(--foreground-muted)] focus:border-[var(--gold)] focus:outline-none';
 
   return (
-    <div className="w-[380px] max-w-full max-h-[580px] overflow-y-auto bg-[var(--background)] p-3.5 text-[var(--foreground)] flex flex-col justify-between">
+    <div className="w-[400px] max-w-full max-h-[580px] overflow-y-auto bg-[var(--background)] p-3.5 text-[var(--foreground)] flex flex-col justify-between">
       <div>
         {/* Header Bar */}
-        <div className="mb-3 flex items-center justify-between border-b border-[var(--border)] pb-2.5">
+        <div className="mb-3 flex items-center justify-between border-b border-[var(--border)] pb-2.5 gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <BrandLogo size="sm" />
             <span
               className={cx(
-                'rounded-full border px-2 py-0.5 text-[10px] font-semibold',
+                'rounded-full border px-2 py-0.5 text-[10px] font-semibold shrink-0',
                 session?.status === 'active'
                   ? 'border-[var(--gold-border)] bg-[var(--gold-soft)] text-[var(--gold)]'
                   : session?.status === 'break'
@@ -338,46 +515,46 @@ export function Popup() {
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              onClick={() => setTab('blocker')}
-              title={
-                masterBlockingOn
-                  ? `Website Shield ON (${enabledRulesCount} active rules)`
-                  : 'Website Shield OFF'
-              }
+              onClick={() => void triggerSync(true)}
+              title={`Cloud sync status: ${syncBadgeLabel}. Click to sync now.`}
               className={cx(
                 'inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-medium transition-colors',
-                masterBlockingOn
-                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
-                  : 'border-[var(--border)] bg-[var(--surface)] text-[var(--foreground-muted)]',
+                !isOnline || saveSnapshot.state === 'error'
+                  ? 'border-amber-500/30 bg-amber-500/10 text-amber-400'
+                  : 'border-[var(--border)] bg-[var(--surface)] text-[var(--foreground-secondary)] hover:text-[var(--foreground)]',
               )}
             >
-              {masterBlockingOn ? <Shield size={11} /> : <ShieldOff size={11} />}
-              <span>{enabledRulesCount}</span>
+              {!isOnline ? (
+                <CloudOff size={10} />
+              ) : (
+                <Cloud size={10} className={syncingNow ? 'animate-pulse text-[var(--gold)]' : ''} />
+              )}
+              <span>{syncBadgeLabel}</span>
             </button>
 
             <button
               type="button"
-              onClick={() => openDashboard('settings')}
-              title="Open FocusFlow Settings"
-              aria-label="Open FocusFlow Settings"
+              onClick={() => setTab('settings')}
+              title={`Signed in as ${userDisplayName}`}
+              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-[10px] text-[var(--foreground-secondary)] hover:text-[var(--foreground)] max-w-[96px]"
+            >
+              <UserIcon size={10} className="shrink-0 text-[var(--gold)]" />
+              <span className="truncate">{userDisplayName}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openExternalUrl(`${PRODUCTION_APP_URL}#app/overview`)}
+              title="Open Full FocusFlow Website"
+              aria-label="Open Full FocusFlow Website"
               className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-1.5 text-[var(--foreground-secondary)] hover:text-[var(--foreground)] transition-colors"
             >
-              <SettingsIcon size={12} />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => openDashboard()}
-              title="Open Full Dashboard"
-              className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-[11px] text-[var(--foreground-secondary)] hover:text-[var(--foreground)] transition-colors"
-            >
-              <span>App</span>
               <ExternalLink size={11} />
             </button>
           </div>
         </div>
 
-        {/* Compact Navigation Tabs */}
+        {/* 6-Tab Navigation */}
         <div
           role="tablist"
           aria-label="Popup sections"
@@ -385,12 +562,12 @@ export function Popup() {
         >
           {(
             [
+              { id: 'overview', label: 'Home', icon: LayoutDashboard },
               { id: 'timer', label: 'Focus', icon: Timer },
               { id: 'tasks', label: 'Tasks', icon: CheckSquare },
               { id: 'blocker', label: 'Shield', icon: Shield },
               { id: 'capture', label: 'Capture', icon: Zap },
-              { id: 'stats', label: 'Today', icon: BarChart3 },
-              { id: 'audio', label: 'Audio', icon: Headphones },
+              { id: 'settings', label: 'Account', icon: SettingsIcon },
             ] as const
           ).map((item) => {
             const Icon = item.icon;
@@ -415,7 +592,94 @@ export function Popup() {
           })}
         </div>
 
-        {/* TAB 1: FOCUS TIMER */}
+        {/* TAB 1: OVERVIEW */}
+        {tab === 'overview' && (
+          <div className="space-y-2.5 animate-fade-in">
+            {/* Active Session or Quick Start Card */}
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] uppercase tracking-wider text-[var(--foreground-muted)] font-semibold">
+                  {session ? `Active · ${sessionStatusLabel}` : 'Focus Workspace'}
+                </span>
+                <span
+                  className={cx(
+                    'inline-flex items-center gap-1 text-[10px] font-medium',
+                    masterBlockingOn ? 'text-emerald-400' : 'text-[var(--foreground-muted)]',
+                  )}
+                >
+                  {masterBlockingOn ? <Shield size={10} /> : <ShieldOff size={10} />}
+                  {masterBlockingOn ? `${enabledRulesCount} shielded` : 'Shield off'}
+                </span>
+              </div>
+
+              {session ? (
+                <ActiveSession session={session} compact={true} />
+              ) : (
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold truncate">
+                      {pendingTasks[0]?.title || 'Ready for deep work'}
+                    </div>
+                    <div className="text-[11px] text-[var(--foreground-secondary)]">
+                      {settings.defaultFocusDuration || 25}m Pomodoro sprint
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleQuickStartFocus()}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--gold)] px-3 py-1.5 text-xs font-semibold text-[var(--gold-foreground)] shrink-0"
+                  >
+                    <Play size={11} /> Start
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Today's Productivity Summary */}
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2.5">
+                <div className="text-sm font-semibold tabular-nums">{dur(today.focusedMs)}</div>
+                <div className="text-[10px] text-[var(--foreground-muted)]">Focused</div>
+              </div>
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2.5">
+                <div className="text-sm font-semibold tabular-nums">
+                  {completedTodayCount}/{totalTodayRelevance}
+                </div>
+                <div className="text-[10px] text-[var(--foreground-muted)]">Tasks</div>
+              </div>
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2.5">
+                <div className="text-sm font-semibold tabular-nums text-[var(--gold)]">
+                  {streak.currentStreak}d
+                </div>
+                <div className="text-[10px] text-[var(--foreground-muted)]">Streak</div>
+              </div>
+            </div>
+
+            {/* Quick Navigation Shortcuts */}
+            <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+              <button
+                type="button"
+                onClick={() => openExternalUrl(`${PRODUCTION_APP_URL}#app/overview`)}
+                className="flex items-center justify-between rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2 text-[var(--foreground-secondary)] hover:text-[var(--foreground)]"
+              >
+                <span>Open Dashboard</span>
+                <ExternalLink size={11} />
+              </button>
+              <button
+                type="button"
+                onClick={() => openExternalUrl(`${PRODUCTION_APP_URL}#app/analytics`)}
+                className="flex items-center justify-between rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2 text-[var(--foreground-secondary)] hover:text-[var(--foreground)]"
+              >
+                <span className="inline-flex items-center gap-1">
+                  <BarChart3 size={11} /> Analytics
+                </span>
+                <ExternalLink size={11} />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 2: FOCUS TIMER */}
         {tab === 'timer' && (
           <div className="space-y-3 animate-fade-in">
             {session ? (
@@ -424,179 +688,126 @@ export function Popup() {
               <SessionSetup settings={settings} compact={true} />
             )}
 
-            {/* Compact Today Progress Strip */}
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2.5 space-y-2">
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="text-[var(--foreground-secondary)]">
-                  Sessions today:{' '}
-                  <strong className="text-[var(--foreground)]">{today.completed}</strong>
-                </span>
-                <span className="text-[var(--foreground-secondary)]">
-                  Tasks:{' '}
-                  <strong className="text-[var(--foreground)]">
-                    {completedTodayCount}/{totalTodayRelevance}
-                  </strong>
-                </span>
-              </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--background-secondary)]">
-                <div
-                  className="h-full rounded-full bg-[var(--gold)] transition-all duration-300"
-                  style={{ width: `${taskProgressPct}%` }}
-                />
-              </div>
-            </div>
+            <button
+              type="button"
+              onClick={() => setShowAudioDrawer((v) => !v)}
+              className="flex w-full items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--foreground-secondary)] hover:text-[var(--foreground)]"
+            >
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <Headphones size={12} className="text-[var(--gold)]" />
+                Ambient Sound Studio
+              </span>
+              <span className="text-[10px]">{showAudioDrawer ? 'Hide' : 'Show'}</span>
+            </button>
+
+            {showAudioDrawer && <AmbientPlayer compact={true} />}
           </div>
         )}
 
-        {/* TAB 2: QUICK TASK MANAGEMENT */}
+        {/* TAB 3: EXISTING TASKS */}
         {tab === 'tasks' && (
-          <div className="space-y-3">
-            {/* Quick-Add Form */}
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2.5 space-y-2">
-              <div className="flex gap-1.5">
-                <input
-                  type="text"
-                  value={newTaskTitle}
-                  onChange={(e) => setNewTaskTitle(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && void handleAddTask()}
-                  placeholder="Add a task..."
-                  aria-label="New task title"
-                  className={cx(inputClass, 'flex-1 min-w-0')}
-                />
-                <button
-                  type="button"
-                  onClick={() => void handleAddTask()}
-                  disabled={!newTaskTitle.trim()}
-                  className="inline-flex items-center gap-1 rounded-lg bg-[var(--gold)] px-2.5 py-1.5 text-xs font-semibold text-[var(--gold-foreground)] disabled:opacity-40 shrink-0"
-                >
-                  <Plus size={13} /> Add
-                </button>
-              </div>
-              <div className="flex items-center justify-between gap-2 text-[11px]">
-                <div className="flex items-center gap-1">
-                  {(['low', 'medium', 'high'] as const).map((p) => (
-                    <button
-                      key={p}
-                      type="button"
-                      onClick={() => setNewTaskPriority(p)}
-                      className={cx(
-                        'rounded-md border px-2 py-0.5 capitalize transition-colors',
-                        newTaskPriority === p
-                          ? 'border-[var(--gold-border)] bg-[var(--gold-soft)] text-[var(--gold)] font-semibold'
-                          : 'border-[var(--border)] text-[var(--foreground-muted)] hover:text-[var(--foreground)]',
-                      )}
-                    >
-                      {p}
-                    </button>
-                  ))}
-                </div>
-                <input
-                  type="date"
-                  value={newTaskDueDate}
-                  min={todayKey}
-                  onChange={(e) => setNewTaskDueDate(e.target.value)}
-                  aria-label="Due date"
-                  className={cx(inputClass, 'py-0.5 px-1.5 text-[10px]')}
-                />
-              </div>
+          <div className="space-y-2.5 animate-fade-in">
+            <div className="flex gap-1.5">
+              <input
+                type="text"
+                value={newTaskTitle}
+                onChange={(e) => setNewTaskTitle(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && void handleAddTask()}
+                placeholder="Add a task..."
+                aria-label="New task title"
+                className={cx(inputClass, 'flex-1')}
+              />
+              <select
+                value={newTaskPriority}
+                onChange={(e) => setNewTaskPriority(e.target.value as TaskPriority)}
+                aria-label="New task priority"
+                className={cx(inputClass, 'px-1.5')}
+              >
+                <option value="high">High</option>
+                <option value="medium">Med</option>
+                <option value="low">Low</option>
+              </select>
+              <button
+                type="button"
+                onClick={() => void handleAddTask()}
+                disabled={!newTaskTitle.trim()}
+                aria-label="Add task"
+                className="rounded-lg bg-[var(--gold)] px-2.5 py-1.5 text-xs font-semibold text-[var(--gold-foreground)] disabled:opacity-40"
+              >
+                <Plus size={14} />
+              </button>
             </div>
 
-            {/* Task List */}
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface)]">
+              <div
+                className="h-full rounded-full bg-[var(--gold)] transition-all duration-300"
+                style={{ width: `${taskProgressPct}%` }}
+              />
+            </div>
+
             {tasks.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[var(--border)] p-5 text-center text-xs text-[var(--foreground-muted)]">
-                No tasks yet. Add one above or open the full task manager.
+              <div className="rounded-xl border border-dashed border-[var(--border)] p-4 text-center text-xs text-[var(--foreground-muted)]">
+                No tasks yet. Add one above or sync with the website.
               </div>
             ) : (
               <div className="space-y-1.5 max-h-[250px] overflow-y-auto pr-0.5">
-                {tasks.slice(0, 12).map((t) => (
+                {tasks.slice(0, 20).map((t) => (
                   <div
                     key={t.id}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2 text-xs"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2 text-xs"
                   >
-                    <div className="flex items-center gap-2 min-w-0 flex-1">
-                      <button
-                        type="button"
-                        onClick={() => void handleToggleTask(t.id)}
-                        aria-label={t.completed ? 'Mark incomplete' : 'Mark complete'}
-                        className="shrink-0 text-[var(--foreground-secondary)] hover:text-[var(--gold)]"
-                      >
-                        {t.completed ? (
-                          <CheckCircle2 size={15} className="text-[var(--gold)]" />
-                        ) : (
-                          <Square size={15} />
-                        )}
-                      </button>
-
+                    <button
+                      type="button"
+                      onClick={() => void handleToggleTask(t.id)}
+                      className="flex items-center gap-2 min-w-0 flex-1 text-left"
+                    >
+                      {t.completed ? (
+                        <CheckCircle2 size={14} className="shrink-0 text-[var(--gold)]" />
+                      ) : (
+                        <Square size={14} className="shrink-0 text-[var(--foreground-muted)]" />
+                      )}
                       {editingTaskId === t.id ? (
                         <input
                           type="text"
                           value={editingTaskTitle}
                           onChange={(e) => setEditingTaskTitle(e.target.value)}
+                          onClick={(e) => e.stopPropagation()}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') void handleSaveTaskEdit(t.id);
                             if (e.key === 'Escape') setEditingTaskId(null);
                           }}
                           onBlur={() => void handleSaveTaskEdit(t.id)}
                           autoFocus
-                          className={cx(inputClass, 'flex-1 py-0.5 px-1.5 text-xs')}
+                          className={cx(inputClass, 'py-0.5 w-full')}
                         />
                       ) : (
-                        <div className="min-w-0 flex-1">
-                          <div
-                            className={cx(
-                              'truncate font-medium',
-                              t.completed && 'line-through text-[var(--foreground-muted)]',
-                            )}
-                          >
-                            {t.title}
-                          </div>
-                          {(t.priority || t.dueDate) && (
-                            <div className="flex items-center gap-1.5 text-[10px] text-[var(--foreground-muted)]">
-                              {t.priority && <span className="capitalize">{t.priority}</span>}
-                              {t.dueDate && <span>· {t.dueDate}</span>}
-                            </div>
+                        <span
+                          className={cx(
+                            'truncate',
+                            t.completed && 'line-through text-[var(--foreground-muted)]',
                           )}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-1 shrink-0">
-                      {!t.completed && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            void send({
-                              type: 'START',
-                              goal: t.title,
-                              tag: t.tag || 'Deep Work',
-                              minutes: t.estimatedMinutes || settings.defaultFocusDuration || 25,
-                              sensitivity: settings.defaultSensitivity || 'moderate',
-                              tasks: [t],
-                            });
-                            setTab('timer');
-                          }}
-                          title="Start focus on task"
-                          className="rounded-md bg-[var(--gold-soft)] p-1 text-[var(--gold)] hover:bg-[var(--gold)] hover:text-[var(--gold-foreground)] transition-colors"
                         >
-                          <Play size={11} fill="currentColor" />
-                        </button>
+                          {t.title}
+                        </span>
                       )}
+                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
                       <button
                         type="button"
                         onClick={() => {
                           setEditingTaskId(t.id);
                           setEditingTaskTitle(t.title);
                         }}
-                        title="Edit task"
-                        className="rounded-md p-1 text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
+                        aria-label={`Edit ${t.title}`}
+                        className="p-1 text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
                       >
                         <Edit2 size={11} />
                       </button>
                       <button
                         type="button"
                         onClick={() => void handleDeleteTask(t.id)}
-                        title="Delete task"
-                        className="rounded-md p-1 text-[var(--foreground-muted)] hover:text-rose-400"
+                        aria-label={`Delete ${t.title}`}
+                        className="p-1 text-[var(--foreground-muted)] hover:text-rose-400"
                       >
                         <Trash2 size={11} />
                       </button>
@@ -605,95 +816,58 @@ export function Popup() {
                 ))}
               </div>
             )}
-
-            <button
-              type="button"
-              onClick={() => openDashboard('tasks')}
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] py-1.5 text-[11px] font-medium text-[var(--foreground-secondary)] hover:text-[var(--foreground)] transition-colors"
-            >
-              Open Complete Task Manager &rarr;
-            </button>
           </div>
         )}
 
-        {/* TAB 3: SMART WEBSITE BLOCKER */}
+        {/* TAB 4: WEBSITE BLOCKER */}
         {tab === 'blocker' && (
-          <div className="space-y-3">
-            {/* Current Active Tab Quick Action */}
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Globe size={14} className="text-[var(--gold)] shrink-0" />
-                  <div className="min-w-0">
-                    <div className="text-[10px] uppercase tracking-wider text-[var(--foreground-muted)]">
-                      Current Website
-                    </div>
-                    <div className="text-xs font-semibold truncate">
-                      {currentTabInfo.domain || 'No web page active'}
-                    </div>
-                  </div>
+          <div className="space-y-2.5 animate-fade-in">
+            {/* Master Blocking Toggle */}
+            <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2">
+              <div className="text-xs">
+                <div className="font-semibold">Website Shield</div>
+                <div className="text-[10px] text-[var(--foreground-muted)]">
+                  {masterBlockingOn ? `${enabledRulesCount} active rules` : 'Paused across browser'}
                 </div>
-                {currentTabInfo.domain && (
-                  <button
-                    type="button"
-                    onClick={() => void handleToggleCurrentSiteBlock()}
-                    className={cx(
-                      'rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors shrink-0',
-                      isCurrentSiteBlocked
-                        ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                        : 'bg-rose-500/15 text-rose-400 border border-rose-500/30',
-                    )}
-                  >
-                    {isCurrentSiteBlocked ? 'Unblock Site' : 'Block Site'}
-                  </button>
-                )}
               </div>
-              {currentTabInfo.domain && (
-                <div className="text-[11px] text-[var(--foreground-secondary)]">
-                  Status:{' '}
-                  {isCurrentSiteBlocked
-                    ? session?.status === 'active'
-                      ? 'Actively shielded right now'
-                      : 'Rule active (enforced when focus session starts)'
-                    : !masterBlockingOn
-                      ? 'Master Shield is disabled'
-                      : 'Not blocked'}
-                </div>
-              )}
-            </div>
-
-            {/* Master Shield + Mode */}
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2.5 flex items-center justify-between gap-2 text-xs">
               <button
                 type="button"
-                onClick={() => void send({ type: 'TOGGLE_MASTER_BLOCKING', enabled: !masterBlockingOn })}
+                onClick={() => {
+                  void send({ type: 'TOGGLE_MASTER_BLOCKING', enabled: !masterBlockingOn });
+                  pingCurrentTab();
+                }}
                 className={cx(
-                  'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-medium',
+                  'rounded-lg border px-2.5 py-1 text-[11px] font-semibold',
                   masterBlockingOn
                     ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
-                    : 'border-[var(--border)] text-[var(--foreground-muted)]',
+                    : 'border-[var(--border)] bg-[var(--background-secondary)] text-[var(--foreground-secondary)]',
                 )}
               >
-                {masterBlockingOn ? <Shield size={12} /> : <ShieldOff size={12} />}
-                <span>{masterBlockingOn ? 'Shield On' : 'Shield Off'}</span>
+                {masterBlockingOn ? 'Enabled' : 'Disabled'}
               </button>
-
-              <select
-                value={settings.defaultSensitivity}
-                onChange={(e) =>
-                  void repo.saveSettings({
-                    ...settings,
-                    defaultSensitivity: e.target.value as Sensitivity,
-                  })
-                }
-                aria-label="Blocking sensitivity mode"
-                className={cx(inputClass, 'py-1 text-[11px]')}
-              >
-                <option value="gentle">Gentle Mode</option>
-                <option value="moderate">Moderate Mode</option>
-                <option value="strict">Strict Mode</option>
-              </select>
             </div>
+
+            {/* Active Tab Domain */}
+            {currentTabInfo.domain && (
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Globe size={13} className="shrink-0 text-[var(--gold)]" />
+                  <span className="truncate font-medium">{currentTabInfo.domain}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleToggleCurrentSiteBlock()}
+                  className={cx(
+                    'rounded-lg px-2.5 py-1 text-[11px] font-semibold shrink-0',
+                    isCurrentSiteBlocked
+                      ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
+                      : 'bg-[var(--gold)] text-[var(--gold-foreground)]',
+                  )}
+                >
+                  {isCurrentSiteBlocked ? 'Unshield' : 'Shield Site'}
+                </button>
+              </div>
+            )}
 
             {/* Add Domain */}
             <div className="flex gap-1.5">
@@ -701,25 +875,24 @@ export function Popup() {
                 type="text"
                 value={blockDomainInput}
                 onChange={(e) => setBlockDomainInput(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && void handleAddBlockDomain()}
-                placeholder="Add domain (e.g. reddit.com)"
-                aria-label="Domain to block"
+                onKeyDown={(e) => e.key === 'Enter' && void handleAddRule()}
+                placeholder="Add domain (e.g. x.com)"
+                aria-label="Block domain input"
                 className={cx(inputClass, 'flex-1')}
               />
               <button
                 type="button"
-                onClick={() => void handleAddBlockDomain()}
-                disabled={!blockDomainInput.trim()}
-                className="rounded-lg bg-[var(--gold)] px-2.5 py-1.5 text-xs font-semibold text-[var(--gold-foreground)] disabled:opacity-40"
+                onClick={() => void handleAddRule()}
+                className="rounded-lg bg-[var(--gold)] px-2.5 py-1.5 text-xs font-semibold text-[var(--gold-foreground)]"
               >
-                Add
+                <Plus size={14} />
               </button>
             </div>
 
             {blockerMsg && (
               <div
                 className={cx(
-                  'text-[11px] px-2 py-1 rounded-lg border',
+                  'text-[11px] px-2.5 py-1.5 rounded-lg border',
                   blockerMsg.isError
                     ? 'border-rose-500/30 bg-rose-500/10 text-rose-400'
                     : 'border-[var(--gold-border)] bg-[var(--gold-soft)] text-[var(--gold)]',
@@ -749,7 +922,7 @@ export function Popup() {
                     />
                     <span className="truncate font-medium">{r.domain}</span>
                   </button>
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <span className="text-[10px] text-[var(--foreground-muted)]">
                       {r.enabled ? 'On' : 'Off'}
                     </span>
@@ -768,20 +941,24 @@ export function Popup() {
           </div>
         )}
 
-        {/* TAB 4: QUICK DISTRACTION CAPTURE */}
+        {/* TAB 5: QUICK DISTRACTION CAPTURE */}
         {tab === 'capture' && (
-          <div className="space-y-3">
+          <div className="space-y-3 animate-fade-in">
             <input
               type="text"
               value={captureText}
               onChange={(e) => setCaptureText(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && void handleQuickCapture()}
-              placeholder="Capture a distracting thought, task, or note..."
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) {
+                  void handleQuickCapture();
+                }
+              }}
+              placeholder="Capture a distracting thought, note, or task..."
               aria-label="Quick capture input"
               className={cx(inputClass, 'w-full py-2')}
             />
             <div className="flex flex-wrap gap-1.5">
-              {(['task', 'idea', 'note', 'reminder', 'distraction'] as const).map((ct) => (
+              {(['distraction', 'task', 'idea', 'note', 'reminder'] as const).map((ct) => (
                 <button
                   key={ct}
                   type="button"
@@ -820,74 +997,146 @@ export function Popup() {
             </button>
             {captureSaved && (
               <div className="flex items-center justify-center gap-1 text-[11px] text-[var(--gold)]">
-                <Check size={12} /> Saved!
+                <Check size={12} /> Saved to your account!
               </div>
             )}
           </div>
         )}
 
-        {/* TAB 5: TODAY STATS */}
-        {tab === 'stats' && (
-          <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-2 text-center">
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3">
-                <div className="text-xl font-semibold tabular-nums">
-                  {dur(today.focusedMs)}
+        {/* TAB 6: ACCOUNT & SETTINGS */}
+        {tab === 'settings' && (
+          <div className="space-y-2.5 animate-fade-in">
+            {/* Account Card */}
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold truncate">{userDisplayName}</div>
+                  <div className="text-[11px] text-[var(--foreground-muted)] truncate">
+                    {authSession.user.email}
+                  </div>
                 </div>
-                <div className="text-[10px] uppercase tracking-wider text-[var(--foreground-muted)]">
-                  Focused Today
-                </div>
+                <button
+                  type="button"
+                  onClick={() => void triggerSync(true)}
+                  disabled={syncingNow}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] px-2.5 py-1 text-[11px] font-medium hover:border-[var(--gold-border)] disabled:opacity-50 shrink-0"
+                >
+                  <RefreshCw size={11} className={syncingNow ? 'animate-spin' : ''} />
+                  <span>{syncingNow ? 'Syncing' : 'Sync Now'}</span>
+                </button>
               </div>
-              <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3">
-                <div className="text-xl font-semibold tabular-nums text-[var(--gold)]">
-                  {streak.currentStreak}d
-                </div>
-                <div className="text-[10px] uppercase tracking-wider text-[var(--foreground-muted)]">
-                  Current Streak
-                </div>
+              <div className="text-[10px] text-[var(--foreground-muted)]">
+                {saveSnapshot.lastSyncedAt
+                  ? `Last synced: ${new Date(saveSnapshot.lastSyncedAt).toLocaleTimeString()}`
+                  : isSupabaseConfigured
+                    ? 'Connected to FocusFlow Cloud'
+                    : 'Local workspace mode'}
+              </div>
+              {syncFeedback && (
+                <div className="text-[11px] text-[var(--gold)]">{syncFeedback}</div>
+              )}
+            </div>
+
+            {/* Theme Preference */}
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2.5 space-y-1.5">
+              <div className="text-[11px] font-medium text-[var(--foreground-secondary)]">
+                Theme (Account)
+              </div>
+              <div className="grid grid-cols-3 gap-1">
+                {(
+                  [
+                    { id: 'dark', label: 'Dark', icon: Moon },
+                    { id: 'light', label: 'Light', icon: Sun },
+                    { id: 'system', label: 'System', icon: Monitor },
+                  ] as const
+                ).map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => void handleUpdateTheme(item.id)}
+                      className={cx(
+                        'inline-flex items-center justify-center gap-1 rounded-lg border py-1.5 text-[11px]',
+                        settings.theme === item.id
+                          ? 'border-[var(--gold-border)] bg-[var(--gold-soft)] text-[var(--gold)] font-semibold'
+                          : 'border-[var(--border)] bg-[var(--background-secondary)] text-[var(--foreground-secondary)]',
+                      )}
+                    >
+                      <Icon size={11} />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-xs space-y-1.5">
-              <div className="flex justify-between text-[var(--foreground-secondary)]">
-                <span>Completed Sessions</span>
-                <span className="font-semibold text-[var(--foreground)]">{today.completed}</span>
-              </div>
-              <div className="flex justify-between text-[var(--foreground-secondary)]">
-                <span>Tasks Completed Today</span>
-                <span className="font-semibold text-[var(--foreground)]">
-                  {completedTodayCount}/{totalTodayRelevance}
-                </span>
-              </div>
-              <div className="flex justify-between text-[var(--foreground-secondary)]">
-                <span>Distractions Heeded</span>
-                <span className="font-semibold text-[var(--gold)]">{today.heeded}</span>
-              </div>
-              <div className="flex justify-between text-[var(--foreground-secondary)]">
-                <span>Shielded Rules</span>
-                <span className="font-semibold text-[var(--foreground)]">
-                  {enabledRulesCount} sites
-                </span>
-              </div>
+            {/* Notification Preference */}
+            <div className="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs">
+              <span className="inline-flex items-center gap-1.5">
+                <Bell size={12} className="text-[var(--gold)]" />
+                <span>Desktop Notifications</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => void handleToggleNotifications()}
+                className={cx(
+                  'rounded-lg border px-2.5 py-1 text-[11px] font-semibold',
+                  settings.notifications
+                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
+                    : 'border-[var(--border)] bg-[var(--background-secondary)] text-[var(--foreground-muted)]',
+                )}
+              >
+                {settings.notifications ? 'On' : 'Off'}
+              </button>
+            </div>
+
+            {/* Links & Sign Out */}
+            <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+              <button
+                type="button"
+                onClick={() => openExtensionDashboard('settings')}
+                className="rounded-lg border border-[var(--border)] bg-[var(--surface)] py-1.5 text-[var(--foreground-secondary)] hover:text-[var(--foreground)]"
+              >
+                Extension Options
+              </button>
+              <button
+                type="button"
+                onClick={() => openExternalUrl(`${PRODUCTION_APP_URL}#app/settings`)}
+                className="rounded-lg border border-[var(--border)] bg-[var(--surface)] py-1.5 text-[var(--foreground-secondary)] hover:text-[var(--foreground)]"
+              >
+                Web Settings
+              </button>
             </div>
 
             <button
               type="button"
-              onClick={() => openDashboard()}
-              className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] py-2 text-xs font-medium text-[var(--foreground-secondary)] hover:text-[var(--foreground)] transition-colors"
+              onClick={() => void handleSignOut()}
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 py-2 text-xs font-semibold text-rose-400 hover:bg-rose-500/15"
             >
-              Open Full Dashboard &rarr;
+              <LogOut size={12} /> Sign Out
             </button>
+            <p className="text-[10px] text-center text-[var(--foreground-muted)] leading-snug">
+              Your FocusFlow data is saved to your account. Signing out will not delete your tasks,
+              focus history, or progress.
+            </p>
           </div>
         )}
-
-        {/* TAB 6: AMBIENT AUDIO */}
-        {tab === 'audio' && <AmbientPlayer compact={true} />}
       </div>
 
+      {/* Footer */}
       <div className="mt-3.5 pt-2 border-t border-[var(--border)] flex items-center justify-between text-[10px] text-[var(--foreground-muted)]">
-        <span>Local-First &middot; Zero Telemetry</span>
-        <span>v{APP_VERSION}</span>
+        <button
+          type="button"
+          onClick={() => openExternalUrl(`${PRODUCTION_APP_URL}#app`)}
+          className="inline-flex items-center gap-1 hover:text-[var(--foreground)]"
+        >
+          <span>Open Website</span>
+          <ExternalLink size={9} />
+        </button>
+        <span>
+          {syncBadgeLabel} &middot; v{APP_VERSION}
+        </span>
       </div>
     </div>
   );
