@@ -100,6 +100,7 @@ const HabitTracker = lazy(() => import('../components/planning/HabitTracker').th
 const FocusJournal = lazy(() => import('../components/planning/FocusJournal').then((m) => ({ default: m.FocusJournal })));
 const ProjectsManager = lazy(() => import('../components/tasks/ProjectsManager').then((m) => ({ default: m.ProjectsManager })));
 const HelpCenterPortal = lazy(() => import('../components/layout/HelpCenterPortal').then((m) => ({ default: m.HelpCenterPortal })));
+const AuthPortalModal = lazy(() => import('../components/auth/AuthPortalModal').then((m) => ({ default: m.AuthPortalModal })));
 import { Badge, Button, Card, Label, SkeletonView, cx } from '../components/ui/primitives';
 import { startOfDay, summarize, generateInsights } from '../utils/analytics';
 import { calculateStreak, calculateLevel, checkAchievements } from '../utils/gamification';
@@ -675,6 +676,32 @@ export function Dashboard({ onReturnToLanding }: DashboardProps = {}) {
       alive = false;
     };
   }, [state?.history.length, dashboardTasks, state?.settings.dailyGoalMinutes]);
+
+  if (!authUser) {
+    return (
+      <Suspense fallback={<SplashLoader />}>
+        <AuthPortalModal
+          open={true}
+          initialMode="login"
+          notice="Sign in to access your FocusFlow dashboard."
+          onClose={() => {
+            if (onReturnToLanding) onReturnToLanding();
+          }}
+          onAuthenticated={() => {
+            setAuthUser(authService.getUser());
+            retryWorkspace();
+          }}
+          onOpenLegal={(tab) => {
+            window.open(
+              tab === 'privacy' ? '/privacy-policy' : '/terms-of-service',
+              '_blank',
+              'noopener,noreferrer',
+            );
+          }}
+        />
+      </Suspense>
+    );
+  }
 
   if (!state) {
     if (workspaceError) {

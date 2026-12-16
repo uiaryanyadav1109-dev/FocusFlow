@@ -112,4 +112,29 @@ console.log('--- 6. Storage Isolation Smoke Check ---');
 setKV(new MemoryKV());
 assert.ok(true, 'Isolated MemoryKV initialized cleanly without touching production storage');
 
+console.log('--- 7. Security Headers & Dashboard Direct-Access Gate ---');
+const vercelCfg = JSON.parse(
+  fs.readFileSync(path.join(process.cwd(), 'vercel.json'), 'utf8'),
+) as { headers?: { source: string; headers: { key: string; value: string }[] }[] };
+const allHeaderKeys = (vercelCfg.headers ?? []).flatMap((h) => h.headers.map((x) => x.key));
+for (const reqHeader of [
+  'Strict-Transport-Security',
+  'X-Content-Type-Options',
+  'X-Frame-Options',
+  'Referrer-Policy',
+  'Content-Security-Policy',
+  'Cache-Control',
+]) {
+  assert.ok(allHeaderKeys.includes(reqHeader), `vercel.json must configure ${reqHeader}`);
+}
+
+const dashSrc = fs.readFileSync(
+  path.join(process.cwd(), 'src', 'dashboard', 'Dashboard.tsx'),
+  'utf8',
+);
+assert.ok(
+  dashSrc.includes('if (!authUser)'),
+  'Dashboard.tsx must enforce !authUser gate for direct dashboard.html access',
+);
+
 console.log('ALL SECURITY HARDENING TESTS PASSED!');

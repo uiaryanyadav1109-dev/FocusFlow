@@ -49,7 +49,7 @@ export function ExtensionAuthView({
     setLoading(true);
     try {
       if (mode === 'forgot') {
-        const res = await authService.sendPasswordResetEmail(trimmedEmail);
+        const res = await authService.resetPasswordForEmail(trimmedEmail);
         if (res.error) {
           setError(res.error);
         } else {
