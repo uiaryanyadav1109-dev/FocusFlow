@@ -192,19 +192,15 @@ const PRODUCTIVITY_NAV: NavItem[] = [
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'achievements', label: 'Achievements & Streaks', icon: Award },
   { id: 'habits', label: 'Habits', icon: CheckCircle2 },
-  { id: 'planning', label: 'Daily Planning', icon: Calendar },
-  { id: 'calendar', label: 'Time Blocking', icon: Calendar },
+  { id: 'planning', label: 'Planning & Calendar', icon: Calendar },
   { id: 'journal', label: 'Focus Journal', icon: BookOpen },
   { id: 'projects', label: 'Projects', icon: FolderKanban },
-  { id: 'coach', label: 'AI Coach', icon: Bot },
+  { id: 'coach', label: 'Focus Coach', icon: Bot },
 ];
 
 const TOOLS_NAV: NavItem[] = [
   { id: 'rules', label: 'Website Blocker', icon: Shield },
   { id: 'audio', label: 'Ambient Sounds', icon: Headphones },
-  { id: 'rituals', label: 'Focus Rituals', icon: Flame },
-  { id: 'profiles', label: 'Focus Profiles', icon: Layers },
-  { id: 'timeline', label: 'Day Timeline', icon: TrendingUp },
   { id: 'distractions', label: 'Distractions', icon: ShieldAlert },
   { id: 'weekly', label: 'Weekly Report', icon: Sparkles },
 ];
@@ -217,7 +213,8 @@ const PREFERENCES_NAV: NavItem[] = [
 const SECONDARY_NAV: NavItem[] = [...PRODUCTIVITY_NAV, ...TOOLS_NAV, ...PREFERENCES_NAV];
 
 const ALL_NAV: NavItem[] = [...PRIMARY_NAV, ...SECONDARY_NAV];
-const VALID_ROUTE_IDS = new Set<RouteId>(ALL_NAV.map((n) => n.id));
+const EXTRA_VALID_ROUTES: RouteId[] = ['calendar', 'rituals', 'profiles', 'timeline'];
+const VALID_ROUTE_IDS = new Set<RouteId>([...ALL_NAV.map((n) => n.id), ...EXTRA_VALID_ROUTES]);
 
 function isUnknownAppHash(): boolean {
   if (typeof window === 'undefined') return false;

@@ -68,7 +68,7 @@ export function TaskManager({
   const todayStr = getLocalDateStr();
 
   const [viewTab, setViewTab] = useState<
-    'today' | 'upcoming' | 'important' | 'overdue' | 'completed' | 'all' | 'recurring'
+    'inbox' | 'today' | 'upcoming' | 'important' | 'overdue' | 'completed' | 'all' | 'recurring'
   >('today');
   const [search, setSearch] = useState('');
   const [priorityFilter, setPriorityFilter] = useState<'all' | TaskPriority>('all');
@@ -427,6 +427,7 @@ export function TaskManager({
       if (viewTab === 'completed') return t.completed;
       if (viewTab === 'important') return !t.completed && t.priority === 'high';
       if (viewTab === 'overdue') return !t.completed && Boolean(t.dueDate && t.dueDate < todayStr);
+      if (viewTab === 'inbox') return !t.completed && !t.dueDate;
       if (viewTab === 'today') {
         return !t.completed && (t.dueDate === todayStr || !t.dueDate);
       }
@@ -464,6 +465,9 @@ export function TaskManager({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
+          <Chip active={viewTab === 'inbox'} onClick={() => setViewTab('inbox')}>
+            Inbox ({tasks.filter((t) => !t.completed && !t.dueDate).length})
+          </Chip>
           <Chip active={viewTab === 'today'} onClick={() => setViewTab('today')}>
             Today ({tasks.filter((t) => !t.completed && (t.dueDate === todayStr || !t.dueDate)).length})
           </Chip>

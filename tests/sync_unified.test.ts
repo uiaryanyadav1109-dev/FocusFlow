@@ -146,8 +146,12 @@ const manifest = JSON.parse(
 assert.equal(manifest.manifest_version, 3, 'Extension must use Manifest V3');
 assert.deepEqual(
   manifest.permissions,
-  ['storage', 'alarms', 'notifications', 'contextMenus', 'activeTab'],
+  ['storage', 'alarms', 'notifications', 'contextMenus', 'activeTab', 'identity'],
   'Extension must request only minimal required permissions',
+);
+assert.ok(
+  fs.existsSync(path.join(root, 'src', 'services', 'realtimeSync.ts')),
+  'Supabase Realtime sync service must exist',
 );
 
 console.log('ALL UNIFIED SYNC TESTS PASSED!');

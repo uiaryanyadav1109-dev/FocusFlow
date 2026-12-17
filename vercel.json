@@ -5,11 +5,19 @@
       "destination": "/privacy-policy.html"
     },
     {
+      "source": "/privacy.html",
+      "destination": "/privacy-policy.html"
+    },
+    {
       "source": "/privacy",
       "destination": "/privacy-policy.html"
     },
     {
       "source": "/terms-of-service",
+      "destination": "/terms-of-service.html"
+    },
+    {
+      "source": "/terms.html",
       "destination": "/terms-of-service.html"
     },
     {

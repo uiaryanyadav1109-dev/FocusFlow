@@ -43,6 +43,7 @@ import { send } from '../services/client';
 import { repo } from '../services/repository';
 import { authService, isSupabaseConfigured, type SupabaseSession } from '../services/supabase';
 import { performCloudSync } from '../services/cloudSync';
+import { subscribeRealtimeSync } from '../services/realtimeSync';
 import { persistenceManager, type SaveStatusSnapshot } from '../services/persistenceManager';
 import { dur } from '../utils/time';
 import { isValidDomain, matchRule, normalizeDomain } from '../utils/domains';
@@ -174,18 +175,25 @@ export function Popup() {
     }
   }, []);
 
-  // Sync on open, reconnect, or when popup regains visibility
+  // Sync on open, reconnect, realtime changes, or when popup regains visibility
   useEffect(() => {
     if (authSession && isOnline && isSupabaseConfigured) {
       void triggerSync(false);
     }
+    const unsubRealtime =
+      authSession && isOnline && isSupabaseConfigured
+        ? subscribeRealtimeSync(() => void triggerSync(false))
+        : () => {};
     const onVisible = () => {
       if (document.visibilityState === 'visible' && authSession && isOnline && isSupabaseConfigured) {
         void triggerSync(false);
       }
     };
     document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
+    return () => {
+      unsubRealtime();
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [authSession?.user?.id, isOnline, triggerSync]);
 
   // Load tasks & subscribe to repo changes

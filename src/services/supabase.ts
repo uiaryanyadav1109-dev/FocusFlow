@@ -53,6 +53,10 @@ export const isSupabaseConfigured = Boolean(
     !supabaseAnonKey.includes('your-supabase-anon-key-here'),
 );
 
+export function getSupabasePublicConfig(): { url: string; anonKey: string } {
+  return { url: supabaseUrl, anonKey: supabaseAnonKey };
+}
+
 const SESSION_STORAGE_KEY = 'focusflow_supabase_session';
 const SESSION_PERSIST_PREF_KEY = 'focusflow_session_persistent';
 const OAUTH_RETURN_ROUTE_KEY = 'focusflow_oauth_return_route';
@@ -788,7 +792,7 @@ class SupabaseAuthService {
 
   // 5. Google Sign-In (Chrome Extension Identity OR Web Supabase OAuth)
   async signInWithGoogle(returnRoute = 'overview'): Promise<AuthResponse> {
-    if (typeof chrome !== 'undefined' && typeof chrome.identity?.getAuthToken === 'function') {
+    if (typeof chrome !== 'undefined' && typeof chrome.identity?.launchWebAuthFlow === 'function') {
       return this.signInWithGoogleExtension();
     }
     if (!isSupabaseConfigured || typeof window === 'undefined') {
@@ -811,46 +815,94 @@ class SupabaseAuthService {
     return { user: null, session: null };
   }
 
-  // 5b. Chrome Extension Identity Flow (Google OAuth)
+  // 5b. Chrome/Edge Extension OAuth Flow via Supabase Auth (launchWebAuthFlow)
   async signInWithGoogleExtension(): Promise<AuthResponse> {
-    if (typeof chrome === 'undefined' || !chrome.identity?.getAuthToken) {
-      return { user: null, session: null, error: 'Chrome Identity API is only available in extension mode.' };
+    if (
+      typeof chrome === 'undefined' ||
+      typeof chrome.identity?.launchWebAuthFlow !== 'function' ||
+      typeof chrome.identity?.getRedirectURL !== 'function'
+    ) {
+      return {
+        user: null,
+        session: null,
+        error: 'Extension Identity API is only available inside Chrome or Edge.',
+      };
+    }
+    if (!isSupabaseConfigured) {
+      return {
+        user: null,
+        session: null,
+        error: 'Google sign-in requires Supabase configuration.',
+      };
     }
 
+    const redirectUri = chrome.identity.getRedirectURL();
+    const authUrl = `${supabaseUrl}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectUri)}&prompt=select_account`;
+
     return new Promise((resolve) => {
-      chrome.identity.getAuthToken({ interactive: true }, async (token) => {
-        if (chrome.runtime.lastError || !token) {
-          resolve({ user: null, session: null, error: chrome.runtime.lastError?.message || 'Authorization failed' });
+      chrome.identity.launchWebAuthFlow({ url: authUrl, interactive: true }, async (callbackUrl) => {
+        if (chrome.runtime.lastError || !callbackUrl) {
+          const msg = chrome.runtime.lastError?.message || 'Google sign-in was cancelled.';
+          resolve({
+            user: null,
+            session: null,
+            error: /cancel|closed|did not approve/i.test(msg)
+              ? 'Google sign-in was cancelled.'
+              : msg,
+          });
           return;
         }
 
         try {
-          // Fetch Google User Profile info
-          const gRes = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          const gProfile = await gRes.json();
+          const parsedUrl = new URL(callbackUrl);
+          const hashParams = new URLSearchParams(parsedUrl.hash.replace(/^#/, ''));
+          const queryParams = parsedUrl.searchParams;
+          const oauthErr =
+            hashParams.get('error_description') ||
+            queryParams.get('error_description') ||
+            hashParams.get('error') ||
+            queryParams.get('error');
+          if (oauthErr) {
+            resolve({ user: null, session: null, error: oauthErr });
+            return;
+          }
 
-          const user: SupabaseUser = {
-            id: `google_${gProfile.id || Date.now()}`,
-            email: gProfile.email,
-            user_metadata: {
-              full_name: gProfile.name,
-              avatar_url: gProfile.picture,
+          const accessToken = hashParams.get('access_token');
+          const refreshToken = hashParams.get('refresh_token') || '';
+          const expiresIn = Number(hashParams.get('expires_in') || 3600);
+          if (!accessToken) {
+            resolve({ user: null, session: null, error: 'Missing access token from Google OAuth callback.' });
+            return;
+          }
+
+          const userRes = await fetch(`${supabaseUrl}/auth/v1/user`, {
+            headers: {
+              apikey: supabaseAnonKey,
+              Authorization: `Bearer ${accessToken}`,
             },
-          };
-
+          });
+          if (!userRes.ok) {
+            resolve({ user: null, session: null, error: 'Failed to verify Google user session.' });
+            return;
+          }
+          const user = (await userRes.json()) as SupabaseUser;
           const session: SupabaseSession = {
-            access_token: token,
-            refresh_token: '',
-            expires_in: 3600,
+            access_token: accessToken,
+            refresh_token: refreshToken,
+            expires_in: expiresIn,
+            expires_at: Math.floor(Date.now() / 1000) + expiresIn,
             user,
           };
-
+          await prepareWorkspaceForUser(user.id);
           this.saveSession(session);
+          await this.ensureUserProfile(session);
           resolve({ user, session });
         } catch (e) {
-          resolve({ user: null, session: null, error: e instanceof Error ? e.message : 'Failed to profile Google user' });
+          resolve({
+            user: null,
+            session: null,
+            error: e instanceof Error ? e.message : 'Failed to complete Google sign-in.',
+          });
         }
       });
     });

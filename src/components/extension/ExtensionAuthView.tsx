@@ -72,6 +72,24 @@ export function ExtensionAuthView({
     setInfo(null);
   };
 
+  const canExtensionGoogleOAuth =
+    isSupabaseConfigured &&
+    typeof chrome !== 'undefined' &&
+    typeof chrome.identity?.launchWebAuthFlow === 'function';
+
+  const handleGoogleExtensionSignIn = async () => {
+    setError(null);
+    setInfo(null);
+    setLoading(true);
+    try {
+      const res = await authService.signInWithGoogleExtension();
+      if (res.error) setError(res.error);
+      else if (res.session) onAuthenticated();
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -218,6 +236,17 @@ export function ExtensionAuthView({
                 <UserPlus size={13} />
                 <span>Create New Account</span>
               </button>
+
+              {canExtensionGoogleOAuth && (
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => void handleGoogleExtensionSignIn()}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--background-secondary)] py-2.5 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--gold-border)] transition-colors disabled:opacity-50"
+                >
+                  <span>Continue with Google</span>
+                </button>
+              )}
             </div>
 
             <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 space-y-2">

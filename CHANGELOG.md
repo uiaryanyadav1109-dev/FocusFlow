@@ -2,6 +2,14 @@
 
 All notable changes to the FocusFlow ecosystem (Website, PWA, and Chrome Extension) are documented in this file.
 
+## [1.2.0] - 2026-12-17
+
+### Added
+- **Smart To-Do `Inbox` View**: Added unscheduled `Inbox` view alongside `Today`, `Upcoming`, `Important`, `Overdue`, `Completed`, `All`, and `Recurring` views in `Tasks.tsx`.
+- **Supabase Realtime Live Sync**: Added zero-dependency `realtimeSync.ts` WebSocket subscriber for user-scoped live cross-device synchronization in the extension popup.
+- **Direct Extension Google OAuth**: Upgraded `signInWithGoogleExtension()` to use `chrome.identity.launchWebAuthFlow` with Supabase Auth (adding `"identity"` permission in `manifest.json`) for real Supabase JWT sessions in Chrome and Edge.
+- **Navigation & Legal Consolidation**: Consolidated `Daily Planning`, `Time Blocking`, and `Day Timeline` sidebar entries into `Planning & Calendar`, renamed `AI Coach` to `Focus Coach`, and redirected `/privacy.html` & `/terms.html` via `vercel.json`.
+
 ## [1.1.0] - 2026-12-04
 
 ### Added
