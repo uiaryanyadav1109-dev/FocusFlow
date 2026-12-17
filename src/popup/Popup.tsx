@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import {
   BarChart3,
   Bell,
@@ -33,7 +33,9 @@ import { APP_VERSION, PRODUCTION_APP_URL } from '../shared/config';
 import { useFocusWorkspace } from '../hooks';
 import { ActiveSession } from '../components/focus/ActiveSession';
 import { SessionSetup } from '../components/focus/SessionSetup';
-import { AmbientPlayer } from '../components/audio/AmbientPlayer';
+const AmbientPlayer = lazy(() =>
+  import('../components/audio/AmbientPlayer').then((m) => ({ default: m.AmbientPlayer })),
+);
 import { ExtensionAuthView } from '../components/extension/ExtensionAuthView';
 import { startOfDay, summarize } from '../utils/analytics';
 import { calculateStreak } from '../utils/gamification';
@@ -715,7 +717,17 @@ export function Popup() {
               <span className="text-[10px]">{showAudioDrawer ? 'Hide' : 'Show'}</span>
             </button>
 
-            {showAudioDrawer && <AmbientPlayer compact={true} />}
+            {showAudioDrawer && (
+              <Suspense
+                fallback={
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-center text-[11px] text-[var(--foreground-muted)]">
+                    Loading Ambient Studio...
+                  </div>
+                }
+              >
+                <AmbientPlayer compact={true} />
+              </Suspense>
+            )}
           </div>
         )}
 
@@ -906,6 +918,8 @@ export function Popup() {
 
             {blockerMsg && (
               <div
+                role="status"
+                aria-live="polite"
                 className={cx(
                   'text-[11px] px-2.5 py-1.5 rounded-lg border',
                   blockerMsg.isError
@@ -1011,7 +1025,11 @@ export function Popup() {
               <Plus size={13} /> Save &amp; Return to Focus
             </button>
             {captureSaved && (
-              <div className="flex items-center justify-center gap-1 text-[11px] text-[var(--gold)]">
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex items-center justify-center gap-1 text-[11px] text-[var(--gold)]"
+              >
                 <Check size={12} /> Saved to your account!
               </div>
             )}
@@ -1048,7 +1066,9 @@ export function Popup() {
                     : 'Local workspace mode'}
               </div>
               {syncFeedback && (
-                <div className="text-[11px] text-[var(--gold)]">{syncFeedback}</div>
+                <div role="status" aria-live="polite" className="text-[11px] text-[var(--gold)]">
+                  {syncFeedback}
+                </div>
               )}
             </div>
 
