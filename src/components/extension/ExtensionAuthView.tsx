@@ -1,39 +1,76 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertCircle,
+  ArrowLeft,
   ArrowRight,
   CheckCircle2,
   ExternalLink,
   Eye,
   EyeOff,
   Lock,
+  LogIn,
   Mail,
   User,
+  UserPlus,
 } from 'lucide-react';
 import { authService, isSupabaseConfigured } from '../../services/supabase';
 import { PRODUCTION_APP_URL } from '../../shared/config';
+import { evaluatePasswordStrength } from '../auth/AuthPortalModal';
 import { BrandLogo } from '../ui/BrandLogo';
 import { cx } from '../ui/primitives';
 
-type AuthMode = 'login' | 'signup' | 'forgot';
+type AuthMode = 'welcome' | 'login' | 'signup' | 'forgot';
 
 interface ExtensionAuthViewProps {
+  initialMode?: AuthMode;
   onAuthenticated: () => void;
   onOpenWebsite: (url?: string) => void;
 }
 
 export function ExtensionAuthView({
+  initialMode = 'welcome',
   onAuthenticated,
   onOpenWebsite,
 }: ExtensionAuthViewProps) {
-  const [mode, setMode] = useState<AuthMode>('login');
+  const [mode, setMode] = useState<AuthMode>(initialMode);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [agreeTerms, setAgreeTerms] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+
+  // Rate-limiting & brute-force protection
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [cooldownUntil, setCooldownUntil] = useState<number>(0);
+  const [cooldownRemaining, setCooldownRemaining] = useState(0);
+  const [lastResetSentAt, setLastResetSentAt] = useState<number>(0);
+
+  useEffect(() => {
+    if (cooldownUntil <= Date.now()) {
+      setCooldownRemaining(0);
+      return;
+    }
+    const tick = () => {
+      const rem = Math.max(0, Math.ceil((cooldownUntil - Date.now()) / 1000));
+      setCooldownRemaining(rem);
+    };
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, [cooldownUntil]);
+
+  const strength = evaluatePasswordStrength(password);
+
+  const switchMode = (next: AuthMode) => {
+    setMode(next);
+    setError(null);
+    setInfo(null);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,28 +78,56 @@ export function ExtensionAuthView({
     setInfo(null);
 
     const trimmedEmail = email.trim();
-    if (!trimmedEmail || !trimmedEmail.includes('@')) {
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       setError('Please enter a valid email address.');
       return;
     }
 
-    setLoading(true);
-    try {
-      if (mode === 'forgot') {
+    if (mode === 'forgot') {
+      const now = Date.now();
+      if (now - lastResetSentAt < 60_000) {
+        const waitSec = Math.ceil((60_000 - (now - lastResetSentAt)) / 1000);
+        setError(`Please wait ${waitSec}s before requesting another reset link.`);
+        return;
+      }
+      setLoading(true);
+      try {
         const res = await authService.resetPasswordForEmail(trimmedEmail);
         if (res.error) {
           setError(res.error);
         } else {
+          setLastResetSentAt(Date.now());
           setInfo('If an account exists for this email, a password reset link has been sent.');
         }
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    if (mode === 'login' && cooldownUntil > Date.now()) {
+      setError(`Too many attempts. Please wait ${cooldownRemaining}s and try again.`);
+      return;
+    }
+
+    if (password.length < 6) {
+      setError('Password must be at least 6 characters.');
+      return;
+    }
+
+    if (mode === 'signup') {
+      if (password !== confirmPassword) {
+        setError('Passwords do not match.');
         return;
       }
-
-      if (password.length < 6) {
-        setError('Password must be at least 6 characters.');
+      if (!agreeTerms) {
+        setError('Please agree to the Privacy Policy and Terms of Service.');
         return;
       }
+    }
 
+    setLoading(true);
+    try {
       if (mode === 'signup') {
         const res = await authService.signUp(
           trimmedEmail,
@@ -82,8 +147,15 @@ export function ExtensionAuthView({
 
       const res = await authService.signInWithPassword(trimmedEmail, password);
       if (res.error) {
+        const nextFails = failedAttempts + 1;
+        setFailedAttempts(nextFails);
+        if (nextFails >= 5) {
+          setCooldownUntil(Date.now() + 30_000);
+        }
         setError(res.error);
       } else if (res.session) {
+        setFailedAttempts(0);
+        setCooldownUntil(0);
         onAuthenticated();
       }
     } finally {
@@ -115,201 +187,273 @@ export function ExtensionAuthView({
           </button>
         </div>
 
-        {/* Welcome Copy */}
-        <div className="space-y-1">
-          <h1 className="text-base font-semibold tracking-tight">
-            {mode === 'login'
-              ? 'Sign in to FocusFlow'
-              : mode === 'signup'
-                ? 'Create your FocusFlow account'
-                : 'Reset your password'}
-          </h1>
-          <p className="text-xs text-[var(--foreground-secondary)] leading-relaxed">
-            Connect with your FocusFlow account to sync your focus timer, tasks, blocker rules, and
-            progress across Chrome and the web app.
-          </p>
-        </div>
+        {/* WELCOME SCREEN */}
+        {mode === 'welcome' && (
+          <div className="space-y-4 py-2 animate-fade-in">
+            <div className="space-y-2">
+              <h1 className="text-lg font-semibold tracking-tight">
+                Welcome to FocusFlow
+              </h1>
+              <p className="text-xs text-[var(--foreground-secondary)] leading-relaxed">
+                Sign in with your FocusFlow account to synchronize your focus timer, existing
+                tasks, website shield rules, and distraction notes across Chrome and the web app.
+              </p>
+            </div>
 
-        {/* Mode Switcher */}
-        {mode !== 'forgot' && (
-          <div className="grid grid-cols-2 gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-1 text-xs">
-            <button
-              type="button"
-              onClick={() => {
-                setMode('login');
-                setError(null);
-                setInfo(null);
-              }}
-              className={cx(
-                'rounded-lg py-1.5 font-medium transition-colors',
-                mode === 'login'
-                  ? 'bg-[var(--gold-soft)] text-[var(--gold)] border border-[var(--gold-border)]'
-                  : 'text-[var(--foreground-secondary)] hover:text-[var(--foreground)]',
-              )}
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('signup');
-                setError(null);
-                setInfo(null);
-              }}
-              className={cx(
-                'rounded-lg py-1.5 font-medium transition-colors',
-                mode === 'signup'
-                  ? 'bg-[var(--gold-soft)] text-[var(--gold)] border border-[var(--gold-border)]'
-                  : 'text-[var(--foreground-secondary)] hover:text-[var(--foreground)]',
-              )}
-            >
-              Create Account
-            </button>
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => switchMode('login')}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--gold)] py-2.5 text-xs font-semibold text-[var(--gold-foreground)] hover:opacity-95 transition-opacity"
+              >
+                <LogIn size={13} />
+                <span>Sign In to Existing Account</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => switchMode('signup')}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] py-2.5 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--gold-border)] transition-colors"
+              >
+                <UserPlus size={13} />
+                <span>Create New Account</span>
+              </button>
+            </div>
+
+            <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 space-y-2">
+              <div className="text-[11px] text-[var(--foreground-secondary)] leading-relaxed">
+                {isSupabaseConfigured
+                  ? 'Prefer Google Sign-In? Open the FocusFlow website to authenticate with Google.'
+                  : 'Local workspace mode active (Supabase environment variables are not configured in this build).'}
+              </div>
+              <button
+                type="button"
+                onClick={() => onOpenWebsite(`${PRODUCTION_APP_URL}#app`)}
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] py-1.5 text-[11px] font-medium text-[var(--foreground)] hover:border-[var(--gold-border)] transition-colors"
+              >
+                <span>Open FocusFlow Website</span>
+                <ExternalLink size={11} />
+              </button>
+            </div>
           </div>
         )}
 
-        {/* Auth Form */}
-        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-2.5">
-          {mode === 'signup' && (
-            <div className="relative">
-              <User
-                size={13}
-                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--foreground-muted)]"
-              />
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Display name (optional)"
-                autoComplete="name"
-                aria-label="Display name"
-                className={inputClass}
-              />
-            </div>
-          )}
-
-          <div className="relative">
-            <Mail
-              size={13}
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--foreground-muted)]"
-            />
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              autoComplete="email"
-              aria-label="Email address"
-              required
-              className={inputClass}
-            />
-          </div>
-
-          {mode !== 'forgot' && (
-            <div className="relative">
-              <Lock
-                size={13}
-                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--foreground-muted)]"
-              />
-              <input
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Password (min 6 characters)"
-                autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                aria-label="Password"
-                required
-                className={inputClass}
-              />
+        {/* LOGIN / SIGNUP / FORGOT FORMS */}
+        {mode !== 'welcome' && (
+          <div className="space-y-3 animate-fade-in">
+            <div className="flex items-center justify-between">
               <button
                 type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
+                onClick={() => switchMode('welcome')}
+                className="inline-flex items-center gap-1 text-[11px] text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
               >
-                {showPassword ? <EyeOff size={13} /> : <Eye size={13} />}
+                <ArrowLeft size={12} />
+                <span>Back</span>
               </button>
+              {mode !== 'forgot' && (
+                <button
+                  type="button"
+                  onClick={() => switchMode(mode === 'login' ? 'signup' : 'login')}
+                  className="text-[11px] text-[var(--gold)] hover:underline"
+                >
+                  {mode === 'login' ? 'Need an account? Sign up' : 'Already have an account? Sign in'}
+                </button>
+              )}
             </div>
-          )}
 
-          {mode === 'login' && (
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('forgot');
-                  setError(null);
-                  setInfo(null);
-                }}
-                className="text-[11px] text-[var(--foreground-muted)] hover:text-[var(--gold)]"
-              >
-                Forgot password?
-              </button>
-            </div>
-          )}
-
-          {error && (
-            <div className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-2 text-[11px] text-rose-400">
-              <AlertCircle size={13} className="shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          {info && (
-            <div className="flex items-start gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-2 text-[11px] text-emerald-400">
-              <CheckCircle2 size={13} className="shrink-0 mt-0.5" />
-              <span>{info}</span>
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[var(--gold)] py-2 text-xs font-semibold text-[var(--gold-foreground)] transition-opacity disabled:opacity-50"
-          >
-            <span>
-              {loading
-                ? 'Please wait...'
-                : mode === 'login'
-                  ? 'Sign In & Sync'
+            <div className="space-y-0.5">
+              <h1 className="text-base font-semibold tracking-tight">
+                {mode === 'login'
+                  ? 'Sign in to FocusFlow'
                   : mode === 'signup'
-                    ? 'Create Account'
-                    : 'Send Reset Link'}
-            </span>
-            {!loading && <ArrowRight size={13} />}
-          </button>
+                    ? 'Create your FocusFlow account'
+                    : 'Reset your password'}
+              </h1>
+              <p className="text-[11px] text-[var(--foreground-secondary)]">
+                {mode === 'login'
+                  ? 'Use your existing FocusFlow credentials to restore your workspace.'
+                  : mode === 'signup'
+                    ? 'One account works across the FocusFlow website and Chrome extension.'
+                    : 'Enter your registered email to receive a secure password reset link.'}
+              </p>
+            </div>
 
-          {mode === 'forgot' && (
-            <button
-              type="button"
-              onClick={() => {
-                setMode('login');
-                setError(null);
-                setInfo(null);
-              }}
-              className="w-full text-center text-[11px] text-[var(--foreground-secondary)] hover:text-[var(--foreground)] pt-1"
-            >
-              Back to Sign In
-            </button>
-          )}
-        </form>
+            <form onSubmit={(e) => void handleSubmit(e)} className="space-y-2.5">
+              {mode === 'signup' && (
+                <div className="relative">
+                  <User
+                    size={13}
+                    className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--foreground-muted)]"
+                  />
+                  <input
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Display name (optional)"
+                    autoComplete="name"
+                    aria-label="Display name"
+                    className={inputClass}
+                  />
+                </div>
+              )}
 
-        {/* Google OAuth / Website Info */}
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 space-y-2">
-          <div className="text-[11px] text-[var(--foreground-secondary)] leading-relaxed">
-            {isSupabaseConfigured
-              ? 'Use Google Sign-In? Open the full FocusFlow website to authenticate with Google and manage connected devices.'
-              : 'Supabase cloud environment variables are not configured in this build — signing in creates an isolated local workspace.'}
+              <div className="relative">
+                <Mail
+                  size={13}
+                  className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--foreground-muted)]"
+                />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                  aria-label="Email address"
+                  required
+                  className={inputClass}
+                />
+              </div>
+
+              {mode !== 'forgot' && (
+                <div className="space-y-1">
+                  <div className="relative">
+                    <Lock
+                      size={13}
+                      className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--foreground-muted)]"
+                    />
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Password (min 6 characters)"
+                      autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                      aria-label="Password"
+                      required
+                      className={inputClass}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
+                    >
+                      {showPassword ? <EyeOff size={13} /> : <Eye size={13} />}
+                    </button>
+                  </div>
+
+                  {mode === 'signup' && password.length > 0 && (
+                    <div className="flex items-center justify-between text-[10px] px-0.5">
+                      <span className="text-[var(--foreground-muted)]">Password strength</span>
+                      <span className={cx('font-medium', strength.color)}>{strength.label}</span>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {mode === 'signup' && (
+                <>
+                  <div className="relative">
+                    <Lock
+                      size={13}
+                      className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--foreground-muted)]"
+                    />
+                    <input
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Confirm password"
+                      autoComplete="new-password"
+                      aria-label="Confirm password"
+                      required
+                      className={inputClass}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword((v) => !v)}
+                      aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
+                    >
+                      {showConfirmPassword ? <EyeOff size={13} /> : <Eye size={13} />}
+                    </button>
+                  </div>
+
+                  <label className="flex items-start gap-2 text-[11px] text-[var(--foreground-secondary)] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={agreeTerms}
+                      onChange={(e) => setAgreeTerms(e.target.checked)}
+                      className="mt-0.5 accent-[var(--gold)]"
+                    />
+                    <span>
+                      I agree to the{' '}
+                      <button
+                        type="button"
+                        onClick={() => onOpenWebsite(`${PRODUCTION_APP_URL}privacy-policy`)}
+                        className="text-[var(--gold)] hover:underline"
+                      >
+                        Privacy Policy
+                      </button>{' '}
+                      and{' '}
+                      <button
+                        type="button"
+                        onClick={() => onOpenWebsite(`${PRODUCTION_APP_URL}terms-of-service`)}
+                        className="text-[var(--gold)] hover:underline"
+                      >
+                        Terms of Service
+                      </button>
+                      .
+                    </span>
+                  </label>
+                </>
+              )}
+
+              {mode === 'login' && (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => switchMode('forgot')}
+                    className="text-[11px] text-[var(--foreground-muted)] hover:text-[var(--gold)]"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+              )}
+
+              {error && (
+                <div className="flex items-start gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-2 text-[11px] text-rose-400">
+                  <AlertCircle size={13} className="shrink-0 mt-0.5" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              {info && (
+                <div className="flex items-start gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-2 text-[11px] text-emerald-400">
+                  <CheckCircle2 size={13} className="shrink-0 mt-0.5" />
+                  <span>{info}</span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading || (mode === 'login' && cooldownRemaining > 0)}
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[var(--gold)] py-2 text-xs font-semibold text-[var(--gold-foreground)] transition-opacity disabled:opacity-50"
+              >
+                <span>
+                  {loading
+                    ? 'Please wait...'
+                    : mode === 'login' && cooldownRemaining > 0
+                      ? `Wait ${cooldownRemaining}s`
+                      : mode === 'login'
+                        ? 'Sign In & Sync'
+                        : mode === 'signup'
+                          ? 'Create Account'
+                          : 'Send Reset Link'}
+                </span>
+                {!loading && <ArrowRight size={13} />}
+              </button>
+            </form>
           </div>
-          <button
-            type="button"
-            onClick={() => onOpenWebsite(`${PRODUCTION_APP_URL}#app`)}
-            className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--background-secondary)] py-1.5 text-[11px] font-medium text-[var(--foreground)] hover:border-[var(--gold-border)] transition-colors"
-          >
-            <span>Open FocusFlow Website</span>
-            <ExternalLink size={11} />
-          </button>
-        </div>
+        )}
       </div>
 
       <div className="pt-3 mt-3 border-t border-[var(--border)] flex items-center justify-between text-[10px] text-[var(--foreground-muted)]">

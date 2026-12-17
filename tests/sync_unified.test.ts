@@ -122,13 +122,23 @@ assert.ok(bgSrc.includes('payload.session'), 'Background PUSH_SYNC_STATE must sy
 
 console.log('--- 5. Extension popup auth, sync & MV3 contract tests ---');
 const popupSrc = fs.readFileSync(path.join(root, 'src', 'popup', 'Popup.tsx'), 'utf8');
+const extAuthSrc = fs.readFileSync(
+  path.join(root, 'src', 'components', 'extension', 'ExtensionAuthView.tsx'),
+  'utf8',
+);
 assert.ok(popupSrc.includes('ExtensionAuthView'), 'Popup must gate unauthenticated users with ExtensionAuthView');
 assert.ok(popupSrc.includes('performCloudSync'), 'Popup must sync authenticated state with Supabase');
 assert.ok(popupSrc.includes('persistenceManager'), 'Popup must display truthful persistenceManager sync state');
+assert.ok(popupSrc.includes('Switch Account'), 'Popup must support switching FocusFlow accounts safely');
 assert.ok(
-  popupSrc.includes('Your FocusFlow data is saved to your account. Signing out will not delete'),
-  'Popup sign-out must confirm data safety',
+  popupSrc.includes(
+    'Signing out will disconnect this extension from your FocusFlow account. Your saved',
+  ),
+  'Popup logout confirmation must confirm cloud data safety',
 );
+assert.ok(extAuthSrc.includes("mode === 'welcome'"), 'ExtensionAuthView must include Welcome screen');
+assert.ok(extAuthSrc.includes('agreeTerms'), 'ExtensionAuthView signup must require Terms & Privacy agreement');
+assert.ok(extAuthSrc.includes('confirmPassword'), 'ExtensionAuthView signup must check password confirmation');
 
 const manifest = JSON.parse(
   fs.readFileSync(path.join(root, 'public', 'manifest.json'), 'utf8'),

@@ -81,6 +81,8 @@ export function Popup() {
   const [authSession, setAuthSession] = useState<SupabaseSession | null>(() =>
     authService.getSession(),
   );
+  const [authInitialMode, setAuthInitialMode] = useState<'welcome' | 'login'>('welcome');
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const { state, error: workspaceError, retry: retryWorkspace } = useFocusWorkspace();
   const [tab, setTab] = useState<PopupTab>('overview');
   const [tasks, setTasks] = useState<TaskItem[]>([]);
@@ -170,11 +172,18 @@ export function Popup() {
     }
   }, []);
 
-  // Sync on open when authenticated + when coming back online
+  // Sync on open, reconnect, or when popup regains visibility
   useEffect(() => {
     if (authSession && isOnline && isSupabaseConfigured) {
       void triggerSync(false);
     }
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && authSession && isOnline && isSupabaseConfigured) {
+        void triggerSync(false);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
   }, [authSession?.user?.id, isOnline, triggerSync]);
 
   // Load tasks & subscribe to repo changes
@@ -236,8 +245,10 @@ export function Popup() {
   if (!authSession) {
     return (
       <ExtensionAuthView
+        initialMode={authInitialMode}
         onAuthenticated={() => {
           setAuthSession(authService.getSession());
+          setAuthInitialMode('welcome');
           retryWorkspace();
         }}
         onOpenWebsite={(url) => openExternalUrl(url || PRODUCTION_APP_URL)}
@@ -460,8 +471,13 @@ export function Popup() {
     void triggerSync(false);
   };
 
-  const handleSignOut = async () => {
-    await authService.signOut('local');
+  const handleSignOut = async (scope: 'local' | 'global' = 'local', switchAccount = false) => {
+    if (saveSnapshot.pendingSync && isOnline && isSupabaseConfigured) {
+      await triggerSync(false);
+    }
+    await authService.signOut(scope);
+    setLogoutConfirmOpen(false);
+    setAuthInitialMode(switchAccount ? 'login' : 'welcome');
     setAuthSession(null);
   };
 
@@ -1108,17 +1124,61 @@ export function Popup() {
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => void handleSignOut()}
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 py-2 text-xs font-semibold text-rose-400 hover:bg-rose-500/15"
-            >
-              <LogOut size={12} /> Sign Out
-            </button>
-            <p className="text-[10px] text-center text-[var(--foreground-muted)] leading-snug">
-              Your FocusFlow data is saved to your account. Signing out will not delete your tasks,
-              focus history, or progress.
-            </p>
+            {!logoutConfirmOpen ? (
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => void handleSignOut('local', true)}
+                  className="flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] py-2 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--gold-border)]"
+                >
+                  <UserIcon size={12} /> Switch Account
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLogoutConfirmOpen(true)}
+                  className="flex items-center justify-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 py-2 text-xs font-semibold text-rose-400 hover:bg-rose-500/15"
+                >
+                  <LogOut size={12} /> Sign Out
+                </button>
+              </div>
+            ) : (
+              <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 space-y-2.5 text-xs">
+                <p className="text-[11px] text-[var(--foreground)] leading-relaxed">
+                  Signing out will disconnect this extension from your FocusFlow account. Your saved
+                  productivity data will remain safely associated with your account.
+                </p>
+                {saveSnapshot.pendingSync && !isOnline && (
+                  <p className="text-[10px] text-amber-400">
+                    Offline pending changes are preserved locally for this account.
+                  </p>
+                )}
+                <div className="flex flex-col gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => void handleSignOut('local', false)}
+                    className="w-full rounded-lg bg-rose-500 py-1.5 text-[11px] font-semibold text-white hover:opacity-95"
+                  >
+                    Sign Out (This Extension)
+                  </button>
+                  {isSupabaseConfigured && (
+                    <button
+                      type="button"
+                      onClick={() => void handleSignOut('global', false)}
+                      className="w-full rounded-lg border border-rose-500/40 py-1.5 text-[11px] font-medium text-rose-300 hover:bg-rose-500/15"
+                    >
+                      Sign Out All Devices (Website &amp; Extension)
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setLogoutConfirmOpen(false)}
+                    className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] py-1.5 text-[11px] text-[var(--foreground-secondary)]"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
