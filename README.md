@@ -192,7 +192,9 @@ flowchart LR
 ```text
 focusflow/
 ├── assets/readme/          # Animated SVG banners & README product screenshots
-├── docs/reports/           # Historical security, sync, stabilization & release reports
+├── docs/
+│   ├── email-templates/    # Branded HTML auth templates & Supabase SMTP guide
+│   └── reports/            # Historical security, sync, stabilization & release reports
 ├── public/                 # Manifests (MV3 + PWA), sw.js, icons, legal & error HTML
 ├── src/
 │   ├── background/         # Chrome Extension Manifest V3 service worker
@@ -202,6 +204,7 @@ focusflow/
 │   │   ├── auth/           # Auth modal, account & cloud sync managers
 │   │   ├── blocker/        # Website blocker rules & simulator
 │   │   ├── dashboard/      # Dashboard overview widgets & hero timer
+│   │   ├── extension/      # Chrome extension auth welcome, sign-in & sign-up UI
 │   │   ├── focus/          # Active session, Zen Mode, breaks, rituals & scratchpad
 │   │   ├── layout/         # Navbar, footer, help, search, onboarding & notifications
 │   │   ├── planning/       # Daily planning, time blocking, habits & journal
