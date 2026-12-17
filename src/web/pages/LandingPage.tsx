@@ -119,59 +119,6 @@ const FEATURE_PILLARS = [
   },
 ] as const;
 
-const LATEST_UPDATES = [
-  {
-    category: 'New Features',
-    badge: 'Recently added',
-    items: [
-      'Optional Google Sign-In and Supabase PostgreSQL cloud sync across devices.',
-      'Focus Journal with optional local SHA-256 PIN lock, Habit Tracker, Projects, and Time Blocking Calendar.',
-      'CSV/JSON task import wizard with validation and duplicate protection.',
-    ],
-  },
-  {
-    category: 'Improvements',
-    badge: 'Recently added',
-    items: [
-      'Dedicated public Privacy Policy (/privacy-policy) and Terms of Service (/terms-of-service) routes.',
-      'Custom branded 404, 500, network, and authentication error screens with smart recovery actions.',
-      'Synchronized audio preferences and conflict-aware cloud sync merges.',
-    ],
-  },
-  {
-    category: 'Performance',
-    badge: 'Recently added',
-    items: [
-      'Lazy-loaded heavy dashboard modules (Analytics, Settings, Calendar, Ambient Studio) for faster initial load.',
-      'Offline-first IndexedDB workspace caching with zero-bandwidth procedural Web Audio.',
-    ],
-  },
-  {
-    category: 'User Experience',
-    badge: 'Recently added',
-    items: [
-      'Customizable overview dashboard layout with drag-and-drop widget ordering.',
-      'Global Search modal, Quick Capture Inbox, and keyboard shortcut overlays.',
-    ],
-  },
-  {
-    category: 'Chrome Extension',
-    badge: 'Recently added',
-    items: [
-      'Manifest V3 popup timer backed by Chrome Alarms and desktop notifications.',
-      'Active-tab website blocking, right-click context menu shortcuts, and web app pairing.',
-    ],
-  },
-  {
-    category: 'Security and Reliability',
-    badge: 'Recently added',
-    items: [
-      'Supabase Row Level Security (auth.uid()) isolating every user record.',
-      'Automatic OAuth token stripping from URLs and sanitized error boundaries that never leak secrets or stack traces.',
-    ],
-  },
-] as const;
-
 const EXTENSION_CAPABILITIES = [
   'Quick focus timer synced with background alarms',
   'Quick task creation, editing, priority & completion',
@@ -374,13 +321,13 @@ export function LandingPage({ onEnterApp, onOpenAuth }: LandingPageProps) {
             </div>
 
             <h1 className="font-serif text-4xl sm:text-6xl md:text-[64px] font-normal tracking-tight text-[var(--foreground)] leading-[1.06]">
-              Make Every Moment Count.
+              Take control of your focus. Make every session count.
             </h1>
 
             <p className="mx-auto max-w-2xl text-base sm:text-lg text-[var(--foreground-secondary)] leading-relaxed">
-              FocusFlow connects your Pomodoro timer, tasks, time blocking, habits, offline ambient
-              audio, and website blocker in one calm workspace &mdash; with optional Google Sign-In
-              and cloud sync across devices.
+              FocusFlow connects your Pomodoro timer, existing tasks, website blocker, offline
+              ambient audio, and analytics in one calm workspace &mdash; with optional Google
+              Sign-In and cloud sync across devices.
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -389,7 +336,7 @@ export function LandingPage({ onEnterApp, onOpenAuth }: LandingPageProps) {
                 onClick={handlePrimaryStart}
                 className="w-full sm:w-auto h-11 px-6 text-sm font-semibold"
               >
-                Get Started Free <ArrowRight size={15} />
+                Get Started <ArrowRight size={15} />
               </Button>
               <Button
                 variant="secondary"
@@ -397,13 +344,6 @@ export function LandingPage({ onEnterApp, onOpenAuth }: LandingPageProps) {
                 className="w-full sm:w-auto h-11 px-5 text-sm font-medium"
               >
                 Explore Features
-              </Button>
-              <Button
-                variant="secondary"
-                onClick={() => scrollTo('extension')}
-                className="w-full sm:w-auto h-11 px-5 text-sm font-medium"
-              >
-                <Puzzle size={15} /> Chrome Extension
               </Button>
             </div>
           </div>
@@ -464,54 +404,7 @@ export function LandingPage({ onEnterApp, onOpenAuth }: LandingPageProps) {
           </div>
         </section>
 
-        {/* 4. What's New / Latest Updates */}
-        <section id="updates" className="mx-auto max-w-6xl px-6 py-16 scroll-mt-20">
-          <ScrollReveal>
-            <div className="text-center max-w-2xl mx-auto space-y-2.5 mb-12">
-              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--gold)]">
-                What&apos;s New
-              </span>
-              <h2 className="font-serif text-3xl sm:text-4xl text-[var(--foreground)]">
-                Latest Updates
-              </h2>
-              <p className="text-sm text-[var(--foreground-secondary)]">
-                Verified improvements shipped across the FocusFlow web workspace, cloud sync, and
-                Manifest V3 Chrome extension.
-              </p>
-            </div>
-          </ScrollReveal>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {LATEST_UPDATES.map((group, idx) => (
-              <ScrollReveal key={group.category} delayMs={(idx % 3) * 50}>
-                <Card className="h-full p-6 space-y-3.5 border-[var(--border)]">
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-semibold text-[var(--foreground)]">
-                      {group.category}
-                    </h3>
-                    <span className="rounded-full border border-[var(--gold-border)] bg-[var(--gold-soft)] px-2.5 py-0.5 text-[10px] font-semibold text-[var(--gold)]">
-                      {group.badge}
-                    </span>
-                  </div>
-                  <ul className="space-y-2 text-xs text-[var(--foreground-secondary)] leading-relaxed">
-                    {group.items.map((entry) => (
-                      <li key={entry} className="flex items-start gap-2">
-                        <CheckCircle2
-                          size={13}
-                          className="shrink-0 mt-0.5 text-[var(--gold)]"
-                          aria-hidden="true"
-                        />
-                        <span>{entry}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </Card>
-              </ScrollReveal>
-            ))}
-          </div>
-        </section>
-
-        {/* 5. Chrome Extension Showcase */}
+        {/* 4. Chrome Extension Showcase */}
         <section id="extension" className="mx-auto max-w-6xl px-6 py-16 scroll-mt-20">
           <ScrollReveal>
             <Card className="p-6 sm:p-10 border-[var(--border)]">
