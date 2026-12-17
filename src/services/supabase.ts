@@ -5,6 +5,8 @@
  * compatibility in sandbox/offline environments.
  */
 
+import { PRODUCTION_APP_URL } from '../shared/config';
+
 export interface SupabaseUser {
   id: string;
   email: string;
@@ -603,8 +605,12 @@ class SupabaseAuthService {
       return { success: true };
     }
     try {
-      const redirectTo =
-        typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}` : undefined;
+      const origin =
+        typeof window !== 'undefined' &&
+        (window.location.protocol === 'https:' || window.location.protocol === 'http:')
+          ? `${window.location.origin}${window.location.pathname}`
+          : PRODUCTION_APP_URL;
+      const redirectTo = origin;
       const res = await fetch(`${supabaseUrl}/auth/v1/recover`, {
         method: 'POST',
         headers: {
