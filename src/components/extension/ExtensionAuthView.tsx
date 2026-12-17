@@ -344,7 +344,7 @@ export function ExtensionAuthView({
                   {mode === 'signup' && password.length > 0 && (
                     <div className="flex items-center justify-between text-[10px] px-0.5">
                       <span className="text-[var(--foreground-muted)]">Password strength</span>
-                      <span className={cx('font-medium', strength.color)}>{strength.label}</span>
+                      <span className={cx('font-medium', strength.colorClass)}>{strength.label}</span>
                     </div>
                   )}
                 </div>
