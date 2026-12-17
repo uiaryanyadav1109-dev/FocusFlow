@@ -17,15 +17,13 @@
 <p><strong>A local-first productivity workspace, installable PWA, and Manifest V3 Chrome Extension (<code>v1.1.0</code>) for deep work without clutter.</strong></p>
 
 <p>
-  <a href="https://focusflow-focusly.vercel.app/">Live App</a> ·
-  <a href="#key-features">Features</a> ·
+  <a href="https://focusflow-focusly.vercel.app/">Live Website</a> ·
   <a href="#product-preview">Preview</a> ·
   <a href="#architecture--walkthrough">Walkthrough</a> ·
+  <a href="#key-features">Features</a> ·
   <a href="#platforms">Platforms</a> ·
-  <a href="#security--data-persistence">Security &amp; Data</a> ·
-  <a href="#tech-stack">Tech Stack</a> ·
-  <a href="#getting-started">Getting Started</a> ·
-  <a href="#project-links">Links</a>
+  <a href="#getting-started">Setup</a> ·
+  <a href="./CHANGELOG.md">Changelog</a>
 </p>
 
 <p>
@@ -46,21 +44,11 @@
 
 ## About FocusFlow
 
-**FocusFlow** brings Pomodoro focus timers, task management, productivity analytics, ambient soundscapes, and website blocking into one calm, **offline-first** workspace. Data is saved automatically in your browser (`IndexedDB` and `localStorage`) and can be synchronized across devices using optional Supabase authentication (Email/Password or Google OAuth) with account-isolated Row Level Security.
+**FocusFlow** combines timestamp-accurate Pomodoro timers, task management, productivity analytics, procedural ambient soundscapes, and website blocking into one calm, **offline-first** workspace.
 
-<p align="center">
-  <img src="./assets/readme/section-divider.svg" alt="" width="860" />
-</p>
-
-## Key Features
-
-| Area | Implemented Capabilities | Primary Modules |
+| Local-First Speed | Protected Cloud Sync | Cross-Platform Companion |
 |---|---|---|
-| **Focus &amp; Deep Work** | Timestamp-accurate Pomodoro &amp; custom timers, break extensions, fullscreen **Zen Mode**, Focus Recovery, and offline Web Audio **Ambient Studio** | [`engine.ts`](./src/engine/engine.ts) · [`ActiveSession.tsx`](./src/components/focus/ActiveSession.tsx) |
-| **Tasks, Planning &amp; Notes** | Task Manager with List &amp; Kanban views, priorities, subtasks, CSV/JSON import, soft-delete Trash recovery, Daily Planning, Time Blocking Calendar, Focus Profiles, Rituals, Habit Tracker, Scratchpad, and Focus Journal | [`Tasks.tsx`](./src/components/tasks/Tasks.tsx) · [`FocusPlanning.tsx`](./src/components/planning/FocusPlanning.tsx) · [`FocusJournal.tsx`](./src/components/planning/FocusJournal.tsx) |
-| **Analytics &amp; Gamification** | Real-session analytics, 10-week Consistency Map, Weekly Reports, searchable Focus History, XP ledger, levels, streaks, and achievements | [`Analytics.tsx`](./src/components/analytics/Analytics.tsx) · [`FocusConsistencyMap.tsx`](./src/components/analytics/FocusConsistencyMap.tsx) · [`GamificationWidget.tsx`](./src/components/analytics/GamificationWidget.tsx) |
-| **Auth &amp; Account Security** | Protected `#app/*` and `/app` dashboard routes, Email/Password &amp; Google OAuth sign-in, profile editing, password updates, active session status, and single/all-device sign-out | [`App.tsx`](./src/web/App.tsx) · [`AuthPortalModal.tsx`](./src/components/auth/AuthPortalModal.tsx) · [`SettingsView.tsx`](./src/components/settings/SettingsView.tsx) |
-| **Distraction Control &amp; UI** | Website Blocker with domain rules &amp; strictness modes, Light/Dark themes, and redesigned `FocusCursor` | [`Rules.tsx`](./src/components/blocker/Rules.tsx) · [`FocusCursor.tsx`](./src/components/ui/FocusCursor.tsx) |
+| Instant writes to `IndexedDB` &amp; `localStorage` with offline pending-sync recovery | Authenticated `#app/*` routes &amp; Supabase PostgreSQL with Row Level Security | Unified account across the Web App, installable PWA, and Chrome MV3 Extension |
 
 <p align="center">
   <img src="./assets/readme/section-divider.svg" alt="" width="860" />
@@ -125,7 +113,7 @@
 flowchart TD
     A["Visitor opens FocusFlow"] --> B{"Route requested"}
     B -- "Public (/ , /privacy-policy , /terms-of-service)" --> C["Landing / Legal View"]
-    B -- "Protected (#app/* or /app)" --> D{"Authenticated Session?"}
+    B -- "Protected (#app/* , /app , /dashboard.html)" --> D{"Authenticated Session?"}
     C -- "Click Login / Get Started" --> E["AuthPortalModal (Email or Google OAuth)"]
     D -- "No" --> E
     E -- "Sign-in succeeded" --> F["Protected Dashboard (#app/overview)"]
@@ -149,14 +137,28 @@ flowchart LR
     DB <--> EXT["Web App / PWA / Chrome Extension"]
 ```
 
-### 3. Step-by-Step Walkthrough
+### 3. Quick Walkthrough
 
-| Step | Action | What Happens | View / Module |
+| Step | Action | What Happens | Module |
 |---|---|---|---|
-| **1. Sign In** | Open [FocusFlow](https://focusflow-focusly.vercel.app/) and authenticate via Email/Password or Google OAuth | `AuthPortalModal` establishes a Supabase session and unlocks `#app/*` routes | [`AuthPortalModal.tsx`](./src/components/auth/AuthPortalModal.tsx) |
-| **2. Organize** | Create tasks, set priorities/subtasks, or schedule blocks in Daily Planning | Changes persist immediately to local storage and queue for cloud sync | [`Tasks.tsx`](./src/components/tasks/Tasks.tsx) · [`FocusPlanning.tsx`](./src/components/planning/FocusPlanning.tsx) |
-| **3. Focus** | Start a Pomodoro or custom sprint, optionally enable Zen Mode, Ambient Studio, and Website Blocker | `engine.ts` tracks timestamp-accurate intervals; extension enforces domain rules | [`ActiveSession.tsx`](./src/components/focus/ActiveSession.tsx) · [`Rules.tsx`](./src/components/blocker/Rules.tsx) |
-| **4. Review &amp; Protect** | Inspect the 10-week heatmap, Weekly Report, XP, or manage sessions/backups in Settings | Export JSON/CSV, recover soft-deleted tasks from Trash, or sign out without losing data | [`Analytics.tsx`](./src/components/analytics/Analytics.tsx) · [`SettingsView.tsx`](./src/components/settings/SettingsView.tsx) |
+| **01 · Sign In** | Authenticate via Email/Password or Google OAuth | `AuthPortalModal` / `ExtensionAuthView` establishes a Supabase session and unlocks private routes | [`AuthPortalModal.tsx`](./src/components/auth/AuthPortalModal.tsx) · [`ExtensionAuthView.tsx`](./src/components/extension/ExtensionAuthView.tsx) |
+| **02 · Organize** | Create tasks, set priorities/subtasks, or schedule blocks in Daily Planning | Changes persist locally and queue for cloud sync | [`Tasks.tsx`](./src/components/tasks/Tasks.tsx) · [`FocusPlanning.tsx`](./src/components/planning/FocusPlanning.tsx) |
+| **03 · Focus** | Start a Pomodoro or custom sprint with Zen Mode, Ambient Studio, and Website Shield | `engine.ts` tracks timestamp-accurate intervals; extension enforces domain rules | [`ActiveSession.tsx`](./src/components/focus/ActiveSession.tsx) · [`Rules.tsx`](./src/components/blocker/Rules.tsx) |
+| **04 · Review &amp; Protect** | Inspect the 10-week heatmap, Weekly Report, XP, or manage sessions &amp; backups | Export JSON/CSV, recover soft-deleted tasks from Trash, or sign out without losing data | [`Analytics.tsx`](./src/components/analytics/Analytics.tsx) · [`SettingsView.tsx`](./src/components/settings/SettingsView.tsx) |
+
+<p align="center">
+  <img src="./assets/readme/section-divider.svg" alt="" width="860" />
+</p>
+
+## Key Features
+
+| Area | Implemented Capabilities | Primary Modules |
+|---|---|---|
+| **Focus &amp; Deep Work** | Timestamp-accurate Pomodoro &amp; custom timers, break extensions, fullscreen **Zen Mode**, Focus Recovery, and offline Web Audio **Ambient Studio** | [`engine.ts`](./src/engine/engine.ts) · [`ActiveSession.tsx`](./src/components/focus/ActiveSession.tsx) |
+| **Tasks, Planning &amp; Notes** | Task Manager with List &amp; Kanban views, priorities, subtasks, CSV/JSON import, soft-delete Trash recovery, Daily Planning, Time Blocking Calendar, Focus Profiles, Rituals, Habit Tracker, Scratchpad, and Focus Journal | [`Tasks.tsx`](./src/components/tasks/Tasks.tsx) · [`FocusPlanning.tsx`](./src/components/planning/FocusPlanning.tsx) · [`FocusJournal.tsx`](./src/components/planning/FocusJournal.tsx) |
+| **Analytics &amp; Gamification** | Real-session analytics, 10-week Consistency Map, Weekly Reports, searchable Focus History, XP ledger, levels, streaks, and achievements | [`Analytics.tsx`](./src/components/analytics/Analytics.tsx) · [`FocusConsistencyMap.tsx`](./src/components/analytics/FocusConsistencyMap.tsx) · [`GamificationWidget.tsx`](./src/components/analytics/GamificationWidget.tsx) |
+| **Auth &amp; Account Security** | Protected `#app/*`, `/app`, and `/dashboard.html` routes, Email/Password &amp; Google OAuth sign-in, profile editing, password updates, active session status, and single/all-device sign-out | [`App.tsx`](./src/web/App.tsx) · [`AuthPortalModal.tsx`](./src/components/auth/AuthPortalModal.tsx) · [`SettingsView.tsx`](./src/components/settings/SettingsView.tsx) |
+| **Distraction Control &amp; UI** | Website Blocker with domain rules &amp; strictness modes, Light/Dark themes, and redesigned `FocusCursor` | [`Rules.tsx`](./src/components/blocker/Rules.tsx) · [`FocusCursor.tsx`](./src/components/ui/FocusCursor.tsx) |
 
 <p align="center">
   <img src="./assets/readme/section-divider.svg" alt="" width="860" />
@@ -166,7 +168,7 @@ flowchart LR
 
 | Platform | Entry / Distribution | Implemented Capabilities | Source |
 |---|---|---|---|
-| **Website** | [`https://focusflow-focusly.vercel.app/`](https://focusflow-focusly.vercel.app/) | Landing page, Email/Password &amp; Google OAuth Auth Portal, protected `#app/*` routes, `/privacy-policy`, `/terms-of-service`, and custom `404` / `500` error views | [`src/web/App.tsx`](./src/web/App.tsx) · [`vercel.json`](./vercel.json) |
+| **Website** | [`https://focusflow-focusly.vercel.app/`](https://focusflow-focusly.vercel.app/) | Landing page, Email/Password &amp; Google OAuth Auth Portal, protected workspace routes, `/privacy-policy`, `/terms-of-service`, and custom `404` / `500` error views | [`src/web/App.tsx`](./src/web/App.tsx) · [`vercel.json`](./vercel.json) |
 | **Installed App (PWA)** | Browser Install (`display: standalone`, `start_url: /#app`) | Standalone window launch, static asset caching, network-first navigation, and offline fallback (`offline.html`) | [`public/manifest.webmanifest`](./public/manifest.webmanifest) · [`public/sw.js`](./public/sw.js) |
 | **Chrome Extension (MV3)** | GitHub source (`dist/` via Developer Mode; not on Chrome Web Store) | 6-tab companion popup (`Home`, `Focus`, `Tasks`, `Shield`, `Capture`, `Account`), unified FocusFlow account sign-in &amp; cloud sync, options dashboard (`dashboard.html`), background service worker (`background.js`), and content script (`content.js`); permissions: `storage`, `alarms`, `notifications`, `contextMenus`, `activeTab` | [`public/manifest.json`](./public/manifest.json) · [`src/background/index.ts`](./src/background/index.ts) · [`src/popup/`](./src/popup/) |
 
@@ -178,16 +180,51 @@ flowchart LR
 
 | Mechanism | Implemented Behavior | Source |
 |---|---|---|
-| **Protected Dashboards** | Unauthenticated visitors opening `#app` or `/app` routes are prompted to sign in before entering the workspace | [`src/web/App.tsx`](./src/web/App.tsx) |
-| **Automatic Local Saving** | Edits save automatically to `IndexedDB` and `localStorage`; `persistenceManager` tracks offline pending sync state and retries when back online | [`src/services/persistenceManager.ts`](./src/services/persistenceManager.ts) |
+| **Protected Dashboards** | Unauthenticated visitors opening `#app`, `/app`, or `/dashboard.html` are prompted to sign in before entering the workspace | [`src/web/App.tsx`](./src/web/App.tsx) · [`src/dashboard/Dashboard.tsx`](./src/dashboard/Dashboard.tsx) |
+| **Automatic Local Saving** | Edits save automatically to `IndexedDB` and `localStorage`; `persistenceManager` tracks offline pending sync state and retries with backoff | [`src/services/persistenceManager.ts`](./src/services/persistenceManager.ts) |
 | **Account-Isolated Cloud Sync** | When Supabase is configured, tasks, session records, XP, achievements, and settings sync to PostgreSQL tables protected by Row Level Security | [`src/services/cloudSync.ts`](./src/services/cloudSync.ts) · [`supabase/migrations/`](./supabase/migrations/) |
-| **Non-Destructive Sign-Out &amp; Recovery** | Signing out or letting a session expire does not delete user data; tasks support soft-delete Trash recovery and full workspace data can be exported/restored as JSON or CSV | [`src/components/settings/SettingsView.tsx`](./src/components/settings/SettingsView.tsx) |
+| **Non-Destructive Sign-Out &amp; Recovery** | Signing out or letting a session expire does not delete user data; tasks support soft-delete Trash recovery and full workspace data can be exported/restored as JSON or CSV | [`src/components/settings/SettingsView.tsx`](./src/components/settings/SettingsView.tsx) · [`src/components/settings/DataExport.tsx`](./src/components/settings/DataExport.tsx) |
 
 <p align="center">
   <img src="./assets/readme/section-divider.svg" alt="" width="860" />
 </p>
 
-## Repository Structure
+## Tech Stack
+
+| Layer | Technologies |
+|---|---|
+| **Frontend** | React `18.3`, TypeScript `5.6`, Tailwind CSS `3.4`, Vite `5.4`, Lucide React |
+| **Backend &amp; Hosting** | Supabase (Auth &amp; PostgREST), Vercel SPA/static hosting with security headers ([`vercel.json`](./vercel.json)) |
+| **Database &amp; Storage** | Supabase PostgreSQL with Row Level Security ([`supabase/migrations/`](./supabase/migrations/)), `IndexedDB`, `localStorage` |
+| **Authentication** | Supabase Auth (Email/Password &amp; Google OAuth) + branded email templates ([`docs/email-templates/`](./docs/email-templates/)) |
+| **Browser Extension** | Chrome Extension Manifest V3 (`popup.html`, `dashboard.html`, `background.js`, `content.js`) |
+| **Development &amp; Testing** | `tsx`, `node:assert/strict` (13 test suites in [`tests/`](./tests/)), GitHub Actions CI ([`.github/workflows/ci.yml`](./.github/workflows/ci.yml)) |
+
+<p align="center">
+  <img src="./assets/readme/section-divider.svg" alt="" width="860" />
+</p>
+
+## Getting Started
+
+**Prerequisites:** Node.js `18+` (CI uses Node `20`) and `npm`
+
+```bash
+# 1. Clone the repository
+git clone https://github.com/uiaryanyadav1109-dev/FocusFlow.git
+cd FocusFlow
+
+# 2. Install dependencies
+npm install
+
+# 3. Optional: Configure Supabase Auth & Cloud Sync (never commit secrets)
+cp .env.example .env.local
+
+# 4. Start the development server (http://localhost:5173/)
+npm run dev
+```
+
+<details>
+<summary><strong>Repository Structure</strong></summary>
 
 ```text
 focusflow/
@@ -225,43 +262,7 @@ focusflow/
 └── tests/                  # 13 unit, integration, sync, auth & security suites
 ```
 
-<p align="center">
-  <img src="./assets/readme/section-divider.svg" alt="" width="860" />
-</p>
-
-## Tech Stack
-
-| Layer | Technologies |
-|---|---|
-| **Frontend** | React `18.3`, TypeScript `5.6`, Tailwind CSS `3.4`, Vite `5.4`, Lucide React |
-| **Backend &amp; Hosting** | Supabase (Auth &amp; PostgREST), Vercel static/SPA hosting ([`vercel.json`](./vercel.json)) |
-| **Database &amp; Storage** | Supabase PostgreSQL with Row Level Security ([`supabase/migrations/`](./supabase/migrations/)), `IndexedDB`, `localStorage` |
-| **Authentication** | Supabase Auth (Email/Password &amp; Google OAuth) |
-| **Browser Extension** | Chrome Extension Manifest V3 (`popup.html`, `dashboard.html`, `background.js`, `content.js`) |
-| **Development &amp; Testing** | `tsx`, `node:assert/strict` (13 test suites in [`tests/`](./tests/)), GitHub Actions CI ([`.github/workflows/ci.yml`](./.github/workflows/ci.yml)) |
-
-<p align="center">
-  <img src="./assets/readme/section-divider.svg" alt="" width="860" />
-</p>
-
-## Getting Started
-
-**Prerequisites:** Node.js `18+` (CI uses Node `20`) and `npm`
-
-```bash
-# 1. Clone the repository
-git clone https://github.com/uiaryanyadav1109-dev/FocusFlow.git
-cd FocusFlow
-
-# 2. Install dependencies
-npm install
-
-# 3. Optional: Configure Supabase Auth & Cloud Sync (never commit secrets)
-cp .env.example .env.local
-
-# 4. Start the development server (http://localhost:5173/)
-npm run dev
-```
+</details>
 
 <details>
 <summary><strong>Environment Configuration (<code>.env.example</code>)</strong></summary>
@@ -302,6 +303,7 @@ To load the Chrome Extension locally: run `npm run build`, open `chrome://extens
 | **GitHub Repository** | [`https://github.com/uiaryanyadav1109-dev/FocusFlow`](https://github.com/uiaryanyadav1109-dev/FocusFlow) |
 | **Release Notes** | [`CHANGELOG.md`](./CHANGELOG.md) (`v1.1.0`) |
 | **Chrome Extension Source** | [`public/manifest.json`](./public/manifest.json) · [`src/background/index.ts`](./src/background/index.ts) · [`src/popup/`](./src/popup/) |
+| **Auth Email Templates** | [`docs/email-templates/`](./docs/email-templates/) |
 | **Privacy Policy** | [`https://focusflow-focusly.vercel.app/privacy-policy`](https://focusflow-focusly.vercel.app/privacy-policy) · [`PRIVACY.md`](./PRIVACY.md) |
 | **Terms of Service** | [`https://focusflow-focusly.vercel.app/terms-of-service`](https://focusflow-focusly.vercel.app/terms-of-service) |
 | **Security Policy** | [`SECURITY.md`](./SECURITY.md) |
@@ -310,5 +312,5 @@ To load the Chrome Extension locally: run `npm run build`, open `chrome://extens
 
 ## Contributing &amp; License
 
-- **Contributing:** Fork the repository, create a feature branch, verify `npm run build` and tests pass, and open a Pull Request. Report bugs via [GitHub Issues](https://github.com/uiaryanyadav1109-dev/FocusFlow/issues) and report security vulnerabilities privately per [`SECURITY.md`](./SECURITY.md).
+- **Contributing:** Fork the repository, create a feature branch, verify `npm run build` and `npm run test:all` pass, and open a Pull Request. Report bugs via [GitHub Issues](https://github.com/uiaryanyadav1109-dev/FocusFlow/issues) and report security vulnerabilities privately per [`SECURITY.md`](./SECURITY.md).
 - **License:** [MIT License](./LICENSE) — Copyright © 2026 Aryan Yadav.
