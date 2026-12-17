@@ -51,10 +51,9 @@ import type {
   CaptureType,
   InboxItem,
   Rule,
-  Sensitivity,
+  Settings,
   TaskItem,
   TaskPriority,
-  ThemeMode,
 } from '../types';
 
 function openExternalUrl(url: string) {
@@ -451,7 +450,7 @@ export function Popup() {
     void triggerSync(false);
   };
 
-  const handleUpdateTheme = async (theme: ThemeMode) => {
+  const handleUpdateTheme = async (theme: Settings['theme']) => {
     await repo.saveSettings({ ...settings, theme });
     void triggerSync(false);
   };
