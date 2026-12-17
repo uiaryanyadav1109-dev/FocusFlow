@@ -25,7 +25,6 @@ import {
   X,
   Plus,
   ExternalLink,
-  TrendingUp,
   Inbox,
   Bot,
   ShieldAlert,
